@@ -15,4 +15,6 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          command: deploy --assets=./public --name=tannerplayz-cloudflare --account-id=47088beb870aa4e3e23df87f8bc0e9e4
+          command: deploy --assets=./public --name=tannerplayz-cloudflare
+        env:
+          CLOUDFLARE_ACCOUNT_ID: 47088beb870aa4e3e23df87f8bc0e9e4
