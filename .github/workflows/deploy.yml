@@ -15,4 +15,4 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          command: pages deploy ./public --project-name=tannerplayz-cloudflare
+          command: pages deploy ./public --project-name=tannerplayz-cloudflare --account-id=47088beb870aa4e3e23df87f8bc0e9e4
