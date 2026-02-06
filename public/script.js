@@ -8,12 +8,24 @@ function clickMeBtnOnPressed()
   clickMeTxtEl.style.color = "green";
 }
 
+function linksBtnOnPressed()
+{
+  window.location.href = "links.html";
+}
+
 const clickMeBtnEl = document.getElementById("clickMeBtn");
 const clickMeTxtEl = document.getElementById("clickMeTxt");
+
+const linksBtnEl = document.getElementById("linksBtn");
 
 if (clickMeBtnEl)
 {
   clickMeBtnEl.addEventListener("click", clickMeBtnOnPressed);
+}
+
+if (linksBtnEl)
+{
+  linksBtnEl.addEventListener("click", linksBtnOnPressed);
 }
 
 //links.html
