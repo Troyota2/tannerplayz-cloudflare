@@ -7,6 +7,6 @@ function clickMeBtnOnPressed()
 }
 
 const clickMeBtnEl = document.getElementById("clickMeBtn");
-const clickMeTxtEl = document.getElementByID("clickMeTxt");
+const clickMeTxtEl = document.getElementById("clickMeTxt");
 
-clickMeBtnEl.addEventListener("click", clickMeBtmOnPressed);
+clickMeBtnEl.addEventListener("click", clickMeBtnOnPressed);
