@@ -3,7 +3,7 @@ name: Deploy to Cloudflare
 on:
   push:
     branches:
-      - main  # This makes it deploy every time you push to the 'main' branch
+      - main
 
 jobs:
   deploy:
@@ -15,3 +15,4 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: pages deploy ./public --project-name=tannerplayz-cloudflare
