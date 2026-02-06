@@ -37,19 +37,19 @@ function tetrisBtnOnPressed()
 
 function twentyOneBtnOnPressed()
 {
-  alert"Taking you to the Twenty One page!");
+  alert("Taking you to the Twenty One page!");
   window.location.href = "https://codehs.com/sandbox/id/21-WKxMXu/run";
 }
 
-const tetrisBtnEl = document.getElementById("tetrisBtnEl");
+const tetrisBtnEl = document.getElementById("tetrisBtn");
 const twentyOneBtnEl = document.getElementById("twentyOneBtn");
 
 if (tetrisBtnEl)
 {
-  tetrisBtnEl.addEventListener("click", tetrisBtnElOnPressed);
+  tetrisBtnEl.addEventListener("click", tetrisBtnOnPressed);
 }
 
 if (twentyOneBtnEl)
 {
-  twentyOneBtnEl.addEventListener("click", twentyOneBtnElOnPressed);
+  twentyOneBtnEl.addEventListener("click", twentyOneBtnOnPressed);
 }
