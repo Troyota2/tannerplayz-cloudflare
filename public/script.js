@@ -1,5 +1,6 @@
 console.log("Javascript is loaded!");
 
+//index.html
 function clickMeBtnOnPressed()
 {
   alert("Button was clicked successfully!");
@@ -10,4 +11,31 @@ function clickMeBtnOnPressed()
 const clickMeBtnEl = document.getElementById("clickMeBtn");
 const clickMeTxtEl = document.getElementById("clickMeTxt");
 
-clickMeBtnEl.addEventListener("click", clickMeBtnOnPressed);
+if (clickMeBtnEl)
+{
+  clickMeBtnEl.addEventListener("click", clickMeBtnOnPressed);
+}
+
+//links.html
+function tetrisBtnOnPressed()
+{
+  alert("Tetris button was pressed!");
+}
+
+function twentyOneBtnOnPressed()
+{
+  alert("Twenty One button was pressed!");
+}
+
+const tetrisBtnEl = document.getElementById("tetrisBtnEl");
+const twentyOneBtnEl = document.getElementById("twentyOneBtn");
+
+if (tetrisBtnEl)
+{
+  tetrisBtnEl.addEventListener("click", tetrisBtnElOnPressed);
+}
+
+if (twentyOneBtnEl)
+{
+  twentyOneBtnEl.addEventListener("click", twentyOneBtnElOnPressed);
+}
