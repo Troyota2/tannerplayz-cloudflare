@@ -31,11 +31,13 @@ if (linksBtnEl)
 //links.html
 function tetrisBtnOnPressed()
 {
+  alert("Taking you to the Tetris page!");
   window.location.href = "https://codehs.com/sandbox/id/tetris-oNv7RF/run";
 }
 
 function twentyOneBtnOnPressed()
 {
+  alert"Taking you to the Twenty One page!");
   window.location.href = "https://codehs.com/sandbox/id/21-WKxMXu/run";
 }
 
