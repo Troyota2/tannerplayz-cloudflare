@@ -2,6 +2,7 @@
   "name": "tannerplayz-cloudflare",
   "compatibility_date": "2026-01-20", 
   "assets": {
-    "directory": "./public" 
+    "directory": "./public",
+    "binding": "ASSETS"
   }
 }
