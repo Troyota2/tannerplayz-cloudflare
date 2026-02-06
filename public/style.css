@@ -1,5 +1,26 @@
-h1 { color: blue; }
+h1
+{
+  color: blue;
+}
 .divider
 {
   height: 50px;
+}
+footer {
+  text-align: center;
+  padding: 20px;
+  margin-top: 50px; /* Pushes it away from your content */
+  background-color: #f1f1f1; /* Light grey background */
+}
+
+footer a {
+  margin: 0 10px;
+  text-decoration: none;
+  color: blue;
+  font-weight: bold;
+}
+
+footer a:hover {
+  text-decoration: underline;
+  color: darkblue;
 }
