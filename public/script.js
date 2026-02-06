@@ -31,12 +31,12 @@ if (linksBtnEl)
 //links.html
 function tetrisBtnOnPressed()
 {
-  alert("Tetris button was pressed!");
+  window.location.href = "https://codehs.com/sandbox/id/tetris-oNv7RF/run";
 }
 
 function twentyOneBtnOnPressed()
 {
-  alert("Twenty One button was pressed!");
+  window.location.href = "https://codehs.com/sandbox/id/21-WKxMXu/run";
 }
 
 const tetrisBtnEl = document.getElementById("tetrisBtnEl");
