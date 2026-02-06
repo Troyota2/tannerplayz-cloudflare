@@ -1,3 +1,0 @@
-name = 'tannerplayz-cloudfare'
-compatibility_date = "2026-01-07"
-main = "src/index.ts"
