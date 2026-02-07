@@ -1,38 +1,40 @@
+body
+{
+  font-family: 'Open Sans', sans-serif;
+}
+
+h1, h2
+{
+  font-family: 'Open Sans', sans-serif;
+  font-weight: 800;
+}
+
 h1
 {
-  font-size: 3rem;           /* Very large for impact */
-  font-weight: 800;         /* Extra bold */
-  line-height: 1.1;         /* Tighter spacing for big text */
-  margin-bottom: 1.5rem;    /* Space before the next element */
-  color: #111827;           /* Almost black for high contrast */
-  letter-spacing: -0.02em;  /* Slight squeeze for a "premium" look */
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  color: #111827;
+  letter-spacing: -0.02em;
 }
 
 h2
 {
-  font-size: 2rem;           /* Clearly smaller than H1 */
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1.3;
-  margin-top: 2.5rem;       /* More space above to separate sections */
-  margin-bottom: 1rem;      /* Less space below to "hug" the content */
-  color: #1f2937;           /* Slightly lighter than H1 */
+  margin-top: 2.5rem;
+  margin-bottom: 1rem;
+  color: #1f2937;
 }
 
 p
 {
-  /* 1. Size: 16px is the absolute minimum; 18px is better for modern screens */
   font-size: 18px;
-
-  /* 2. Line Height: Gives the text "breathing room" (1.5 to 1.6 is ideal) */
   line-height: 1.6;
-
-  /* 3. Color: Avoid pure black (#000). Use a soft dark gray to reduce eye strain */
   color: #374151;
-
-  /* 4. Font Weight: 400 is standard for body text */
   font-weight: 400;
-
-  /* 5. Max Width: Don't let lines get too long or they're hard to follow */
   max-width: 70ch; 
 }
 
