@@ -2,3 +2,21 @@ h1
 {
   color: green;
 }
+footer {
+  text-align: center;
+  padding: 20px;
+  margin-top: 50px; /* Pushes it away from the content */
+  background-color: #f1f1f1; /* Light grey background */
+}
+
+footer a {
+  margin: 0 10px;
+  text-decoration: none;
+  color: blue;
+  font-weight: bold;
+}
+
+footer a:hover {
+  text-decoration: underline;
+  color: darkblue;
+}
