@@ -10,7 +10,7 @@ function clickMeBtnOnPressed()
 
 function linksBtnOnPressed()
 {
-  window.location.href = "links.html";
+  window.location.href = "games.html";
 }
 
 const clickMeBtnEl = document.getElementById("clickMeBtn");
