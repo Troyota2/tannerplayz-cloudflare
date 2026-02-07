@@ -100,18 +100,3 @@ footer a:hover
   text-decoration: underline;
   color: darkblue;
 }
-
-:root {
-  --bg-color: #ffffff;
-  --text-color: #000000;
-}
-@media (prefers-color-scheme: dark) { /* If the user has dark mode...*/
-  :root {
-    --bg-color: #333333;
-    --text-color: #ffffff;
-  }
-}
-body {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-}
