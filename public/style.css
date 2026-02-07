@@ -67,7 +67,7 @@ p
   box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.39);
 }
 
-.link :hover
+.link:hover
 {
   background-color: #4338ca;
   transform: translateY(-2px);
@@ -79,21 +79,39 @@ p
   transform: translateY(0);
 }
 
-footer {
+footer
+{
   text-align: center;
   padding: 20px;
   margin-top: 50px; /* Pushes it away from the content */
   background-color: #f1f1f1; /* Light grey background */
 }
 
-footer a {
+footer a
+{
   margin: 0 10px;
   text-decoration: none;
   color: blue;
   font-weight: bold;
 }
 
-footer a:hover {
+footer a:hover
+{
   text-decoration: underline;
   color: darkblue;
+}
+
+:root {
+  --bg-color: #ffffff;
+  --text-color: #000000;
+}
+@media (prefers-color-scheme: dark) { /* If the user has dark mode...*/
+  :root {
+    --bg-color: #333333;
+    --text-color: #ffffff;
+  }
+}
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
 }
