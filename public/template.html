@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Template - TannerPlayz.com</title>
+    <!-- Check for saved theme or system preference -->
+    <script>
+    const savedTheme = localStorage.getItem('theme');
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    </script>
     <!-- This links the CSS file -->
     <link rel="stylesheet" href="style.css">
     <!-- This predownloads the font before it displays on the page -->
