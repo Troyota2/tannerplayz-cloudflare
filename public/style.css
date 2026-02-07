@@ -1,4 +1,10 @@
-:root { /* Light mode */
+/* Prevent transitions on page load */
+.no-transition {
+  transition: none !important;
+}
+
+/* Light mode */
+:root {
   --bg-main: #ffffff;
   --text-main: #374151;
   --text-heading: #111827;
@@ -7,7 +13,8 @@
   --accent-hover: #4338ca;
 }
 
-[data-theme="dark"] { /* Dark mode */
+/* Dark mode */
+[data-theme="dark"] {
   --bg-main: #111827;
   --text-main: #d1d5db;
   --text-heading: #f9fafb;
