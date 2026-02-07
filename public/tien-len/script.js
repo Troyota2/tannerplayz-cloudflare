@@ -1,5 +1,8 @@
 console.log("Javascript is loaded!");
 
+//KEEP AT TOP!
+document.documentElement.classList.add('no-transition');
+
 //Theme Toggle
 const themeToggleBtnEl = document.getElementById("themeToggleBtn");
 const currentTheme = localStorage.getItem('theme');
@@ -19,3 +22,8 @@ themeToggleBtnEl.addEventListener('click', () => {
     document.documentElement.setAttribute("data-theme", newTheme);
     localStorage.setItem("theme", newTheme); // Save it for next time
 });
+
+//KEEP AT BOTTOM
+setTimeout(() => {
+  document.documentElement.classList.remove('no-transition');
+}, 100);
