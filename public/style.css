@@ -23,6 +23,18 @@
   --accent-hover: #818cf8;
 }
 
+/* Makes images darker on dark mode */
+[data-theme="dark"] img {
+  filter: brightness(0.8);
+  transition: filter 0.3s ease;
+}
+
+/* Bring it back to full brightness on hover */
+[data-theme="dark"] img:hover {
+  filter: brightness(1);
+}
+
+/* Fixes font wrapping issue */
 .content-wrapper
 {
   max-width: 700px;
