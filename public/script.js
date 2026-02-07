@@ -62,7 +62,7 @@ if (twentyOneBtnEl)
   twentyOneBtnEl.addEventListener("click", twentyOneBtnOnPressed);
 }
 
-//KEEP AT BOTTOM
+//KEEP AT BOTTOM!
 setTimeout(() => {
   document.documentElement.classList.remove('no-transition');
 }, 100);
