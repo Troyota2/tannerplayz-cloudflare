@@ -15,8 +15,9 @@ h1
   color: blue;
   font-weight: bold;
   border: 2px solid gray;
-  border-radius: 16px;
-  display: inline-block
+  display: inline-block;
+  padding: 10px 20px;
+  border-radius: 8px;
 }
 
 .link :hover
