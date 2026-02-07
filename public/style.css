@@ -2,10 +2,26 @@ h1
 {
   color: blue;
 }
+
 .divider
 {
   height: 50px;
 }
+
+.link
+{
+  margin: 0 10px;
+  text-decoration: none;
+  color: blue;
+  font-weight: bold;
+}
+
+.link :hover
+{
+  text-decoration: underline;
+  color: darkblue;
+}
+
 footer {
   text-align: center;
   padding: 20px;
