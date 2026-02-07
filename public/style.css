@@ -14,7 +14,7 @@ h1
   text-decoration: none;
   color: blue;
   font-weight: bold;
-  border: 2px;
+  border: 2px solid gray;
   border-radius: 8px;
 }
 
