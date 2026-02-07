@@ -3,6 +3,23 @@ h1
   color: green;
 }
 
+p {
+  /* 1. Size: 16px is the absolute minimum; 18px is better for modern screens */
+  font-size: 18px;
+
+  /* 2. Line Height: Gives the text "breathing room" (1.5 to 1.6 is ideal) */
+  line-height: 1.6;
+
+  /* 3. Color: Avoid pure black (#000). Use a soft dark gray to reduce eye strain */
+  color: #374151;
+
+  /* 4. Font Weight: 400 is standard for body text */
+  font-weight: 400;
+
+  /* 5. Max Width: Don't let lines get too long or they're hard to follow */
+  max-width: 70ch; 
+}
+
 .divider
 {
   height: 50px;
