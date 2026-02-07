@@ -23,7 +23,7 @@ themeToggleBtnEl.addEventListener('click', () => {
     localStorage.setItem("theme", newTheme); // Save it for next time
 });
 
-//KEEP AT BOTTOM
+//KEEP AT BOTTOM!
 setTimeout(() => {
   document.documentElement.classList.remove('no-transition');
 }, 100);
