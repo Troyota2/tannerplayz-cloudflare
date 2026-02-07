@@ -2,6 +2,32 @@ h1
 {
   color: green;
 }
+
+.link
+{
+  display: inline-block;
+  padding: 12px 28px;
+  background-color: #4f46e5; /* Modern Indigo */
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 50px; /* Pill shape */
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.39);
+}
+
+.link :hover
+{
+  background-color: #4338ca;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.23);
+}
+
+.link: active
+{
+  transform: translateY(0);
+}
+
 footer {
   text-align: center;
   padding: 20px;
