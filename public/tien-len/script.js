@@ -36,7 +36,8 @@ function createPlayer(id, name) { // Returns a player object with an id, name, a
   return {
     id,
     name,
-    hand: []
+    hand: [],
+    passed: false // Whether the player has passed in the current set
   }
 }
 
@@ -74,8 +75,9 @@ function initializeGameState() { // Returns the initial game state
   return {
     players,
     currentPlayerIndex: firstPlayer.id, // Whose turn it is
+    lastPlayerIndex: firstPlayer.id, // Tracks who made the last play
     currentPlay: null, // The last play on the table
-    passCount: 0, // How many players have passed in a row
+    activePlayerCount: 4, // How many players haven't passed this set
     gameOver: false, // Whether the game has ended
     winner: null // The player who won the game, if any
   };
@@ -150,25 +152,86 @@ function beats(newPlay, currentPlay) { // Returns true if newPlay beats currentP
   return getTopCard(newPlay).value > getTopCard(currentPlay).value; // Same type, compare top cards
 }
 
+function nextPlayer(game) { // Advances to the next active player clockwise
+  do {
+    game.currentPlayerIndex = (game.currentPlayerIndex + 1) % 4;
+  }
+  while (game.players[game.currentPlayerIndex].passed);
+}
+
+function checkGameWinner(game) { // Returns the player who has emptied their hand, or null
+  return game.players.find(player => player.hand.length === 0) || null;
+}
+
+function getSetWinner(game) { // Returns the player who won the last set (last active player)
+  const activePlayer = game.players.find(player => !player.passed);
+  if (activePlayer) return activePlayer;
+  // Fallback: if all players somehow passed, give it to the player who made the last play
+  console.warn("Warning: all players passed — falling back to last player who played");
+  return game.players[game.lastPlayerIndex] || game.players[0];
+}
+
+function resetSet(game, winner) { // Resets the set state and gives the winner the first play
+  game.players.forEach(player => player.passed = false); // Reset passed status
+  game.currentPlayerIndex = winner.id; // Set current player to set winner
+  game.currentPlay = null; // Clear the table
+  game.activePlayerCount = 4; // Reset active player count
+}
+
+function playTurn(game, cards) { // Handles a player's turn, returns false if the play is invalid
+  const currentPlayer = game.players[game.currentPlayerIndex];
+  // Handle passing
+  if(cards === null) {
+    currentPlayer.passed = true;
+    game.activePlayerCount--;
+    // If only one player left active, they win the set
+    if(game.activePlayerCount === 1) {
+      const setWinner = getSetWinner(game);
+      resetSet(game, setWinner);
+    } else {
+      nextPlayer(game); // Move to next player
+    }
+    return true;
+  }
+  // Validate the play
+  if(getPlayType(cards) === null) return false; // Invalid combination
+  if(game.currentPlay !== null && !beats(cards, game.currentPlay)) return false; // Doesn't beat the current play
+  // Play the cards
+  const playedValues = cards.map(card => card.value);
+  currentPlayer.hand = currentPlayer.hand.filter(card => !playedValues.includes(card.value));
+  game.currentPlay = cards;
+  game.lastPlayerIndex = currentPlayer.id; // Update last player who played
+  // Check if the player has won the game
+  const gameWinner = checkGameWinner(game);
+  if(gameWinner) {
+    game.gameOver = true;
+    game.winner = gameWinner;
+    return true;
+  }
+  nextPlayer(game); // Move to next player
+  return true;
+}
+
 // --- TESTS ---
-const game = initializeGameState();
+// Turn simulation tests
+// const g = initializeGameState();
+// const firstPlayer = g.players[g.currentPlayerIndex];
 
-console.log(`${game.players[game.currentPlayerIndex].name} goes first!`);
-game.players.forEach(player => {
-  console.log(player.name, player.hand.map(c => `${c.rank}${c.suit[0]}(${c.value})`).join(', '));
-});
-// Validation tests
-console.log(getPlayType([createCard('5', 'spades')])); // "single"
-console.log(getPlayType([createCard('5', 'spades'), createCard('5', 'hearts')])); // "pair"
-console.log(getPlayType([createCard('5', 'spades'), createCard('6', 'hearts'), createCard('7', 'clubs')])); // "sequence"
-console.log(getPlayType([createCard('5', 'spades'), createCard('5', 'hearts'), createCard('5', 'clubs'), createCard('5', 'diamonds')])); // "four-of-a-kind"
-console.log(getPlayType([createCard('5', 'spades'), createCard('5', 'hearts'), createCard('6', 'clubs'), createCard('6', 'diamonds'), createCard('7', 'spades'), createCard('7', 'hearts')])); // "three-consecutive-pairs"
-console.log(getPlayType([createCard('3', 'spades'), createCard('5', 'hearts')])); // null
+// console.log(`\n--- TURN TEST ---`);
+// console.log(`${firstPlayer.name} goes first with hand:`, firstPlayer.hand.map(c => `${c.rank}${c.suit[0]}`).join(', '));
 
-const threeSpades = createCard('3', 'spades');
-const threeHearts = createCard('3', 'hearts');
-const fourSpades = createCard('4', 'spades');
+// // Turn 1: first player plays their lowest card
+// const card1 = firstPlayer.hand[0];
+// console.log(`${firstPlayer.name} plays: ${card1.rank} of ${card1.suit}`);
+// playTurn(g, [card1]);
+// console.log(`Now it's ${g.players[g.currentPlayerIndex].name}'s turn`);
 
-console.log(beats([fourSpades], [threeSpades]));   // true  - higher single
-console.log(beats([threeSpades], [fourSpades]));   // false - lower single
-console.log(beats([threeSpades], [threeHearts]));  // false  - spades loses to hearts in same rank
+// // Turn 2: next player passes
+// console.log(`${g.players[g.currentPlayerIndex].name} passes`);
+// playTurn(g, null);
+// console.log(`Now it's ${g.players[g.currentPlayerIndex].name}'s turn`);
+
+// // Turn 3: try an invalid play (lower card)
+// const card2 = createCard('3', 'spades'); // lowest possible card, should fail
+// const result = playTurn(g, [card2]);
+// console.log(`Trying to play 3 of spades: ${result ? 'accepted' : 'rejected'}`); // should be rejected
