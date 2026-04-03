@@ -56,3 +56,16 @@ function dealCards(players, deck) { // Shuffles the deck and deals 13 cards to e
   }
   return players;
 }
+
+function sortHand(hand) { // Returns a new sorted hand from lowest to highest value
+  return [...hand].sort((a, b) => a.value - b.value);
+}
+
+// --- TESTS ---
+const deck = createDeck();
+const players = dealCards(createPlayers(), deck);
+
+console.log("Deck size:", deck.length); // Should be 52
+players.forEach(player => {
+  console.log(`${player.name} has ${player.hand.length} cards. First: ${player.hand[0].rank} of ${player.hand[0].suit}, Last: ${player.hand[12].rank} of ${player.hand[12].suit}`);
+});
