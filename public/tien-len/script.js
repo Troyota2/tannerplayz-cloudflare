@@ -1,4 +1,4 @@
-const SERVER_URL = "http://35.95.127.47:3000";
+const SERVER_URL = "https://game.tannerplayz.com"; 
 const socket = io(SERVER_URL);
 
 // --- STATE ---
