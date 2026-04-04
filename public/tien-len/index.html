@@ -4,44 +4,452 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tiến Lên - TannerPlayz.com</title>
-    <!-- Check for saved theme or system preference -->
     <script src="../theme.js"></script> 
-    <!-- This links the CSS file -->
     <link rel="stylesheet" href="../style.css">
-    <!-- This predownloads the font before it displays on the page -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .game-card {
+            background: var(--footer-bg);
+            border: 1px solid rgba(128,128,128,0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .lobby-subtitle {
+            font-size: 14px;
+            color: var(--text-main);
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            font-size: 13px;
+            color: var(--text-main);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .form-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 14px;
+            border: 1px solid rgba(128,128,128,0.3);
+            border-radius: 10px;
+            font-size: 14px;
+            background: var(--bg-main);
+            color: var(--text-main);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .divider-line {
+            height: 1px;
+            background: rgba(128,128,128,0.15);
+            margin: 1.25rem 0;
+        }
+
+        .btn-primary {
+            display: block;
+            width: 100%;
+            padding: 11px;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+            box-sizing: border-box;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            display: block;
+            width: 100%;
+            padding: 11px;
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid rgba(128,128,128,0.3);
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            box-sizing: border-box;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .join-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .join-row .form-input {
+            flex: 1;
+        }
+
+        .join-btn {
+            padding: 10px 18px;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .join-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .error-msg {
+            font-size: 13px;
+            color: #dc2626;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .error-msg.visible {
+            display: block;
+        }
+
+        .room-code-display {
+            font-size: 36px;
+            font-weight: 800;
+            letter-spacing: 8px;
+            color: var(--text-heading);
+            text-align: center;
+            margin: 8px 0;
+        }
+
+        .player-slot {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid rgba(128,128,128,0.15);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .avatar.empty {
+            background: transparent;
+            border: 1px dashed rgba(128,128,128,0.3);
+            color: var(--text-main);
+        }
+
+        .player-name {
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        .host-badge {
+            margin-left: auto;
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: 99px;
+            background: rgba(79,70,229,0.12);
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+
+        .others-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .other-player-box {
+            background: var(--footer-bg);
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .other-player-box.active-turn {
+            border: 2px solid var(--accent-blue);
+        }
+
+        .op-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-heading);
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .op-cards {
+            font-size: 12px;
+            color: var(--text-main);
+        }
+
+        .op-passed {
+            font-size: 11px;
+            color: #dc2626;
+        }
+
+        .table-area {
+            min-height: 90px;
+            background: rgba(128,128,128,0.06);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .table-label {
+            font-size: 12px;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+
+        .table-msg {
+            font-size: 13px;
+            color: var(--text-main);
+            text-align: center;
+            margin-top: 6px;
+        }
+
+        .playing-card {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 64px;
+            background: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.15s;
+            flex-shrink: 0;
+        }
+
+        .playing-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .playing-card.selected {
+            transform: translateY(-10px);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px var(--accent-blue);
+        }
+
+        .playing-card.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .card-rank {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1;
+            color: #111827;
+        }
+
+        .card-suit {
+            font-size: 14px;
+            line-height: 1;
+            color: #111827;
+        }
+
+        .playing-card.red .card-rank,
+        .playing-card.red .card-suit {
+            color: #dc2626;
+        }
+
+        .hand-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        .hand-label {
+            font-size: 12px;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .action-row .btn-primary {
+            flex: 2;
+        }
+
+        .action-row .btn-secondary {
+            flex: 1;
+        }
+
+        .status-bar {
+            font-size: 13px;
+            color: var(--text-main);
+            text-align: center;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .status-bar.your-turn {
+            color: var(--accent-blue);
+            font-weight: 600;
+        }
+    </style>
 </head>
 <body>
     <div class="content-wrapper">
         <h1>Tiến Lên</h1>
         <a class="link" href="../games.html">Back to Games</a>
 
-        <div class="divider"></div>
+        <div id="game-root">
 
-        <a target="_blank" class="link" href="Tien_Len_Rules.pdf">Open Rules</a>
-    
-        <!-- This is the footer, make sure to copy this onto every page! -->
-    
+            <!-- LOBBY SCREEN -->
+            <div class="screen active" id="screen-lobby">
+                <div class="divider"></div>
+                <div class="game-card">
+                    <p class="lobby-subtitle">Vietnamese climbing card game &bull; 4 players</p>
+                    <label class="form-label">Your username</label>
+                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
+                    <div class="divider-line"></div>
+                    <button class="btn-primary" id="create-btn">Create new room</button>
+                    <div class="join-row">
+                        <input class="form-input" id="join-code-input" type="text" placeholder="Room code..." maxlength="4" />
+                        <button class="join-btn" id="join-btn">Join</button>
+                    </div>
+                    <p class="error-msg" id="lobby-error"></p>
+                </div>
+                <a target="_blank" class="link" href="Tien_Len_Rules.pdf">Open Rules</a>
+            </div>
+
+            <!-- WAITING ROOM SCREEN -->
+            <div class="screen" id="screen-waiting">
+                <div class="divider"></div>
+                <div class="game-card">
+                    <p style="font-size:13px;color:var(--text-main);text-align:center;margin-bottom:4px;">Room code</p>
+                    <div class="room-code-display" id="display-room-code">----</div>
+                    <p style="font-size:12px;color:var(--text-main);text-align:center;margin-bottom:1.25rem;">Share this code with friends</p>
+                    <div class="divider-line"></div>
+                    <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/4)</p>
+                    <div id="player-list"></div>
+                    <p class="error-msg" id="waiting-error"></p>
+                    <button class="btn-primary" id="start-btn" disabled style="margin-top:16px;">
+                        Start game (need 4 players)
+                    </button>
+                </div>
+            </div>
+
+            <!-- GAME SCREEN -->
+            <div class="screen" id="screen-game">
+                <div class="divider"></div>
+                <div class="others-grid" id="others-grid"></div>
+                <div class="game-card">
+                    <p class="table-label">Table</p>
+                    <div class="table-area" id="table-area">
+                        <span style="font-size:13px;color:var(--text-main);">No cards played yet</span>
+                    </div>
+                    <p class="table-msg" id="table-msg"></p>
+                </div>
+                <div class="game-card">
+                    <div class="status-bar" id="status-bar">Waiting...</div>
+                    <p class="hand-label">Your hand</p>
+                    <div class="hand-area" id="hand-area"></div>
+                    <div class="action-row">
+                        <button class="btn-primary" id="play-btn" disabled>Select cards to play</button>
+                        <button class="btn-secondary" id="pass-btn" disabled>Pass</button>
+                    </div>
+                    <p class="error-msg" id="game-error"></p>
+                </div>
+            </div>
+
+            <!-- GAME OVER SCREEN -->
+            <div class="screen" id="screen-gameover">
+                <div class="divider"></div>
+                <div class="game-card">
+                    <div style="text-align:center;padding:2rem;">
+                        <h2>Game Over!</h2>
+                        <p id="winner-text"></p>
+                        <button class="btn-primary" id="play-again-btn" style="max-width:200px;margin:0 auto;">Play Again</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
         <footer>
             <hr>
             <p>Navigation:</p>
             <nav>
-            <a href="../index.html">Home</a> | 
-            <a href="../about.html">About</a> | 
-            <a href="../games.html">Games</a>
+                <a href="../index.html">Home</a> | 
+                <a href="../about.html">About</a> | 
+                <a href="../games.html">Games</a>
             </nav>
             <div class="toggle-container">
                 <span>Dark Mode</span>
                 <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
-                <div class="switch-handle"></div>
+                    <div class="switch-handle"></div>
                 </button>
             </div>
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
     </div>
-    <!-- This links the JS file -->
     <script src="script.js"></script>
 </body>
 </html>

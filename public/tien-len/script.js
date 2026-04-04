@@ -1,237 +1,255 @@
-console.log("Javascript is loaded!");
+const SERVER_URL = "http://35.95.127.47:3000";
+const socket = io(SERVER_URL);
 
-const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
-const SUITS = ["spades", "clubs", "diamonds", "hearts"];
+// --- STATE ---
+let myPlayerId = null;
+let roomCode = null;
+let myHand = [];
+let selectedCards = [];
+let currentGameState = null;
+let isMyTurn = false;
 
-function createCard(rank, suit) { // Creates a card object with a rank, suit, and comparison value
-  const rankIndex = RANKS.indexOf(rank);
-  const suitIndex = SUITS.indexOf(suit);
-  return {
-    rank, 
-    suit, 
-    value: (rankIndex * 4) + suitIndex // Higher value = stronger card
-  };
-}
+// --- SOCKET EVENTS ---
 
-function createDeck() { // Returns a full 52-card deck, one card per rank/suit combination
-  const deck = [];
-  for(const rank of RANKS) {
-    for(const suit of SUITS) {
-      deck.push(createCard(rank, suit));
+socket.on('connect', () => {
+  console.log('Connected to server!');
+});
+
+socket.on('room_created', ({ code, player }) => {
+  roomCode = code;
+  myPlayerId = player.id;
+  document.getElementById('display-room-code').textContent = code;
+  document.getElementById('player-count').textContent = 1;
+  renderWaitingPlayers([{ id: player.id, name: player.name }]);
+  showScreen('waiting');
+});
+
+socket.on('player_joined', ({ players }) => {
+  renderWaitingPlayers(players);
+  document.getElementById('player-count').textContent = players.length;
+  const startBtn = document.getElementById('start-btn');
+  if (players.length === 4) {
+    startBtn.disabled = false;
+    startBtn.textContent = 'Start game!';
+  } else {
+    startBtn.disabled = true;
+    startBtn.textContent = `Start game (need ${4 - players.length} more)`;
+  }
+});
+
+socket.on('game_started', ({ hand, currentPlayerIndex, players }) => {
+  myHand = hand;
+  currentGameState = { currentPlayerIndex, players, currentPlay: null };
+  showScreen('game');
+  renderGame();
+});
+
+socket.on('game_update', ({ hand, currentPlayerIndex, currentPlay, players, gameOver, winner }) => {
+  myHand = hand;
+  currentGameState = { currentPlayerIndex, currentPlay, players, gameOver, winner };
+  if (gameOver) {
+    showGameOver(winner);
+  } else {
+    renderGame();
+  }
+});
+
+socket.on('player_left', ({ players }) => {
+  showError('waiting-error', 'A player left the room.');
+  renderWaitingPlayers(players);
+});
+
+socket.on('error', (msg) => {
+  const active = document.querySelector('.screen.active');
+  const screenId = active ? active.id : '';
+  if (screenId === 'screen-lobby') showError('lobby-error', msg);
+  else if (screenId === 'screen-waiting') showError('waiting-error', msg);
+  else if (screenId === 'screen-game') showError('game-error', msg);
+});
+
+// --- ACTIONS ---
+
+document.getElementById('create-btn').addEventListener('click', () => {
+  const username = document.getElementById('username-input').value.trim();
+  if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
+  hideError('lobby-error');
+  socket.emit('create_room', username);
+});
+
+document.getElementById('join-btn').addEventListener('click', () => {
+  const username = document.getElementById('username-input').value.trim();
+  const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+  if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
+  if (code.length !== 4) { showError('lobby-error', 'Please enter a valid 4-letter room code.'); return; }
+  hideError('lobby-error');
+  socket.emit('join_room', { code, playerName: username });
+  socket.once('player_joined', ({ players }) => {
+    const me = players.find(p => p.name === username);
+    if (me) {
+      myPlayerId = me.id;
+      roomCode = code;
+      document.getElementById('display-room-code').textContent = code;
+      showScreen('waiting');
     }
-  }
-  return deck;
-}
+  });
+});
 
-function shuffleDeck(deck) { // Returns a new shuffled copy of the deck using Fisher-Yates
-  const newDeck = [...deck];
-  for(let i = newDeck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1)); // Random index from 0 to i
-    [newDeck[i], newDeck[j]] = [newDeck[j], newDeck[i]]; // Swap cards at i and j
-  }
-  return newDeck;
-}
+document.getElementById('start-btn').addEventListener('click', () => {
+  socket.emit('start_game', roomCode);
+});
 
-function createPlayer(id, name) { // Returns a player object with an id, name, and empty hand
-  return {
-    id,
-    name,
-    hand: [],
-    passed: false // Whether the player has passed in the current set
-  }
-}
+document.getElementById('play-btn').addEventListener('click', () => {
+  if (selectedCards.length === 0) return;
+  socket.emit('play_cards', { code: roomCode, cards: selectedCards });
+  selectedCards = [];
+});
 
-function createPlayers() { // Returns an array of 4 players with default names
-  return [
-    createPlayer(0, "Player 1"),
-    createPlayer(1, "Player 2"),
-    createPlayer(2, "Player 3"),
-    createPlayer(3, "Player 4"),
-  ];
-}
+document.getElementById('pass-btn').addEventListener('click', () => {
+  socket.emit('pass_turn', roomCode);
+});
 
-function dealCards(players, deck) { // Shuffles the deck and deals 13 cards to each player
-  const newDeck = shuffleDeck(deck);
-  for(let i = 0; i < newDeck.length; i++) {
-    players[i % 4].hand.push(newDeck[i]); // Round-robin distribution
-  }
-  players.forEach(player => player.hand = sortHand(player.hand)); // Sort each hand
-  return players;
-}
+document.getElementById('play-again-btn').addEventListener('click', () => {
+  roomCode = null;
+  myPlayerId = null;
+  myHand = [];
+  selectedCards = [];
+  currentGameState = null;
+  isMyTurn = false;
+  showScreen('lobby');
+});
 
-function sortHand(hand) { // Returns a new sorted hand from lowest to highest value
-  return [...hand].sort((a, b) => a.value - b.value);
-}
+// --- RENDER ---
 
-function findFirstPlayer(players) { // Returns the player who holds the 3 of spades
-  return players.find(player =>
-    player.hand.some(card => card.rank === '3' && card.suit === "spades")
-  );
-}
-
-function initializeGameState() { // Returns the initial game state
-  const players = dealCards(createPlayers(), createDeck());
-  const firstPlayer = findFirstPlayer(players);
-  return {
-    players,
-    currentPlayerIndex: firstPlayer.id, // Whose turn it is
-    lastPlayerIndex: firstPlayer.id, // Tracks who made the last play
-    currentPlay: null, // The last play on the table
-    activePlayerCount: 4, // How many players haven't passed this set
-    gameOver: false, // Whether the game has ended
-    winner: null // The player who won the game, if any
-  };
-}
-
-function isSingle(cards) { // Returns true if the play is a single card
-  return cards.length === 1;
-}
-
-function isPair(cards) { // Returns true if the play is a pair of the same rank
-  return cards.length === 2 && cards[0].rank === cards[1].rank;
-}
-
-function isTriple(cards) { // Returns true if the play is a triple of the same rank
-  return cards.length === 3 && cards.every(c => c.rank === cards[0].rank);
-}
-
-function isSequence(cards) { // Returns true if the play is a sequence of 3 or more cards in consecutive rank
-  if (cards.length < 3) return false;
-  if (cards.some(c => c.rank === '2')) return false; // 2s not allowed
-  const sorted = [...cards].sort((a, b) => a.value - b.value); // Sort cards by value
-  for (let i = 1; i < sorted.length; i++) {
-    const rankDiff = RANKS.indexOf(sorted[i].rank) - RANKS.indexOf(sorted[i-1].rank);
-    if (rankDiff !== 1) return false; // False if gap or duplicate rank
-  }
-  return true;
-}
-
-function isFourOfAKind(cards) { // Returns true if the play is four cards of the same rank
-  return cards.length === 4 && cards.every(c => c.rank === cards[0].rank);
-}
-
-function isThreeConsecutivePairs(cards) { // Returns true if the play is three consecutive pairs
-  if (cards.length !== 6) return false;
-  const sorted = [...cards].sort((a, b) => a.value - b.value);
-  for (let i = 0; i < sorted.length; i += 2) { // Check that cards form 3 pairs
-    if (sorted[i].rank !== sorted[i + 1].rank) return false;
-  }
-  const pairRanks = [sorted[0].rank, sorted[2].rank, sorted[4].rank];
-  for (let i = 1; i < pairRanks.length; i++) { // Check that the three pair ranks are consecutive
-    const rankDiff = RANKS.indexOf(pairRanks[i]) - RANKS.indexOf(pairRanks[i - 1]);
-    if (rankDiff !== 1) return false;
-  }
-  return true;
-}
-
-function isBomb(cards) { // Returns true if the play is a bomb
-  return isFourOfAKind(cards) || isThreeConsecutivePairs(cards);
-}
-
-function getPlayType(cards) { // Returns the type of play as a string, or null if it's invalid
-  if (isSingle(cards)) return "single";
-  if (isPair(cards)) return "pair";
-  if (isTriple(cards)) return "triple";
-  if (isSequence(cards)) return "sequence";
-  if (isFourOfAKind(cards)) return "four-of-a-kind";
-  if (isThreeConsecutivePairs(cards)) return "three-consecutive-pairs";
-  return null; // Invalid play
-}
-
-function getTopCard(cards) { // Returns the highest value card in a play
-  return cards.reduce((best, card) => card.value > best.value ? card : best);
-}
-
-function beats(newPlay, currentPlay) { // Returns true if newPlay beats currentPlay
-  const newType = getPlayType(newPlay);
-  const currentType = getPlayType(currentPlay);
-  if(newType === null) return false; // Invalid play
-  if(isBomb(newPlay) && !isBomb(currentPlay)) return true; // Bomb beats non-bomb
-  if(isBomb(currentPlay) && !isBomb(newPlay)) return false; // Non-bomb can't beat bomb
-  if(newType !== currentType) return false; // Different types can't beat each other
-  return getTopCard(newPlay).value > getTopCard(currentPlay).value; // Same type, compare top cards
-}
-
-function nextPlayer(game) { // Advances to the next active player clockwise
-  do {
-    game.currentPlayerIndex = (game.currentPlayerIndex + 1) % 4;
-  }
-  while (game.players[game.currentPlayerIndex].passed);
-}
-
-function checkGameWinner(game) { // Returns the player who has emptied their hand, or null
-  return game.players.find(player => player.hand.length === 0) || null;
-}
-
-function getSetWinner(game) { // Returns the player who won the last set (last active player)
-  const activePlayer = game.players.find(player => !player.passed);
-  if (activePlayer) return activePlayer;
-  // Fallback: if all players somehow passed, give it to the player who made the last play
-  console.warn("Warning: all players passed — falling back to last player who played");
-  return game.players[game.lastPlayerIndex] || game.players[0];
-}
-
-function resetSet(game, winner) { // Resets the set state and gives the winner the first play
-  game.players.forEach(player => player.passed = false); // Reset passed status
-  game.currentPlayerIndex = winner.id; // Set current player to set winner
-  game.currentPlay = null; // Clear the table
-  game.activePlayerCount = 4; // Reset active player count
-}
-
-function playTurn(game, cards) { // Handles a player's turn, returns false if the play is invalid
-  const currentPlayer = game.players[game.currentPlayerIndex];
-  // Handle passing
-  if(cards === null) {
-    currentPlayer.passed = true;
-    game.activePlayerCount--;
-    // If only one player left active, they win the set
-    if(game.activePlayerCount === 1) {
-      const setWinner = getSetWinner(game);
-      resetSet(game, setWinner);
+function renderWaitingPlayers(players) {
+  const list = document.getElementById('player-list');
+  list.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const player = players[i];
+    const slot = document.createElement('div');
+    slot.className = 'player-slot';
+    if (player) {
+      slot.innerHTML = `
+        <div class="avatar">${player.name[0].toUpperCase()}</div>
+        <span class="player-name">${escapeHtml(player.name)}</span>
+        ${i === 0 ? '<span class="host-badge">Host</span>' : ''}
+      `;
     } else {
-      nextPlayer(game); // Move to next player
+      slot.innerHTML = `
+        <div class="avatar empty">${i + 1}</div>
+        <span class="player-name" style="opacity:0.5;">Waiting...</span>
+      `;
     }
-    return true;
+    list.appendChild(slot);
   }
-  // Validate the play
-  if(getPlayType(cards) === null) return false; // Invalid combination
-  if(game.currentPlay !== null && !beats(cards, game.currentPlay)) return false; // Doesn't beat the current play
-  // Play the cards
-  const playedValues = cards.map(card => card.value);
-  currentPlayer.hand = currentPlayer.hand.filter(card => !playedValues.includes(card.value));
-  game.currentPlay = cards;
-  game.lastPlayerIndex = currentPlayer.id; // Update last player who played
-  // Check if the player has won the game
-  const gameWinner = checkGameWinner(game);
-  if(gameWinner) {
-    game.gameOver = true;
-    game.winner = gameWinner;
-    return true;
-  }
-  nextPlayer(game); // Move to next player
-  return true;
 }
 
-// --- TESTS ---
-// Turn simulation tests
-// const g = initializeGameState();
-// const firstPlayer = g.players[g.currentPlayerIndex];
+function renderGame() {
+  if (!currentGameState) return;
+  const { currentPlayerIndex, currentPlay, players } = currentGameState;
+  isMyTurn = currentPlayerIndex === myPlayerId;
 
-// console.log(`\n--- TURN TEST ---`);
-// console.log(`${firstPlayer.name} goes first with hand:`, firstPlayer.hand.map(c => `${c.rank}${c.suit[0]}`).join(', '));
+  // Status bar
+  const statusBar = document.getElementById('status-bar');
+  if (isMyTurn) {
+    statusBar.textContent = 'Your turn!';
+    statusBar.className = 'status-bar your-turn';
+  } else {
+    statusBar.textContent = `${players[currentPlayerIndex]?.name}'s turn`;
+    statusBar.className = 'status-bar';
+  }
 
-// // Turn 1: first player plays their lowest card
-// const card1 = firstPlayer.hand[0];
-// console.log(`${firstPlayer.name} plays: ${card1.rank} of ${card1.suit}`);
-// playTurn(g, [card1]);
-// console.log(`Now it's ${g.players[g.currentPlayerIndex].name}'s turn`);
+  // Other players
+  const othersGrid = document.getElementById('others-grid');
+  othersGrid.innerHTML = '';
+  players.forEach(p => {
+    if (p.id === myPlayerId) return;
+    const box = document.createElement('div');
+    box.className = 'other-player-box' + (p.id === currentPlayerIndex ? ' active-turn' : '');
+    box.innerHTML = `
+      <div class="op-name">${escapeHtml(p.name)}</div>
+      <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
+      ${p.passed ? '<div class="op-passed">passed</div>' : ''}
+    `;
+    othersGrid.appendChild(box);
+  });
 
-// // Turn 2: next player passes
-// console.log(`${g.players[g.currentPlayerIndex].name} passes`);
-// playTurn(g, null);
-// console.log(`Now it's ${g.players[g.currentPlayerIndex].name}'s turn`);
+  // Table
+  const tableArea = document.getElementById('table-area');
+  tableArea.innerHTML = '';
+  if (currentPlay && currentPlay.length > 0) {
+    currentPlay.forEach(card => tableArea.appendChild(makeCardEl(card, false, false)));
+  } else {
+    tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
+  }
 
-// // Turn 3: try an invalid play (lower card)
-// const card2 = createCard('3', 'spades'); // lowest possible card, should fail
-// const result = playTurn(g, [card2]);
-// console.log(`Trying to play 3 of spades: ${result ? 'accepted' : 'rejected'}`); // should be rejected
+  // Hand and buttons
+  renderHand();
+  document.getElementById('pass-btn').disabled = !isMyTurn || currentPlay === null;
+}
+
+function renderHand() {
+  const handArea = document.getElementById('hand-area');
+  handArea.innerHTML = '';
+  myHand.forEach(card => {
+    const isSelected = selectedCards.some(c => c.value === card.value);
+    const cardEl = makeCardEl(card, isSelected, !isMyTurn);
+    cardEl.addEventListener('click', () => {
+      if (!isMyTurn) return;
+      const index = selectedCards.findIndex(c => c.value === card.value);
+      if (index === -1) {
+        selectedCards.push(card);
+      } else {
+        selectedCards.splice(index, 1);
+      }
+      hideError('game-error');
+      renderHand();
+      const playBtn = document.getElementById('play-btn');
+      playBtn.disabled = selectedCards.length === 0;
+      playBtn.textContent = selectedCards.length > 0
+        ? `Play ${selectedCards.length} card${selectedCards.length !== 1 ? 's' : ''}`
+        : 'Select cards to play';
+    });
+    handArea.appendChild(cardEl);
+  });
+}
+
+function makeCardEl(card, selected, disabled) {
+  const isRed = card.suit === 'diamonds' || card.suit === 'hearts';
+  const suitSymbol = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥' }[card.suit];
+  const el = document.createElement('div');
+  el.className = 'playing-card'
+    + (isRed ? ' red' : '')
+    + (selected ? ' selected' : '')
+    + (disabled ? ' disabled' : '');
+  el.innerHTML = `<div class="card-rank">${card.rank}</div><div class="card-suit">${suitSymbol}</div>`;
+  return el;
+}
+
+function showGameOver(winnerName) {
+  document.getElementById('winner-text').textContent =
+    winnerName === currentGameState?.players[myPlayerId]?.name
+      ? 'You won! 🎉'
+      : `${winnerName} wins!`;
+  showScreen('gameover');
+}
+
+// --- UTILS ---
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  if (el) { el.textContent = msg; el.classList.add('visible'); }
+}
+
+function hideError(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('visible');
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
