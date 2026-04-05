@@ -1,4 +1,4 @@
-const SERVER_URL = "https://game.tannerplayz.com"; 
+const SERVER_URL = "https://games.tannerplayz.com/tien-len"; 
 const socket = io(SERVER_URL);
 
 // --- STATE ---
