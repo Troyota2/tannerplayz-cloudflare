@@ -1,5 +1,7 @@
-const SERVER_URL = "https://games.tannerplayz.com/tien-len"; 
-const socket = io(SERVER_URL);
+const SERVER_URL = "https://games.tannerplayz.com"; 
+const socket = io(SERVER_URL, {
+  path: "tien-len/socket.io",
+});
 
 // --- STATE ---
 let myPlayerId = null;
