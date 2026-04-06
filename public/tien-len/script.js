@@ -58,11 +58,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   currentGameState = { currentPlayerIndex, currentPlay, lastPlays, players, gameOver, winner };
   if (gameOver) {
     renderGame();
-
-    setTimeout(() => {
-      showGameOver(winner);
-    }, 3000);
-
+    showEndOverlay(winner);
   } else {
     renderGame();
   }
@@ -395,6 +391,25 @@ function showGameOver(winnerName) {
   document.getElementById('winner-text').textContent =
     winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
   showScreen('gameover');
+}
+
+function showEndOverlay(winnerName) {
+  const overlay = document.getElementById('end-overlay');
+  const text = document.getElementById('end-overlay-text');
+
+  const me = currentGameState?.players.find(p => p.id === myPlayerId);
+
+  text.textContent =
+    winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
+
+  overlay.style.display = 'flex';
+
+  // Click anywhere to continue
+  overlay.onclick = () => {
+    overlay.onclick = null;
+    overlay.style.display = 'none';
+    showGameOver(winnerName);
+  };
 }
 
 function showOverlayGameOver(winnerName) {
