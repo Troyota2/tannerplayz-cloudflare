@@ -9,11 +9,19 @@ let myHand = [];
 let selectedCards = [];
 let currentGameState = null;
 let isMyTurn = false;
+let reconnectToken = localStorage.getItem('reconnectToken');
+if (!reconnectToken) {
+  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  localStorage.setItem('reconnectToken', reconnectToken);
+}
 
 // --- SOCKET EVENTS ---
 
 socket.on('connect', () => {
   console.log('Connected to server!');
+  if (reconnectToken) {
+    socket.emit('reconnect_player', reconnectToken);
+  }
 });
 
 socket.on('room_created', ({ code, player }) => {
@@ -27,7 +35,7 @@ socket.on('room_created', ({ code, player }) => {
 
 socket.on('player_joined', ({ players }) => {
   renderWaitingPlayers(players);
-  document.getElementById('player-count').textContent = players.length;
+  document.getElementById('player-count').textContent = players.filter(p => p.status !== 'disconnected').length;
   const startBtn = document.getElementById('start-btn');
   if (players.length === 4 && myPlayerId === 0) {
     startBtn.disabled = false;
@@ -69,6 +77,27 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
+socket.on('reconnect_success', ({ code, playerId, hand, currentPlayerIndex, players }) => {
+  roomCode = code;
+  myPlayerId = playerId;
+  if (hand) {
+    myHand = hand;
+    currentGameState = { currentPlayerIndex, players, currentPlay: null };
+    showScreen('game');
+    renderGame();
+  } else {
+    document.getElementById('display-room-code').textContent = code;
+    document.getElementById('player-count').textContent = players.filter(p => p.status === 'connected').length;
+    renderWaitingPlayers(players);
+    showScreen('waiting');
+  }
+});
+
+socket.on('reconnect_failed', () => {
+  console.log('No active session to reconnect to.');
+  showScreen('lobby');
+});
+
 socket.on('error', (msg) => {
   const active = document.querySelector('.screen.active');
   const screenId = active ? active.id : '';
@@ -83,7 +112,7 @@ document.getElementById('create-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
   hideError('lobby-error');
-  socket.emit('create_room', username);
+  socket.emit('create_room', { playerName: username, token: reconnectToken });
 });
 
 document.getElementById('join-btn').addEventListener('click', () => {
@@ -92,7 +121,7 @@ document.getElementById('join-btn').addEventListener('click', () => {
   if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
   if (code.length !== 4) { showError('lobby-error', 'Please enter a valid 4-letter room code.'); return; }
   hideError('lobby-error');
-  socket.emit('join_room', { code, playerName: username });
+  socket.emit('join_room', { code, playerName: username, token: reconnectToken });
   socket.once('player_joined', ({ players }) => {
     const me = players.find(p => p.name === username);
     if (me) {
@@ -145,9 +174,11 @@ function renderWaitingPlayers(players) {
     const slot = document.createElement('div');
     slot.className = 'player-slot';
     if (player) {
+      const isDisconnected = player.status === 'disconnected';
+      slot.style.opacity = isDisconnected ? '0.4' : '1';
       slot.innerHTML = `
-        <div class="avatar">${player.name[0].toUpperCase()}</div>
-        <span class="player-name">${escapeHtml(player.name)}</span>
+        <div class="avatar ${isDisconnected ? 'empty' : ''}">${player.name[0].toUpperCase()}</div>
+        <span class="player-name">${escapeHtml(player.name)}${isDisconnected ? ' <span style="font-size:11px;color:#dc2626;">Reconnecting...</span>' : ''}</span>
         ${i === 0 ? '<span class="host-badge">Host</span>' : ''}
       `;
     } else {
