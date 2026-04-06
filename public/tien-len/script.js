@@ -33,6 +33,7 @@ socket.on('room_created', ({ code, player }) => {
   document.getElementById('display-room-code').textContent = code;
   document.getElementById('player-count').textContent = 1;
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
+  updateStartButton([{ id: player.id, name: player.name }]);
   showScreen('waiting');
 });
 
@@ -40,22 +41,7 @@ socket.on('player_joined', ({ players, hostId: newHostId, isBot }) => {
   hostId = newHostId;
   renderWaitingPlayers(players);
   document.getElementById('player-count').textContent = players.filter(p => p.status !== 'disconnected').length;
-  const startBtn = document.getElementById('start-btn');
-  if (myPlayerId === hostId) {
-    startBtn.style.display = 'block';
-    if (players.length === 4) {
-      startBtn.disabled = false;
-      startBtn.textContent = 'Start game!';
-      startBtn.dataset.mode = 'start';
-    } else {
-      startBtn.disabled = false;
-      startBtn.textContent = `Fill with bots and start`;
-      startBtn.dataset.mode = 'fill';
-      startBtn.dataset.armed = 'false';
-    }
-  } else {
-    startBtn.style.display = 'none';
-  }
+  updateStartButton(players);
 });
 
 socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players }) => {
@@ -271,6 +257,21 @@ function renderWaitingPlayers(players) {
     });
 
   });
+}
+
+function updateStartButton(players) {
+  const startBtn = document.getElementById('start-btn');
+  if (myPlayerId !== hostId) { startBtn.style.display = 'none'; return; }
+  startBtn.style.display = 'block';
+  startBtn.disabled = false;
+  if (players.length === 4) {
+    startBtn.textContent = 'Start game!';
+    startBtn.dataset.mode = 'start';
+  } else {
+    startBtn.textContent = 'Fill with bots and start';
+    startBtn.dataset.mode = 'fill';
+    startBtn.dataset.armed = 'false';
+  }
 }
 
 function renderGame() {
