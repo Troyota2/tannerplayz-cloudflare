@@ -60,6 +60,13 @@ socket.on('player_left', ({ players }) => {
   renderWaitingPlayers(players);
 });
 
+socket.on('room_closed', ({ reason }) => {
+  roomCode = null;
+  myPlayerId = null;
+  showScreen('lobby');
+  showError('lobby-error', reason);
+});
+
 socket.on('error', (msg) => {
   const active = document.querySelector('.screen.active');
   const screenId = active ? active.id : '';
