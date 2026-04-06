@@ -4,6 +4,7 @@ const socket = io("https://games.tannerplayz.com", {
 
 // --- STATE ---
 let myPlayerId = null;
+let hostId = null;
 let roomCode = null;
 let myHand = [];
 let selectedCards = [];
@@ -33,14 +34,15 @@ socket.on('room_created', ({ code, player }) => {
   showScreen('waiting');
 });
 
-socket.on('player_joined', ({ players }) => {
+socket.on('player_joined', ({ players, hostId: newHostId }) => {
+  hostId = newHostId;
   renderWaitingPlayers(players);
   document.getElementById('player-count').textContent = players.filter(p => p.status !== 'disconnected').length;
   const startBtn = document.getElementById('start-btn');
-  if (players.length === 4 && myPlayerId === 0) {
+  if (players.length === 4 && myPlayerId === hostId) {
     startBtn.disabled = false;
     startBtn.textContent = 'Start game!';
-  } else if (myPlayerId === 0) {
+  } else if (myPlayerId === hostId) {
     startBtn.disabled = true;
     startBtn.textContent = `Start game (need ${4 - players.length} more)`;
   } else {
@@ -77,9 +79,10 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hand, currentPlayerIndex, players }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, players }) => {
   roomCode = code;
   myPlayerId = playerId;
+  hostId = newHostId;
   if (hand) {
     myHand = hand;
     currentGameState = { currentPlayerIndex, players, currentPlay: null };
@@ -179,7 +182,7 @@ function renderWaitingPlayers(players) {
       slot.innerHTML = `
         <div class="avatar ${isDisconnected ? 'empty' : ''}">${player.name[0].toUpperCase()}</div>
         <span class="player-name">${escapeHtml(player.name)}${isDisconnected ? ' <span style="font-size:11px;color:#dc2626;">Reconnecting...</span>' : ''}</span>
-        ${i === 0 ? '<span class="host-badge">Host</span>' : ''}
+        ${player.id === hostId ? '<span class="host-badge">Host</span>' : ''}
       `;
     } else {
       slot.innerHTML = `
