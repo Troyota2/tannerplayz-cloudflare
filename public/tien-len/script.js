@@ -72,6 +72,13 @@ socket.on('player_left', ({ players }) => {
   renderWaitingPlayers(players);
 });
 
+socket.on('kicked', ({ reason }) => {
+  roomCode = null;
+  myPlayerId = null;
+  showScreen('lobby');
+  showError('lobby-error', reason);
+});
+
 socket.on('room_closed', ({ reason }) => {
   roomCode = null;
   myPlayerId = null;
@@ -178,11 +185,18 @@ function renderWaitingPlayers(players) {
     slot.className = 'player-slot';
     if (player) {
       const isDisconnected = player.status === 'disconnected';
+      const isMe = player.id === myPlayerId;
+      const isHost = player.id === hostId;
+      const iAmHost = myPlayerId === hostId;
       slot.style.opacity = isDisconnected ? '0.4' : '1';
       slot.innerHTML = `
         <div class="avatar ${isDisconnected ? 'empty' : ''}">${player.name[0].toUpperCase()}</div>
         <span class="player-name">${escapeHtml(player.name)}${isDisconnected ? ' <span style="font-size:11px;color:#dc2626;">Reconnecting...</span>' : ''}</span>
-        ${player.id === hostId ? '<span class="host-badge">Host</span>' : ''}
+        ${isHost ? '<span class="host-badge">Host</span>' : ''}
+        ${iAmHost && !isMe ? `
+          <button class="promote-btn" data-id="${player.id}">Promote</button>
+          <button class="kick-btn" data-id="${player.id}">Kick</button>
+        ` : ''}
       `;
     } else {
       slot.innerHTML = `
@@ -192,6 +206,37 @@ function renderWaitingPlayers(players) {
     }
     list.appendChild(slot);
   }
+
+  // Attach button listeners with inline confirm
+  list.querySelectorAll('.kick-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.armed === 'true') {
+        socket.emit('kick_player', { code: roomCode, targetPlayerId: parseInt(btn.dataset.id) });
+      } else {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Sure?';
+        setTimeout(() => {
+          btn.dataset.armed = 'false';
+          btn.textContent = 'Kick';
+        }, 3000);
+      }
+    });
+  });
+
+  list.querySelectorAll('.promote-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.armed === 'true') {
+        socket.emit('promote_host', { code: roomCode, targetPlayerId: parseInt(btn.dataset.id) });
+      } else {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Sure?';
+        setTimeout(() => {
+          btn.dataset.armed = 'false';
+          btn.textContent = 'Promote';
+        }, 3000);
+      }
+    });
+  });
 }
 
 function renderGame() {
