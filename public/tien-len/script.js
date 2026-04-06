@@ -86,14 +86,14 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, players }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, players }) => {
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
-  if (hand) {
+  if(hand) {
     myHand = hand;
     turnOrder = order;
-    currentGameState = { currentPlayerIndex, players, currentPlay: null };
+    currentGameState = { currentPlayerIndex, players, currentPlay };
     showScreen('game');
     renderGame();
   } else {
