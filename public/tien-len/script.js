@@ -52,10 +52,10 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   renderGame();
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, players, gameOver, winner }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, lastPlays, players, gameOver, winner }) => {
   myHand = hand;
   turnOrder = order;
-  currentGameState = { currentPlayerIndex, currentPlay, players, gameOver, winner };
+  currentGameState = { currentPlayerIndex, currentPlay, lastPlays, players, gameOver, winner };
   if(gameOver) {
     showGameOver(winner);
   } else {
@@ -298,10 +298,20 @@ function renderGame() {
     if (p.id === myPlayerId) return;
     const box = document.createElement('div');
     box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
+    const last = currentGameState.lastPlays?.[p.id];
     box.innerHTML = `
       <div class="op-name ${p.isBot ? 'bot-name' : ''}">${escapeHtml(p.name)}</div>
       <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
       ${p.passed ? '<div class="op-passed">passed</div>' : ''}
+
+      ${last ? `
+        <div class="op-last-play">
+          ${last.map(c => {
+            const suit = { spades:'♠', clubs:'♣', diamonds:'♦', hearts:'♥' }[c.suit];
+            return `<span style="font-size:11px;">${c.rank}${suit}</span>`;
+          }).join(' ')}
+        </div>
+      ` : ''}
     `;
     othersGrid.appendChild(box);
   });
