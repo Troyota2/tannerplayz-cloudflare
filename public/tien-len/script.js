@@ -29,12 +29,14 @@ socket.on('player_joined', ({ players }) => {
   renderWaitingPlayers(players);
   document.getElementById('player-count').textContent = players.length;
   const startBtn = document.getElementById('start-btn');
-  if (players.length === 4) {
+  if (players.length === 4 && myPlayerId === 0) {
     startBtn.disabled = false;
     startBtn.textContent = 'Start game!';
-  } else {
+  } else if (myPlayerId === 0) {
     startBtn.disabled = true;
     startBtn.textContent = `Start game (need ${4 - players.length} more)`;
+  } else {
+    startBtn.style.display = 'none';
   }
 });
 
@@ -104,6 +106,13 @@ document.getElementById('join-btn').addEventListener('click', () => {
 
 document.getElementById('start-btn').addEventListener('click', () => {
   socket.emit('start_game', roomCode);
+});
+
+document.getElementById('leave-lobby-btn').addEventListener('click', () => {
+  socket.emit('leave_lobby', roomCode);
+  roomCode = null;
+  myPlayerId = null;
+  showScreen('lobby');
 });
 
 document.getElementById('play-btn').addEventListener('click', () => {
