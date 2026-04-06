@@ -10,6 +10,7 @@ let myHand = [];
 let selectedCards = [];
 let currentGameState = null;
 let isMyTurn = false;
+let turnOrder = [];
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -34,33 +35,41 @@ socket.on('room_created', ({ code, player }) => {
   showScreen('waiting');
 });
 
-socket.on('player_joined', ({ players, hostId: newHostId }) => {
+socket.on('player_joined', ({ players, hostId: newHostId, isBot }) => {
   hostId = newHostId;
   renderWaitingPlayers(players);
   document.getElementById('player-count').textContent = players.filter(p => p.status !== 'disconnected').length;
   const startBtn = document.getElementById('start-btn');
-  if (players.length === 4 && myPlayerId === hostId) {
-    startBtn.disabled = false;
-    startBtn.textContent = 'Start game!';
-  } else if (myPlayerId === hostId) {
-    startBtn.disabled = true;
-    startBtn.textContent = `Start game (need ${4 - players.length} more)`;
+  if (myPlayerId === hostId) {
+    startBtn.style.display = 'block';
+    if (players.length === 4) {
+      startBtn.disabled = false;
+      startBtn.textContent = 'Start game!';
+      startBtn.dataset.mode = 'start';
+    } else {
+      startBtn.disabled = false;
+      startBtn.textContent = `Fill with bots and start`;
+      startBtn.dataset.mode = 'fill';
+      startBtn.dataset.armed = 'false';
+    }
   } else {
     startBtn.style.display = 'none';
   }
 });
 
-socket.on('game_started', ({ hand, currentPlayerIndex, players }) => {
+socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players }) => {
   myHand = hand;
+  turnOrder = order;
   currentGameState = { currentPlayerIndex, players, currentPlay: null };
   showScreen('game');
   renderGame();
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, currentPlay, players, gameOver, winner }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, players, gameOver, winner }) => {
   myHand = hand;
+  turnOrder = order;
   currentGameState = { currentPlayerIndex, currentPlay, players, gameOver, winner };
-  if (gameOver) {
+  if(gameOver) {
     showGameOver(winner);
   } else {
     renderGame();
@@ -70,6 +79,10 @@ socket.on('game_update', ({ hand, currentPlayerIndex, currentPlay, players, game
 socket.on('player_left', ({ players }) => {
   showError('waiting-error', 'A player left the room.');
   renderWaitingPlayers(players);
+});
+
+socket.on('bot_replaced_player', ({ originalName, botName }) => {
+  showError('game-error', `${originalName} disconnected and was replaced by ${botName}.`);
 });
 
 socket.on('kicked', ({ reason }) => {
@@ -86,12 +99,13 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, players }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, players }) => {
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
   if (hand) {
     myHand = hand;
+    turnOrder = order;
     currentGameState = { currentPlayerIndex, players, currentPlay: null };
     showScreen('game');
     renderGame();
@@ -144,7 +158,25 @@ document.getElementById('join-btn').addEventListener('click', () => {
 });
 
 document.getElementById('start-btn').addEventListener('click', () => {
-  socket.emit('start_game', roomCode);
+  const startBtn = document.getElementById('start-btn');
+  if (startBtn.dataset.mode === 'fill') {
+    if (startBtn.dataset.armed === 'true') {
+      socket.emit('fill_and_start', roomCode);
+      startBtn.dataset.armed = 'false';
+    } else {
+      const emptySlots = 4 - parseInt(document.getElementById('player-count').textContent);
+      startBtn.dataset.armed = 'true';
+      startBtn.textContent = `Start with ${emptySlots} bot${emptySlots != 1 ? 's' : ''}?`;
+      setTimeout(() => {
+        if (startBtn.dataset.armed === 'true') {
+          startBtn.dataset.armed = 'false';
+          startBtn.textContent = 'Fill with bots and start';
+        }
+      }, 3000);
+    }
+  } else {
+    socket.emit('start_game', roomCode);
+  }
 });
 
 document.getElementById('leave-lobby-btn').addEventListener('click', () => {
@@ -236,13 +268,15 @@ function renderWaitingPlayers(players) {
         }, 3000);
       }
     });
+
   });
 }
 
 function renderGame() {
   if (!currentGameState) return;
   const { currentPlayerIndex, currentPlay, players } = currentGameState;
-  isMyTurn = currentPlayerIndex === myPlayerId;
+  const currentPlayerId = turnOrder[currentPlayerIndex];
+  isMyTurn = currentPlayerId === myPlayerId;
 
   // Status bar
   const statusBar = document.getElementById('status-bar');
@@ -250,7 +284,8 @@ function renderGame() {
     statusBar.textContent = 'Your turn!';
     statusBar.className = 'status-bar your-turn';
   } else {
-    statusBar.textContent = `${players[currentPlayerIndex]?.name}'s turn`;
+    const currentPlayer = players.find(p => p.id === currentPlayerId);
+    statusBar.textContent = `${currentPlayer?.name}'s turn`;
     statusBar.className = 'status-bar';
   }
 
@@ -260,9 +295,9 @@ function renderGame() {
   players.forEach(p => {
     if (p.id === myPlayerId) return;
     const box = document.createElement('div');
-    box.className = 'other-player-box' + (p.id === currentPlayerIndex ? ' active-turn' : '');
+    box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
     box.innerHTML = `
-      <div class="op-name">${escapeHtml(p.name)}</div>
+      <div class="op-name ${p.isBot ? 'bot-name' : ''}">${escapeHtml(p.name)}</div>
       <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
       ${p.passed ? '<div class="op-passed">passed</div>' : ''}
     `;
@@ -280,7 +315,7 @@ function renderGame() {
 
   // Hand and buttons
   renderHand();
-  document.getElementById('pass-btn').disabled = !isMyTurn || currentPlay === null;
+  document.getElementById('pass-btn').disabled = !isMyTurn || currentPlay === null || currentPlay === undefined;
 }
 
 function renderHand() {
@@ -322,10 +357,9 @@ function makeCardEl(card, selected, disabled) {
 }
 
 function showGameOver(winnerName) {
+  const me = currentGameState?.players.find(p => p.id === myPlayerId);
   document.getElementById('winner-text').textContent =
-    winnerName === currentGameState?.players[myPlayerId]?.name
-      ? 'You won! 🎉'
-      : `${winnerName} wins!`;
+    winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
   showScreen('gameover');
 }
 
