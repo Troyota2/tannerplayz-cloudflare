@@ -83,7 +83,6 @@ p
   line-height: 1.6;
   color: var(--text-main);
   font-weight: 400;
-  max-width: 70ch; 
 }
 
 .divider
