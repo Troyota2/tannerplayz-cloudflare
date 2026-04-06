@@ -29,6 +29,7 @@ socket.on('connect', () => {
 socket.on('room_created', ({ code, player }) => {
   roomCode = code;
   myPlayerId = player.id;
+  hostId = player.id;
   document.getElementById('display-room-code').textContent = code;
   document.getElementById('player-count').textContent = 1;
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
