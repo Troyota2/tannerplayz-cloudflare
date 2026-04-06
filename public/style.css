@@ -111,7 +111,7 @@ p
   box-shadow: 0 6px 20px rgba(79, 70, 229, 0.23);
 }
 
-.link: active
+.link:active
 {
   transform: translateY(0);
 }
@@ -129,14 +129,14 @@ footer a
 {
   margin: 0 10px;
   text-decoration: none;
-  color: blue;
+  color: var(--accent-blue);
   font-weight: bold;
 }
 
 footer a:hover
 {
   text-decoration: underline;
-  color: darkblue;
+  color: var(--accent-hover);
 }
 
 .toggle-container {
