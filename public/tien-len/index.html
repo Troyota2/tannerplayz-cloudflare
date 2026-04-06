@@ -396,6 +396,10 @@
             color: var(--accent-blue);
             font-weight: 600;
         }
+
+        #screen-game {
+            position: relative;
+        }
     </style>
 </head>
 <body>
@@ -464,6 +468,27 @@
                         <button class="btn-secondary" id="pass-btn" disabled>Pass</button>
                     </div>
                     <p class="error-msg" id="game-error"></p>
+                </div>
+                <div id="gameover-overlay" style="
+                    display:none;
+                    position:absolute;
+                    inset:0;
+                    background:rgba(0,0,0,0.6);
+                    z-index:10;
+                    align-items:center;
+                    justify-content:center;
+                ">
+                    <div style="
+                        background:var(--footer-bg);
+                        padding:24px;
+                        border-radius:16px;
+                        text-align:center;
+                        max-width:300px;
+                    ">
+                        <h2>Game Over</h2>
+                        <p id="overlay-winner-text"></p>
+                        <button class="btn-primary" id="overlay-play-again-btn">Play Again</button>
+                    </div>
                 </div>
             </div>
 

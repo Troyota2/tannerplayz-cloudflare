@@ -56,8 +56,13 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   myHand = hand;
   turnOrder = order;
   currentGameState = { currentPlayerIndex, currentPlay, lastPlays, players, gameOver, winner };
-  if(gameOver) {
-    showGameOver(winner);
+  if (gameOver) {
+    renderGame();
+
+    setTimeout(() => {
+      showGameOver(winner);
+    }, 3000);
+
   } else {
     renderGame();
   }
@@ -193,6 +198,18 @@ document.getElementById('play-again-btn').addEventListener('click', () => {
   showScreen('lobby');
 });
 
+document.getElementById('overlay-play-again-btn').addEventListener('click', () => {
+  roomCode = null;
+  myPlayerId = null;
+  myHand = [];
+  selectedCards = [];
+  currentGameState = null;
+  isMyTurn = false;
+
+  document.getElementById('gameover-overlay').style.display = 'none';
+  showScreen('lobby');
+});
+
 // --- RENDER ---
 
 function renderWaitingPlayers(players) {
@@ -282,6 +299,11 @@ function renderGame() {
 
   // Status bar
   const statusBar = document.getElementById('status-bar');
+  if (currentGameState.gameOver) {
+    statusBar.textContent = `${currentGameState.winner} wins!`;
+    statusBar.className = 'status-bar';
+    return;
+  }
   if (isMyTurn) {
     statusBar.textContent = 'Your turn!';
     statusBar.className = 'status-bar your-turn';
@@ -373,6 +395,15 @@ function showGameOver(winnerName) {
   document.getElementById('winner-text').textContent =
     winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
   showScreen('gameover');
+}
+
+function showOverlayGameOver(winnerName) {
+  const me = currentGameState?.players.find(p => p.id === myPlayerId);
+
+  document.getElementById('overlay-winner-text').textContent =
+    winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
+
+  document.getElementById('gameover-overlay').style.display = 'flex';
 }
 
 // --- UTILS ---
