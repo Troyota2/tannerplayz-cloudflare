@@ -136,7 +136,6 @@
         }
 
         .kick-btn {
-            margin-left: auto;
             font-size: 11px;
             padding: 3px 10px;
             border-radius: 99px;
@@ -417,9 +416,11 @@
             <div class="screen" id="screen-waiting">
                 <div class="divider"></div>
                 <div class="game-card">
-                    <p style="font-size:13px;color:var(--text-main);text-align:center;margin-bottom:4px;">Room code</p>
-                    <div class="room-code-display" id="display-room-code">----</div>
-                    <p style="font-size:12px;color:var(--text-main);text-align:center;margin-bottom:1.25rem;">Share this code with friends</p>
+                    <div style="text-align:center;margin-bottom:1.25rem;">
+                        <p style="font-size:13px;color:var(--text-main);margin-bottom:4px;">Room code</p>
+                        <div class="room-code-display" id="display-room-code">----</div>
+                        <p style="font-size:12px;color:var(--text-main);">Share this code with friends</p>
+                    </div>
                     <div class="divider-line"></div>
                     <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/4)</p>
                     <div id="player-list"></div>
