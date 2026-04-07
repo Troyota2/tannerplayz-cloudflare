@@ -4,73 +4,281 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Games - TannerPlayz.com</title>
-    <!-- Check for saved theme or system preference -->
-    <script src="theme.js"></script> 
-    <!-- This links the CSS file -->
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css">
-    <!-- This predownloads the font before it displays on the page -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        .games-hero {
+            margin: 2.5rem 0 2rem;
+        }
+
+        .games-hero h1 {
+            margin-bottom: 0.4rem;
+        }
+
+        .games-hero p {
+            font-size: 16px;
+            color: var(--text-main);
+            opacity: 0.7;
+            margin: 0;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 12px;
+            margin-top: 2.5rem;
+        }
+
+        .game-card {
+            border: 1px solid rgba(128,128,128,0.15);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 12px;
+            background: var(--footer-bg);
+            transition: border-color 0.2s, transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .game-card:hover {
+            border-color: rgba(79, 70, 229, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .game-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .game-card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .game-badge {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 99px;
+            white-space: nowrap;
+        }
+
+        .badge-live {
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-external {
+            background: rgba(128,128,128,0.1);
+            color: var(--text-main);
+            border: 1px solid rgba(128,128,128,0.2);
+        }
+
+        [data-theme="dark"] .badge-live {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+        }
+
+        .game-description {
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .game-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .game-tag {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: rgba(79, 70, 229, 0.08);
+            color: var(--accent-blue);
+            border: 1px solid rgba(79, 70, 229, 0.15);
+        }
+
+        .game-card-footer {
+            margin-top: 4px;
+        }
+
+        .game-card-footer .link {
+            font-size: 14px;
+            padding: 9px 22px;
+        }
+
+        .controls-list {
+            font-size: 13px;
+            color: var(--text-main);
+            line-height: 1.9;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .controls-list li::before {
+            content: "→ ";
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        .controls-toggle {
+            background: none;
+            border: none;
+            font-size: 13px;
+            color: var(--accent-blue);
+            cursor: pointer;
+            padding: 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .controls-toggle:hover {
+            text-decoration: underline;
+        }
+
+        .controls-panel {
+            display: none;
+            margin-top: 8px;
+            padding: 12px 14px;
+            background: rgba(128,128,128,0.06);
+            border-radius: 10px;
+        }
+
+        .controls-panel.open {
+            display: block;
+        }
+    </style>
 </head>
 <body>
     <div class="content-wrapper">
-        <h1>Internal Games</h1>
-        <h2>Tiến Lên (WIP)</h2>
-        <p>
-            Summary:<br>
-            - Tiến Lên is the national card game of Vietnam and is played with four players and a standard deck of cards.<br>
-            - The goal is to be the first player to discard all of their cards by playing combinations stronger than the previous.
-        </p>
-        <a class="link" href="tien-len/">Play Tiến Lên</a>
-    
+
+        <div class="games-hero">
+            <h1>Games</h1>
+            <p>A small collection of games made by and hosted on TannerPlayz.</p>
+        </div>
+
+        <!-- ORIGINAL GAMES -->
+        <div class="section-label">Original</div>
+
+        <div class="game-card">
+            <div class="game-card-header">
+                <span class="game-card-title">Tiến Lên</span>
+                <span class="game-badge badge-live">Multiplayer</span>
+            </div>
+            <p class="game-description">
+                Vietnam's national card game — four players race to empty their hand by playing stronger combinations than the last. Fast, strategic, and surprisingly deep once you know the bombs.
+            </p>
+            <div class="game-tags">
+                <span class="game-tag">4 Players</span>
+                <span class="game-tag">Card Game</span>
+                <span class="game-tag">Bot Support</span>
+            </div>
+            <div class="game-card-footer">
+                <a class="link" href="tien-len/">Play now</a>
+            </div>
+        </div>
+
+        <!-- EXTERNAL GAMES -->
+        <div class="section-label">External</div>
+
+        <div class="game-card">
+            <div class="game-card-header">
+                <span class="game-card-title">Tetris</span>
+                <span class="game-badge badge-external">CodeHS</span>
+            </div>
+            <p class="game-description">
+                Classic block-stacking action. Clear lines, survive as long as you can.
+            </p>
+            <div class="game-tags">
+                <span class="game-tag">Solo</span>
+                <span class="game-tag">Arcade</span>
+            </div>
+            <button class="controls-toggle" onclick="toggleControls('tetris-controls')">
+                ▸ Show controls
+            </button>
+            <div class="controls-panel" id="tetris-controls">
+                <ul class="controls-list">
+                    <li><strong>Move:</strong> ← →</li>
+                    <li><strong>Soft drop:</strong> X</li>
+                    <li><strong>Hard drop:</strong> ↑</li>
+                    <li><strong>Down:</strong> ↓</li>
+                    <li><strong>Rotate:</strong> Z / C</li>
+                    <li><strong>Hold:</strong> Spacebar</li>
+                </ul>
+            </div>
+            <div class="game-card-footer">
+                <a class="link" target="_blank" href="https://codehs.com/sandbox/id/tetris-oNv7RF/run">Play now</a>
+            </div>
+        </div>
+
+        <div class="game-card">
+            <div class="game-card-header">
+                <span class="game-card-title">Twenty One</span>
+                <span class="game-badge badge-external">CodeHS</span>
+            </div>
+            <p class="game-description">
+                Two-player Blackjack with a twist — win hands to push a saw toward your opponent, and use Trump cards to flip the game on its head. Pass the keyboard between turns.
+            </p>
+            <div class="game-tags">
+                <span class="game-tag">2 Players</span>
+                <span class="game-tag">Local</span>
+                <span class="game-tag">Card Game</span>
+            </div>
+            <div class="game-card-footer">
+                <a class="link" target="_blank" href="https://codehs.com/sandbox/id/21-WKxMXu/run">Play now</a>
+            </div>
+        </div>
+
         <div class="divider"></div>
-        
-        <h1>External Games</h1>
-        <h2>Tetris in CodeHS</h2>
-        <p>
-            Controls:<br>
-            - Left/Right: left-arrow-key/right-arrow-key<br>
-            - Down: down-arrow-key<br>
-            - Rotate: z/c<br>
-            - Hold: spacebar<br>
-            - Soft Drop: x<br>
-            - Hard Drop: up-arrow-key<br>
-        </p>
-        <a target="_blank" class="link" href="https://codehs.com/sandbox/id/tetris-oNv7RF/run">Play Tetris in CodeHS</a>
-    
-        <div class="divider"></div>
-    
-        <h2>Twenty One in CodeHS</h2>
-        <p>
-            How to play:<br>
-            - Play against another player next to you, but hide your screen from them on your turn.<br>
-            - Win games of BlackJack against your opponent to move the saw towards them.<br>
-            - Use special "Trumps" to twist the game in your favor.<br>
-            - Develop strategies to outwit your opponent and survive the game!<br>
-        </p>
-        <a target="_blank" class="link" href="https://codehs.com/sandbox/id/21-WKxMXu/run">Play Twenty One in CodeHS</a>
-    
-            <!-- This is the footer, make sure to copy this onto every page! -->
-    
+
         <footer>
             <hr>
             <p>Navigation:</p>
             <nav>
-            <a href="index.html">Home</a> | 
-            <a href="about.html">About</a> | 
-            <a href="games.html">Games</a>
+                <a href="index.html">Home</a> |
+                <a href="about.html">About</a> |
+                <a href="games.html">Games</a>
             </nav>
             <div class="toggle-container">
                 <span>Dark Mode</span>
                 <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
-                <div class="switch-handle"></div>
+                    <div class="switch-handle"></div>
                 </button>
             </div>
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
     </div>
-    <!-- This links the JS file -->
+
     <script src="script.js"></script>
+    <script>
+        function toggleControls(id) {
+            const panel = document.getElementById(id);
+            const btn = panel.previousElementSibling;
+            const isOpen = panel.classList.toggle('open');
+            btn.textContent = isOpen ? '▾ Hide controls' : '▸ Show controls';
+        }
+    </script>
 </body>
 </html>
