@@ -4,51 +4,165 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>About - TannerPlayz.com</title>
-    <!-- Check for saved theme or system preference -->
-    <script src="theme.js"></script> 
-    <!-- This links the CSS file -->
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css">
-    <!-- This predownloads the font before it displays on the page -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        .about-hero {
+            padding: 2.5rem 0 1.5rem;
+        }
+
+        .about-hero h1 {
+            margin-bottom: 0.75rem;
+        }
+
+        .about-lead {
+            font-size: 17px;
+            color: var(--text-main);
+            opacity: 0.8;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .divider-thin {
+            height: 1px;
+            background: rgba(128,128,128,0.12);
+            margin: 2rem 0;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 14px;
+        }
+
+        .about-body {
+            font-size: 16px;
+            line-height: 1.75;
+            color: var(--text-main);
+            margin: 0 0 1.25rem;
+        }
+
+        .socials-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .social-link {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            background: var(--footer-bg);
+            border: 1px solid rgba(128,128,128,0.12);
+            border-radius: 12px;
+            text-decoration: none;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+
+        .social-link:hover {
+            border-color: rgba(79, 70, 229, 0.35);
+            transform: translateX(4px);
+        }
+
+        .social-icon {
+            font-size: 20px;
+            width: 36px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .social-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .social-platform {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-main);
+            opacity: 0.5;
+            margin-bottom: 1px;
+        }
+
+        .social-handle {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        .social-link:hover .social-handle {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
     <div class="content-wrapper">
-        <h1>About</h1>
-        <p>
-          TannerPlayz.com is a website created by Troy Boussarath as a high school project. 
-          The goal of this website is to create a platform full of online games for people to play.
+
+        <div class="about-hero">
+            <h1>About</h1>
+            <p class="about-lead">
+                TannerPlayz is a personal project by Troy Boussarath — a high schooler who decided that building a website that hosts online games was the best use of his time.
+            </p>
+        </div>
+
+        <div class="divider-thin"></div>
+
+        <div class="section-label">The project</div>
+        <p class="about-body">
+            What started as a school assignment (and still is) turned into an archive of a student's blood and tears. The games here are designed, coded, and hosted entirely from scratch — no game engines, no templates, just a text editor and a LOT of trial and error.
         </p>
-    
-        <div class=divider></div>
-        
-        <h2>Socials</h2>
-        <p>
-            YouTube - <a href="https://www.youtube.com/@TroyotaDrawz" target="_blank">@TroyotaDrawz</a><br>
-            Instagram - <a href="https://www.instagram.com/troyboussarath" target="_blank">@TroyBoussarath</a>
+        <p class="about-body">
+            The goal is simple: make games that are actually worth playing, and keep adding more.
         </p>
-    
-        <!-- This is the footer, make sure to copy this onto every page! -->
-    
+
+        <div class="divider-thin"></div>
+
+        <div class="section-label">Socials</div>
+        <div class="socials-list">
+            <a class="social-link" href="https://www.youtube.com/@TroyotaDrawz" target="_blank">
+                <span class="social-icon">▶️</span>
+                <div class="social-info">
+                    <span class="social-platform">YouTube</span>
+                    <span class="social-handle">@TroyotaDrawz</span>
+                </div>
+            </a>
+            <a class="social-link" href="https://www.instagram.com/troyboussarath" target="_blank">
+                <span class="social-icon">📷</span>
+                <div class="social-info">
+                    <span class="social-platform">Instagram</span>
+                    <span class="social-handle">@TroyBoussarath</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="divider"></div>
+
         <footer>
             <hr>
             <p>Navigation:</p>
             <nav>
-            <a href="index.html">Home</a> | 
-            <a href="about.html">About</a> | 
-            <a href="games.html">Games</a>
+                <a href="index.html">Home</a> |
+                <a href="about.html">About</a> |
+                <a href="games.html">Games</a>
             </nav>
             <div class="toggle-container">
                 <span>Dark Mode</span>
                 <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
-                <div class="switch-handle"></div>
+                    <div class="switch-handle"></div>
                 </button>
             </div>
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
     </div>
-    <!-- This links the JS file -->
     <script src="script.js"></script>
 </body>
 </html>

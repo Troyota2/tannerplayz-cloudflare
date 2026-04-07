@@ -3,43 +3,168 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home - TannerPlayz.com</title>
-    <!-- Check for saved theme or system preference -->
-    <script src="theme.js"></script> 
-    <!-- This links the CSS file -->
+    <title>TannerPlayz.com</title>
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css">
-    <!-- This predownloads the font before it displays on the page -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        .hero {
+            padding: 3rem 0 2rem;
+        }
+
+        .hero-eyebrow {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 {
+            margin-bottom: 1rem;
+            line-height: 1.05;
+        }
+
+        .hero-sub {
+            font-size: 17px;
+            color: var(--text-main);
+            opacity: 0.75;
+            margin-bottom: 2rem;
+            max-width: 480px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .link-secondary {
+            display: inline-block;
+            padding: 12px 28px;
+            background: transparent;
+            color: var(--accent-blue);
+            text-decoration: none;
+            font-weight: 600;
+            border-radius: 50px;
+            border: 2px solid rgba(79, 70, 229, 0.3);
+            transition: all 0.2s ease;
+            font-size: 15px;
+        }
+
+        .link-secondary:hover {
+            border-color: var(--accent-blue);
+            background: rgba(79, 70, 229, 0.06);
+        }
+
+        .divider-thin {
+            height: 1px;
+            background: rgba(128,128,128,0.12);
+            margin: 2.5rem 0;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 16px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 2rem;
+        }
+
+        .feature-card {
+            background: var(--footer-bg);
+            border: 1px solid rgba(128,128,128,0.12);
+            border-radius: 14px;
+            padding: 1.2rem;
+        }
+
+        .feature-icon {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .feature-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin-bottom: 4px;
+        }
+
+        .feature-desc {
+            font-size: 13px;
+            color: var(--text-main);
+            opacity: 0.7;
+            line-height: 1.5;
+            margin: 0;
+        }
+    </style>
 </head>
 <body>
     <div class="content-wrapper">
-        <h1>Welcome to TannerPlayz.com!</h1>
-        <p>This website holds highschool projects that <strong>YOU</strong> can play!</p>
-        
-        <a class="link" href="games.html">Click here to view the games!</a>
-    
-        <!-- This is the footer, make sure to copy this onto every page! -->
-    
+
+        <div class="hero">
+            <p class="hero-eyebrow">TannerPlayz.com</p>
+            <h1>Games built from scratch, ready to play.</h1>
+            <p class="hero-sub">
+                A collection of multiplayer and solo games made as a high school project — and kept alive because they're actually fun.
+            </p>
+            <div class="hero-actions">
+                <a class="link" href="games.html">Browse games</a>
+                <a class="link-secondary" href="about.html">About the site</a>
+            </div>
+        </div>
+
+        <div class="divider-thin"></div>
+
+        <div class="section-label">What's here</div>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🃏</div>
+                <div class="feature-title">Multiplayer games</div>
+                <p class="feature-desc">Play live with friends from any distance — no account needed.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🤖</div>
+                <div class="feature-title">Bot support</div>
+                <p class="feature-desc">Can't fill a lobby? Bots step in so you can always get a game going.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔗</div>
+                <div class="feature-title">Just a link</div>
+                <p class="feature-desc">Share a 4-letter room code and your friends can join instantly.</p>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
         <footer>
             <hr>
             <p>Navigation:</p>
             <nav>
-            <a href="index.html">Home</a> | 
-            <a href="about.html">About</a> | 
-            <a href="games.html">Games</a>
+                <a href="index.html">Home</a> |
+                <a href="about.html">About</a> |
+                <a href="games.html">Games</a>
             </nav>
             <div class="toggle-container">
                 <span>Dark Mode</span>
                 <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
-                <div class="switch-handle"></div>
+                    <div class="switch-handle"></div>
                 </button>
             </div>
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
     </div>
-    <!-- This links the JS file -->
     <script src="script.js"></script>
 </body>
 </html>
