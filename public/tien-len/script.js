@@ -396,19 +396,38 @@ function showGameOver(winnerName) {
 function showEndOverlay(winnerName) {
   const overlay = document.getElementById('end-overlay');
   const text = document.getElementById('end-overlay-text');
+  const toggleBtn = document.getElementById('end-overlay-toggle');
+  const lobbyBtn = document.getElementById('end-overlay-lobby');
 
   const me = currentGameState?.players.find(p => p.id === myPlayerId);
+  text.textContent = winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
 
-  text.textContent =
-    winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
+  let minimized = false;
+  const fullContent = overlay.querySelector('#end-overlay-full');
 
-  overlay.style.display = 'flex';
+  toggleBtn.textContent = 'Hide';
+  overlay.style.display = 'block';
 
-  // Click anywhere to continue
-  overlay.onclick = () => {
-    overlay.onclick = null;
+  toggleBtn.onclick = () => {
+    minimized = !minimized;
+    if (minimized) {
+      toggleBtn.textContent = 'Show';
+      overlay.style.padding = '10px 20px';
+    } else {
+      toggleBtn.textContent = 'Hide';
+      overlay.style.padding = '16px 20px';
+    }
+  };
+
+  lobbyBtn.onclick = () => {
     overlay.style.display = 'none';
-    showGameOver(winnerName);
+    roomCode = null;
+    myPlayerId = null;
+    myHand = [];
+    selectedCards = [];
+    currentGameState = null;
+    isMyTurn = false;
+    showScreen('lobby');
   };
 }
 

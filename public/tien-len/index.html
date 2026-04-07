@@ -493,25 +493,28 @@
                 <div id="end-overlay" style="
                     display:none;
                     position:absolute;
-                    inset:0;
-                    background:rgba(0,0,0,0.6);
-                    backdrop-filter: blur(4px);
-                    align-items:center;
-                    justify-content:center;
+                    bottom:0;
+                    left:0;
+                    right:0;
+                    background:var(--footer-bg);
+                    border-top:1px solid rgba(128,128,128,0.2);
+                    backdrop-filter:blur(4px);
                     z-index:100;
-                    cursor:pointer;
+                    padding:16px 20px;
+                    border-radius:16px 16px 0 0;
                 ">
-                    <div style="
-                        background:var(--footer-bg);
-                        padding:24px 28px;
-                        border-radius:16px;
-                        text-align:center;
-                        border:1px solid rgba(128,128,128,0.2);
-                    ">
-                        <h2 id="end-overlay-text" style="margin-bottom:8px;"></h2>
-                        <p style="font-size:13px;color:var(--text-main);">
-                            Click anywhere to continue
-                        </p>
+                    <div style="display:flex;align-items:center;justify-content:space-between;">
+                        <h2 id="end-overlay-text" style="margin:0;font-size:18px;"></h2>
+                        <div style="display:flex;gap:8px;">
+                            <button id="end-overlay-toggle" style="
+                                background:none;border:1px solid rgba(128,128,128,0.3);
+                                border-radius:8px;padding:4px 12px;cursor:pointer;
+                                font-size:13px;color:var(--text-main);
+                            ">Hide</button>
+                            <button id="end-overlay-lobby" class="btn-primary" style="
+                                width:auto;padding:6px 16px;font-size:13px;
+                            ">Back to Lobby</button>
+                        </div>
                     </div>
                 </div>
             </div>
