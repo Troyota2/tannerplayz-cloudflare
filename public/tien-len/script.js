@@ -310,10 +310,16 @@ function renderGame() {
   }
 
   // Other players
-  const othersGrid = document.getElementById('others-grid');
-  othersGrid.innerHTML = '';
-  players.forEach(p => {
-    if (p.id === myPlayerId) return;
+  const myTurnIndex = turnOrder.indexOf(myPlayerId);
+  const orderedPlayers = [...Array(4).keys()]
+    .map(i => turnOrder[(myTurnIndex + 1 + i) % 4])
+    .map(id => players.find(p => p.id === id))
+    .filter(Boolean);
+    const othersGrid = document.getElementById('others-grid');
+    othersGrid.innerHTML = '';
+
+    orderedPlayers.forEach(p => {
+      if (p.id === myPlayerId) return;
     const box = document.createElement('div');
     box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
     const last = currentGameState.lastPlays?.[p.id];
@@ -396,28 +402,11 @@ function showGameOver(winnerName) {
 function showEndOverlay(winnerName) {
   const overlay = document.getElementById('end-overlay');
   const text = document.getElementById('end-overlay-text');
-  const toggleBtn = document.getElementById('end-overlay-toggle');
   const lobbyBtn = document.getElementById('end-overlay-lobby');
 
   const me = currentGameState?.players.find(p => p.id === myPlayerId);
   text.textContent = winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
-
-  let minimized = false;
-  const fullContent = overlay.querySelector('#end-overlay-full');
-
-  toggleBtn.textContent = 'Hide';
   overlay.style.display = 'block';
-
-  toggleBtn.onclick = () => {
-    minimized = !minimized;
-    if (minimized) {
-      toggleBtn.textContent = 'Show';
-      overlay.style.padding = '10px 20px';
-    } else {
-      toggleBtn.textContent = 'Hide';
-      overlay.style.padding = '16px 20px';
-    }
-  };
 
   lobbyBtn.onclick = () => {
     overlay.style.display = 'none';
