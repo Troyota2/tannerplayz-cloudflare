@@ -1,4 +1,4 @@
-const socket = io("https://games.tannerplayz.com", {
+const socket = io("https://servers.tannerplayz.com", {
   path: "/tien-len/socket.io"
 });
 
