@@ -123,6 +123,7 @@ footer
   margin-top: 50px;
   background-color: var(--footer-bg);
   transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+  border-radius: 16px;
 }
 
 footer a
