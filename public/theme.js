@@ -1,23 +1,28 @@
-// 1. Immediately apply the theme (to prevent the white flash)
-const savedTheme = localStorage.getItem('theme');
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
-    document.documentElement.setAttribute('data-theme', 'dark');
+// Save theme to a cookie for the whole tannerplayz.com domain
+function setThemeCookie(theme) {
+  document.cookie = `theme=${theme}; path=/; domain=.tannerplayz.com; max-age=31536000`;
 }
 
-// 2. Setup the toggle button once the page has loaded
+function getThemeCookie() {
+  return document.cookie.split('; ').find(row => row.startsWith('theme='))?.split('=')[1];
+}
+
+// Apply theme on load
+const savedTheme = getThemeCookie();
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
+  document.documentElement.setAttribute('data-theme', 'dark');
+}
+
+// Setup toggle
 document.addEventListener('DOMContentLoaded', () => {
-    const toggleBtn = document.getElementById('themeToggleBtn');
-    
-    // If the button exists on this page, set up the click listener
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-            let theme = document.documentElement.getAttribute('data-theme');
-            let newTheme = (theme === 'dark') ? 'light' : 'dark';
-            
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-        });
-    }
+  const toggleBtn = document.getElementById('themeToggleBtn');
+  if (!toggleBtn) return;
+  
+  toggleBtn.addEventListener('click', () => {
+    const theme = document.documentElement.getAttribute('data-theme');
+    const newTheme = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    setThemeCookie(newTheme);
+  });
 });
