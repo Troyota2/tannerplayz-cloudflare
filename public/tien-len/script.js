@@ -11,9 +11,6 @@ let selectedCards = [];
 let currentGameState = null;
 let isMyTurn = false;
 let turnOrder = [];
-let lastSetWinnerId = null;
-let setWinDisplayTimeout = null;
-let gameOverTimeout = null;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -59,26 +56,11 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   myHand = hand;
   turnOrder = order;
   currentGameState = { currentPlayerIndex, currentPlay, lastPlays, players, gameOver, winner };
-  if (!gameOver && players) {
-    const activePlayers = players.filter(p => !p.passed);
-    if (activePlayers.length === 1) {
-      lastSetWinnerId = activePlayers[0].id;
-      if (setWinDisplayTimeout) clearTimeout(setWinDisplayTimeout);
-      setWinDisplayTimeout = setTimeout(() => {
-        lastSetWinnerId = null;
-        renderGame();
-      }, 2000);
-    }
-  }
-
-  renderGame();
-
   if (gameOver) {
-    if (gameOverTimeout) return;
-    gameOverTimeout = setTimeout(() => {
-      showEndOverlay(winner);
-      gameOverTimeout = null;
-    }, 2000);
+    renderGame();
+    showEndOverlay(winner);
+  } else {
+    renderGame();
   }
 });
 
@@ -313,14 +295,8 @@ function renderGame() {
 
   // Status bar
   const statusBar = document.getElementById('status-bar');
-  if (lastSetWinnerId) {
-    const winner = currentGameState.players.find(p => p.id === lastSetWinnerId);
-    statusBar.textContent = `${winner?.name} won the set 👑`;
-    statusBar.className = 'status-bar';
-    return;
-  }
   if (currentGameState.gameOver) {
-    statusBar.textContent = `🏆 ${currentGameState.winner} wins the game!`;
+    statusBar.textContent = `${currentGameState.winner} wins!`;
     statusBar.className = 'status-bar';
     return;
   }
@@ -347,11 +323,8 @@ function renderGame() {
     const box = document.createElement('div');
     box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
     const last = currentGameState.lastPlays?.[p.id];
-    const isSetWinner = p.id === lastSetWinnerId;
     box.innerHTML = `
-      <div class="op-name ${p.isBot ? 'bot-name' : ''}">
-        ${isSetWinner ? '👑 ' : ''}${escapeHtml(p.name)}
-      </div>
+      <div class="op-name ${p.isBot ? 'bot-name' : ''}">${escapeHtml(p.name)}</div>
       <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
       ${p.passed ? '<div class="op-passed">passed</div>' : ''}
 
