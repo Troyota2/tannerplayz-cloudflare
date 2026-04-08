@@ -140,6 +140,13 @@ footer a:hover
   color: var(--accent-hover);
 }
 
+footer hr {
+  margin-bottom: 10px;
+  border: none;
+  height: 1px;
+  background: rgba(128,128,128,0.2);
+}
+
 .toggle-container {
   display: flex;
   align-items: center;
