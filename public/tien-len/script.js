@@ -61,7 +61,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   currentGameState = { currentPlayerIndex, currentPlay, lastPlays, players, gameOver, winner };
   if (!gameOver && players) {
     const activePlayers = players.filter(p => !p.passed);
-    if (activePlayers.length === 1) {
+    if (activePlayers.length === 1 && !lastSetWinnerId) {
       lastSetWinnerId = activePlayers[0].id;
       if (setWinDisplayTimeout) clearTimeout(setWinDisplayTimeout);
       setWinDisplayTimeout = setTimeout(() => {
@@ -73,8 +73,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   renderGame();
 
-  if (gameOver) {
-    if (gameOverTimeout) return;
+  if (gameOver && !gameOverTimeout) {
     gameOverTimeout = setTimeout(() => {
       showEndOverlay(winner);
       gameOverTimeout = null;
@@ -196,6 +195,9 @@ document.getElementById('play-btn').addEventListener('click', () => {
   if (selectedCards.length === 0) return;
   socket.emit('play_cards', { code: roomCode, cards: selectedCards });
   selectedCards = [];
+  const playBtn = document.getElementById('play-btn');
+  playBtn.textContent = 'Select cards to play';
+  playBtn.disabled = true;
 });
 
 document.getElementById('pass-btn').addEventListener('click', () => {
@@ -305,6 +307,18 @@ function updateStartButton(players) {
   }
 }
 
+function isBomb(play) {
+  if (!play) return false;
+  // Four of a kind
+  if (play.length === 4 && play.every(c => c.rank === play[0].rank)) return true;
+  // Three consecutive pairs
+  if (play.length === 6) {
+    const ranks = [...new Set(play.map(c => c.rank))];
+    return ranks.length === 3;
+  }
+  return false;
+}
+
 function renderGame() {
   if (!currentGameState) return;
   const { currentPlayerIndex, currentPlay, players } = currentGameState;
@@ -315,7 +329,11 @@ function renderGame() {
   const statusBar = document.getElementById('status-bar');
   if (lastSetWinnerId) {
     const winner = currentGameState.players.find(p => p.id === lastSetWinnerId);
-    statusBar.textContent = `${winner?.name} won the set 👑`;
+    if (lastSetWinnerId === myPlayerId) {
+      statusBar.textContent = `You won the set 👑`;
+    } else {
+      statusBar.textContent = `${winner?.name} won the set 👑`;
+    }
     statusBar.className = 'status-bar';
     return;
   }
@@ -344,26 +362,29 @@ function renderGame() {
 
     orderedPlayers.forEach(p => {
       if (p.id === myPlayerId) return;
-    const box = document.createElement('div');
-    box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
-    const last = currentGameState.lastPlays?.[p.id];
-    const isSetWinner = p.id === lastSetWinnerId;
-    box.innerHTML = `
-      <div class="op-name ${p.isBot ? 'bot-name' : ''}">
-        ${isSetWinner ? '👑 ' : ''}${escapeHtml(p.name)}
-      </div>
-      <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
-      ${p.passed ? '<div class="op-passed">passed</div>' : ''}
-
-      ${last ? `
-        <div class="op-last-play">
-          ${last.map(c => {
-            const suit = { spades:'♠', clubs:'♣', diamonds:'♦', hearts:'♥' }[c.suit];
-            return `<span style="font-size:11px;">${c.rank}${suit}</span>`;
-          }).join(' ')}
+      const box = document.createElement('div');
+      box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
+      const last = currentGameState.lastPlays?.[p.id];
+      const bombPlayed = isBomb(last);
+      const isSetWinner = p.id === lastSetWinnerId;
+      const crown = isSetWinner ? '👑 ' : '';
+      box.innerHTML = `
+        <div class="op-name ${p.isBot ? 'bot-name' : ''}">
+          ${crown}${escapeHtml(p.name)}
         </div>
-      ` : ''}
-    `;
+        <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
+        ${p.passed ? '<div class="op-passed">passed</div>' : ''}
+
+        ${last ? `
+          <div class="op-last-play ${bombPlayed ? 'bomb-play' : ''}">
+            ${bombPlayed ? '💣 ' : ''}
+            ${last.map(c => {
+              const suit = { spades:'♠', clubs:'♣', diamonds:'♦', hearts:'♥' }[c.suit];
+              return `<span style="font-size:11px;">${c.rank}${suit}</span>`;
+            }).join(' ')}
+          </div>
+        ` : ''}
+      `;
     othersGrid.appendChild(box);
   });
 
