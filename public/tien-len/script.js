@@ -243,7 +243,12 @@ function renderWaitingPlayers(players) {
       slot.style.opacity = isDisconnected ? '0.4' : '1';
       slot.innerHTML = `
         <div class="avatar ${isDisconnected ? 'empty' : ''}">${player.name[0].toUpperCase()}</div>
-        <span class="player-name">${escapeHtml(player.name)}${isDisconnected ? ' <span style="font-size:11px;color:#dc2626;">Reconnecting...</span>' : ''}</span>
+        <span class="player-name">
+          ${escapeHtml(player.name)}
+          ${player.id === lastSetWinnerId ? ' 👑' : ''}
+          ${currentGameState?.gameOver && currentGameState.winner === player.name ? ' 🏆' : ''}
+          ${isDisconnected ? ' <span style="font-size:11px;color:#dc2626;">Reconnecting...</span>' : ''}
+        </span>
         ${isHost ? '<span class="host-badge">Host</span>' : ''}
         ${iAmHost && !isMe ? `
           <button class="promote-btn" data-id="${player.id}">Promote</button>
@@ -368,9 +373,10 @@ function renderGame() {
       const bombPlayed = isBomb(last);
       const isSetWinner = p.id === lastSetWinnerId;
       const crown = isSetWinner ? '👑 ' : '';
+      const trophy = currentGameState.gameOver && currentGameState.winner === p.name ? ' 🏆' : '';
       box.innerHTML = `
         <div class="op-name ${p.isBot ? 'bot-name' : ''}">
-          ${crown}${escapeHtml(p.name)}
+          ${crown}${escapeHtml(p.name)}${trophy}
         </div>
         <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
         ${p.passed ? '<div class="op-passed">passed</div>' : ''}
