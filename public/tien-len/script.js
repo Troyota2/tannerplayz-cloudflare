@@ -316,6 +316,10 @@ function renderGame() {
     statusBar.className = 'status-bar';
   }
 
+  // Blue border on your own card when it's your turn
+  const myCard = document.getElementById('my-player-card');
+  if (myCard) myCard.classList.toggle('active-turn', isMyTurn && !currentGameState.gameOver);
+
   // Crown/trophy on "Your hand" label
   const handLabel = document.querySelector('.hand-label');
   if (handLabel) {
@@ -373,12 +377,12 @@ function renderGame() {
       const topValue = Math.max(...currentPlay.map(c => c.value));
       const hue = Math.round(185 - (185 * topValue / 51)); // 185=cyan → 0=red
       const borderColor = `hsl(${hue}, 80%, 48%)`;
-      const glowColor = `hsla(${hue}, 80%, 48%, 0.45)`;
+      const glowColor = `hsla(${hue}, 80%, 48%, 0.6)`;
       currentPlay.forEach(card => {
       const el = makeCardEl(card, false, false);
         el.style.background = '#ffffff';
         el.style.border = `1px solid ${borderColor}`;
-        el.style.boxShadow = `0 0 7px ${glowColor}`;
+        el.style.boxShadow = `0 0 10px ${glowColor}`;
         tableArea.appendChild(el);
       });
     }

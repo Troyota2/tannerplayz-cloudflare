@@ -362,7 +362,7 @@
         .playing-card.highlight-bomb {
             background: #ffffff;
             border: 3px solid #ec4899;
-            box-shadow: 0 0 10px rgba(236, 72, 153, 0.65), 0 0 20px rgba(236, 72, 153, 0.3);
+            box-shadow: 0 0 12px rgba(236, 72, 153, 0.75), 0 0 24px rgba(236, 72, 153, 0.4);
         }
 
         .hand-area {
@@ -407,6 +407,40 @@
 
         #screen-game {
             position: relative;
+        }
+
+        #my-player-card.active-turn {
+            border: 2px solid var(--accent-blue);
+            box-shadow: 0 0 0 1px var(--accent-blue);
+        }
+
+        @keyframes rainbow-border {
+            0%   { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
+            17%  { border-color: #ff8800; box-shadow: 0 0 8px #ff880099; }
+            33%  { border-color: #ffee00; box-shadow: 0 0 8px #ffee0099; }
+            50%  { border-color: #00cc44; box-shadow: 0 0 8px #00cc4499; }
+            67%  { border-color: #0088ff; box-shadow: 0 0 8px #0088ff99; }
+            83%  { border-color: #9900ff; box-shadow: 0 0 8px #9900ff99; }
+            100% { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
+        }
+
+        .kofi-rainbow {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 10px;
+            border: 2px solid;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            text-decoration: none;
+            animation: rainbow-border 2s linear infinite;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+
+        .kofi-rainbow:hover {
+            opacity: 0.8;
+            text-decoration: none;
         }
     </style>
 </head>
@@ -467,7 +501,7 @@
                     </div>
                     <p class="table-msg" id="table-msg"></p>
                 </div>
-                <div class="game-card">
+                <div class="game-card" id="my-player-card">
                     <div class="status-bar" id="status-bar">Waiting...</div>
                     <p class="hand-label">Your hand</p>
                     <div class="hand-area" id="hand-area"></div>
@@ -517,7 +551,10 @@
                             width:auto;padding:6px 16px;font-size:13px;flex-shrink:0;
                         ">Back to Lobby</button>
                     </div>
-                    <p style="margin:8px 0 0 0;font-size:13px;color:var(--text-main);">Enjoying the game? <a href="https://ko-fi.com/tannerplayz" target="_blank" class="link">Support on Ko-fi ☕</a></p>
+                    <p style="margin:8px 0 0 0;font-size:12px;color:var(--text-main);display:flex;align-items:center;gap:8px;">
+                        Enjoying the game?
+                        <a href="https://ko-fi.com/tannerplayz" target="_blank" class="kofi-rainbow">Support on Ko-fi ☕</a>
+                    </p>
                 </div>
             </div>
 
