@@ -361,16 +361,27 @@ function renderGame() {
   const tableArea = document.getElementById('table-area');
   tableArea.innerHTML = '';
   if (currentPlay && currentPlay.length > 0) {
-    // Determine highlight class for table cards
-    const hasTwo = currentPlay.some(c => c.rank === '2');
-    const highlightClass = currentPlayIsBomb ? 'highlight-bomb'
-      : hasTwo ? 'highlight-highcard'
-      : 'highlight-regular';
-    currentPlay.forEach(card => {
+    if (currentPlayIsBomb) {
+      // Bomb: uniform pinkish-red highlight on all cards
+      currentPlay.forEach(card => {
+        const el = makeCardEl(card, false, false);
+        el.classList.add('highlight-bomb');
+        tableArea.appendChild(el);
+      });
+    } else {
+      // Heat-map: color based on top card's power (value 0–51)
+      const topValue = Math.max(...currentPlay.map(c => c.value));
+      const hue = Math.round(185 - (185 * topValue / 51)); // 185=cyan → 0=red
+      const borderColor = `hsl(${hue}, 80%, 48%)`;
+      const glowColor = `hsla(${hue}, 80%, 48%, 0.45)`;
+      currentPlay.forEach(card => {
       const el = makeCardEl(card, false, false);
-      el.classList.add(highlightClass);
-      tableArea.appendChild(el);
-    });
+        el.style.background = '#ffffff';
+        el.style.border = `1px solid ${borderColor}`;
+        el.style.boxShadow = `0 0 7px ${glowColor}`;
+        tableArea.appendChild(el);
+      });
+    }
   } else {
     tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
   }
