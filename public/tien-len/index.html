@@ -365,6 +365,12 @@
             box-shadow: 0 0 12px rgba(236, 72, 153, 0.75), 0 0 24px rgba(236, 72, 153, 0.4);
         }
 
+        .playing-card.highlight-winner {
+            background: #ffffff;
+            border: 3px solid;
+            animation: rainbow-border 1.2s linear infinite;
+        }
+
         .hand-area {
             display: flex;
             flex-wrap: wrap;
@@ -605,7 +611,7 @@
                 <button class="btn-secondary" id="how-to-play-btn" style="flex:1;">📖 How to Play</button>
                 <button class="btn-secondary" id="legal-plays-btn" style="flex:1;">🃏 Legal Plays</button>
             </div>
-            <a target="_blank" class="link" href="Tien_Len_Rules.pdf" style="display:block;text-align:center;margin-top:8px;">Open full rules PDF</a>
+            <a target="_blank" class="link" href="assets/Tien_Len_Rules.pdf" style="display:block;text-align:center;margin-top:8px;">Open full rules PDF</a>
 
         </div>
 
@@ -628,7 +634,7 @@
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
     </div>
-    <script src="https://tannerplayz.com/tien-len/script.js"></script>
+    <script src="script.js"></script>
     <script>
     // ---- HOW TO PLAY SLIDESHOW ----
     const htpSlides = [

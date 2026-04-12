@@ -2,6 +2,21 @@ const socket = io("https://servers.tannerplayz.com", {
   path: "/tien-len/socket.io"
 });
 
+// --- SOUNDS ---
+const sounds = {
+  selectCard: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav'),
+  playCards:  new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playCards.wav'),
+  playBomb:   new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playBomb.wav'),
+  winSet:     new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav'),
+  winGame:    new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav'),
+};
+function playSound(name) {
+  const s = sounds[name];
+  if (!s) return;
+  s.currentTime = 0;
+  s.play().catch(() => {}); // silently ignore autoplay policy blocks
+}
+
 // --- STATE ---
 let myPlayerId = null;
 let hostId = null;
@@ -11,6 +26,7 @@ let selectedCards = [];
 let currentGameState = null;
 let isMyTurn = false;
 let turnOrder = [];
+let prevLastSetWinnerId = null;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -57,11 +73,16 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   turnOrder = order;
   currentGameState = { currentPlayerIndex, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner };
   if (gameOver) {
+    playSound('winGame');
     renderGame();
     showEndOverlay(winner);
   } else {
+    if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
+      playSound('winSet');
+    }
     renderGame();
   }
+  prevLastSetWinnerId = lastSetWinnerId;
 });
 
 socket.on('player_left', ({ players }) => {
@@ -176,6 +197,7 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
 
 document.getElementById('play-btn').addEventListener('click', () => {
   if (selectedCards.length === 0) return;
+  playSound(isBombPlay(selectedCards) ? 'playBomb' : 'playCards');
   socket.emit('play_cards', { code: roomCode, cards: selectedCards });
   selectedCards = [];
 
@@ -365,21 +387,26 @@ function renderGame() {
   const tableArea = document.getElementById('table-area');
   tableArea.innerHTML = '';
   if (currentPlay && currentPlay.length > 0) {
-    if (currentPlayIsBomb) {
-      // Bomb: uniform pinkish-red highlight on all cards
+    if (currentGameState.gameOver) {
+      // Rainbow highlight on the winning play
+      currentPlay.forEach(card => {
+        const el = makeCardEl(card, false, false);
+        el.classList.add('highlight-winner');
+        tableArea.appendChild(el);
+      });
+    } else if (currentPlayIsBomb) {
       currentPlay.forEach(card => {
         const el = makeCardEl(card, false, false);
         el.classList.add('highlight-bomb');
         tableArea.appendChild(el);
       });
     } else {
-      // Heat-map: color based on top card's power (value 0–51)
       const topValue = Math.max(...currentPlay.map(c => c.value));
-      const hue = Math.round(185 - (185 * topValue / 51)); // 185=cyan → 0=red
+      const hue = Math.round(185 - (185 * topValue / 51));
       const borderColor = `hsl(${hue}, 80%, 48%)`;
       const glowColor = `hsla(${hue}, 80%, 48%, 0.6)`;
       currentPlay.forEach(card => {
-      const el = makeCardEl(card, false, false);
+        const el = makeCardEl(card, false, false);
         el.style.background = '#ffffff';
         el.style.border = `1px solid ${borderColor}`;
         el.style.boxShadow = `0 0 10px ${glowColor}`;
@@ -406,6 +433,7 @@ function renderHand() {
       const index = selectedCards.findIndex(c => c.value === card.value);
       if (index === -1) {
         selectedCards.push(card);
+        playSound('selectCard');
       } else {
         selectedCards.splice(index, 1);
       }
@@ -498,6 +526,19 @@ function showError(id, msg) {
 function hideError(id) {
   const el = document.getElementById(id);
   if (el) el.classList.remove('visible');
+}
+
+function isBombPlay(cards) {
+  if (cards.length === 4 && cards.every(c => c.rank === cards[0].rank)) return true;
+  if (cards.length === 6) {
+    const sorted = [...cards].sort((a, b) => a.value - b.value);
+    const allPaired = [0, 2, 4].every(i => sorted[i].rank === sorted[i + 1].rank);
+    const ranks = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+    const pairRanks = [sorted[0].rank, sorted[2].rank, sorted[4].rank];
+    const consecutive = pairRanks.every((r, i) => i === 0 || ranks.indexOf(r) - ranks.indexOf(pairRanks[i-1]) === 1);
+    if (allPaired && consecutive) return true;
+  }
+  return false;
 }
 
 function escapeHtml(str) {
