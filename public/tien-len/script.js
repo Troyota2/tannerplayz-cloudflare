@@ -47,15 +47,15 @@ socket.on('player_joined', ({ players, hostId: newHostId, isBot }) => {
 socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players }) => {
   myHand = hand;
   turnOrder = order;
-  currentGameState = { currentPlayerIndex, players, currentPlay: null };
+  currentGameState = { currentPlayerIndex, players, currentPlay: null, currentPlayIsBomb: false, lastSetWinnerId: null };
   showScreen('game');
   renderGame();
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, lastPlays, players, gameOver, winner }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
   myHand = hand;
   turnOrder = order;
-  currentGameState = { currentPlayerIndex, currentPlay, lastPlays, players, gameOver, winner };
+  currentGameState = { currentPlayerIndex, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner };
   if (gameOver) {
     renderGame();
     showEndOverlay(winner);
@@ -87,14 +87,14 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, players }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players }) => {
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
   if(hand) {
     myHand = hand;
     turnOrder = order;
-    currentGameState = { currentPlayerIndex, players, currentPlay };
+    currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: lastSetWinnerId || null };
     showScreen('game');
     renderGame();
   } else {
@@ -178,10 +178,17 @@ document.getElementById('play-btn').addEventListener('click', () => {
   if (selectedCards.length === 0) return;
   socket.emit('play_cards', { code: roomCode, cards: selectedCards });
   selectedCards = [];
+
+  const playBtn = document.getElementById('play-btn');
+  playBtn.disabled = true;
+  playBtn.textContent = 'Select cards to play';
 });
 
 document.getElementById('pass-btn').addEventListener('click', () => {
   socket.emit('pass_turn', roomCode);
+
+  const passBtn = document.getElementById('pass-btn');
+  passBtn.disabled = true;
 });
 
 document.getElementById('play-again-btn').addEventListener('click', () => {
@@ -289,24 +296,32 @@ function updateStartButton(players) {
 
 function renderGame() {
   if (!currentGameState) return;
-  const { currentPlayerIndex, currentPlay, players } = currentGameState;
+  const { currentPlayerIndex, currentPlay, currentPlayIsBomb, players } = currentGameState;
   const currentPlayerId = turnOrder[currentPlayerIndex];
   isMyTurn = currentPlayerId === myPlayerId;
 
   // Status bar
   const statusBar = document.getElementById('status-bar');
+
   if (currentGameState.gameOver) {
-    statusBar.textContent = `${currentGameState.winner} wins!`;
+    statusBar.textContent = `🏆 ${currentGameState.winner?.name ?? 'Someone'} wins!`;
     statusBar.className = 'status-bar';
-    return;
-  }
-  if (isMyTurn) {
+    // Fall through to render table and hand below
+  } else if (isMyTurn) {
     statusBar.textContent = 'Your turn!';
     statusBar.className = 'status-bar your-turn';
   } else {
     const currentPlayer = players.find(p => p.id === currentPlayerId);
     statusBar.textContent = `${currentPlayer?.name}'s turn`;
     statusBar.className = 'status-bar';
+  }
+
+  // Crown/trophy on "Your hand" label
+  const handLabel = document.querySelector('.hand-label');
+  if (handLabel) {
+    const iAmSetWinner = currentGameState.lastSetWinnerId === myPlayerId && !currentGameState.gameOver;
+    const iAmGameWinner = currentGameState.gameOver && currentGameState.winner?.id === myPlayerId;
+    handLabel.textContent = `${iAmGameWinner ? '🏆 ' : iAmSetWinner ? '👑 ' : ''}Your hand`;
   }
 
   // Other players
@@ -324,7 +339,9 @@ function renderGame() {
     box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
     const last = currentGameState.lastPlays?.[p.id];
     box.innerHTML = `
-      <div class="op-name ${p.isBot ? 'bot-name' : ''}">${escapeHtml(p.name)}</div>
+      <div class="op-name ${p.isBot ? 'bot-name' : ''}">
+        ${currentGameState.gameOver && currentGameState.winner?.id === p.id ? '🏆 ' : ''}${currentGameState.lastSetWinnerId === p.id && !currentGameState.gameOver ? '👑 ' : ''}${escapeHtml(p.name)}
+      </div>
       <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
       ${p.passed ? '<div class="op-passed">passed</div>' : ''}
 
@@ -344,7 +361,16 @@ function renderGame() {
   const tableArea = document.getElementById('table-area');
   tableArea.innerHTML = '';
   if (currentPlay && currentPlay.length > 0) {
-    currentPlay.forEach(card => tableArea.appendChild(makeCardEl(card, false, false)));
+    // Determine highlight class for table cards
+    const hasTwo = currentPlay.some(c => c.rank === '2');
+    const highlightClass = currentPlayIsBomb ? 'highlight-bomb'
+      : hasTwo ? 'highlight-highcard'
+      : 'highlight-regular';
+    currentPlay.forEach(card => {
+      const el = makeCardEl(card, false, false);
+      el.classList.add(highlightClass);
+      tableArea.appendChild(el);
+    });
   } else {
     tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
   }
@@ -378,6 +404,17 @@ function renderHand() {
     });
     handArea.appendChild(cardEl);
   });
+
+  const playBtn = document.getElementById('play-btn');
+  if (isMyTurn) {
+    playBtn.disabled = selectedCards.length === 0;
+    playBtn.textContent = selectedCards.length > 0
+      ? `Play ${selectedCards.length} card${selectedCards.length !== 1 ? 's' : ''}`
+      : 'Select cards to play';
+  } else {
+    playBtn.disabled = true;
+    playBtn.textContent = 'Select cards to play';
+  }
 }
 
 function makeCardEl(card, selected, disabled) {
@@ -399,13 +436,15 @@ function showGameOver(winnerName) {
   showScreen('gameover');
 }
 
-function showEndOverlay(winnerName) {
+function showEndOverlay(winner) {
   const overlay = document.getElementById('end-overlay');
   const text = document.getElementById('end-overlay-text');
   const lobbyBtn = document.getElementById('end-overlay-lobby');
 
   const me = currentGameState?.players.find(p => p.id === myPlayerId);
-  text.textContent = winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
+  const winnerName = winner?.name ?? winner; // handle both object and legacy string
+  const winnerId = winner?.id;
+  text.textContent = winnerId === myPlayerId ? 'You won! 🎉' : `${winnerName} wins!`;
   overlay.style.display = 'block';
 
   lobbyBtn.onclick = () => {
