@@ -421,15 +421,14 @@ function renderGame() {
     statusBar.className = 'status-bar';
   }
 
+  // Blue border on your own card when it's your turn, and red when its not
+  const myCard = document.getElementById('my-player-card');
   if (myCard) {
     myCard.classList.toggle(
       'passed',
       players.find(p => p.id === myPlayerId)?.passed
     );
   }
-
-  // Blue border on your own card when it's your turn
-  const myCard = document.getElementById('my-player-card');
   if (myCard) myCard.classList.toggle('active-turn', isMyTurn && !currentGameState.gameOver);
 
   // Crown/trophy on "Your hand" label
