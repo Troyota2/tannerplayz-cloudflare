@@ -8,16 +8,34 @@ const sounds = {
   deselectCard: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/deselectCard.wav'),
   playCards:    new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playCards.wav'),
   playBomb:     new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playBomb.wav'),
+  passSet:      new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/passSet.wav'),
   winSet:       new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav'),
   winGame:      new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav'),
   error:        new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/error.wav'),
 };
 
+Object.values(sounds).forEach(s => {
+  s.load();
+  const clone = s.cloneNode();
+  clone.volume = s.volume;
+});
+
 function playSound(name) {
   const s = sounds[name];
   if (!s) return;
-  s.currentTime = 0;
-  s.play().catch(() => {}); // silently ignore autoplay policy blocks
+
+  const clone = s.cloneNode();
+
+  // Random pitch for select/deselect
+  if (name === 'selectCard' || name === 'deselectCard') {
+    clone.playbackRate = 0.85 + Math.random() * 0.2; // 0.85–1.05
+    clone.volume = 0.5 + Math.random() * 0.3;       // 0.5–0.8
+  } else {
+    clone.volume = s.volume;
+  }
+
+  clone.currentTime = 0;
+  clone.play().catch(() => {});
 }
 
 // --- STATE ---
@@ -31,6 +49,7 @@ let isMyTurn = false;
 let turnOrder = [];
 let prevLastSetWinnerId = null;
 let pendingPlayIsBomb = false;
+let prevPlayers = null;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -75,6 +94,7 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
 socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
   // Capture old turn index BEFORE overwriting state, so sound logic can compare old vs new
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
+  const prevPlay = currentGameState ? currentGameState.currentPlay : null;
 
   myHand = hand;
   turnOrder = order;
@@ -87,6 +107,37 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   } else {
     const wasMyTurn = prevPlayerIndex !== null && turnOrder[prevPlayerIndex] === myPlayerId;
     const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
+    // --- PASS DETECTION ---
+    let someonePassed = false;
+    let playersWhoJustPassed = [];
+    players.forEach(p => {
+      const old = prevPlayers.find(op => op.id === p.id);
+      if (!old) return;
+      const justPassed = !old.passed && p.passed;
+      if (justPassed && p.id !== myPlayerId) {
+        someonePassed = true;
+        playersWhoJustPassed.push(p.id);
+      }
+    });
+    if (someonePassed) playSound('passSet');
+    // --- Opponent play sound ---
+    if (prevPlayerIndex !== null) {
+      const prevPlayerId = turnOrder[prevPlayerIndex];
+      const newPlayerId = turnOrder[currentPlayerIndex];
+      const someoneElsePlayed =
+        prevPlayerId !== myPlayerId &&
+        currentPlay &&
+        (
+          !prevPlay ||
+          currentPlay.length !== prevPlay.length ||
+          currentPlay.some((c, i) => c.value !== prevPlay[i]?.value)
+        );
+
+      if (someoneElsePlayed) {
+        playSound(currentPlayIsBomb ? 'playBomb' : 'playCards');
+      }
+    }
+    // --- Player play sound ---
     if (wasMyTurn && !nowMyTurn) {
       playSound(pendingPlayIsBomb ? 'playBomb' : 'playCards');
       pendingPlayIsBomb = false;
@@ -95,8 +146,20 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       playSound('winSet');
     }
     renderGame();
+    playersWhoJustPassed.forEach(id => {
+      const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
+      if (box) {
+        const float = document.createElement('div');
+        float.className = 'pass-float';
+        float.textContent = 'PASS';
+        box.appendChild(float);
+
+        setTimeout(() => float.remove(), 800);
+      }
+    });
   }
   prevLastSetWinnerId = lastSetWinnerId;
+  prevPlayers = players.map(p => ({ ...p }));
 });
 
 socket.on('player_left', ({ players }) => {
@@ -382,7 +445,11 @@ function renderGame() {
     orderedPlayers.forEach(p => {
       if (p.id === myPlayerId) return;
     const box = document.createElement('div');
-    box.className = 'other-player-box' + (p.id === currentPlayerId ? ' active-turn' : '');
+    box.dataset.playerId = p.id;
+    box.className =
+      'other-player-box'
+      + (p.id === currentPlayerId ? ' active-turn' : '')
+      + (p.passed ? ' passed' : '');
     const last = currentGameState.lastPlays?.[p.id];
     box.innerHTML = `
       <div class="op-name ${p.isBot ? 'bot-name' : ''}">
