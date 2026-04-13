@@ -4,12 +4,15 @@ const socket = io("https://servers.tannerplayz.com", {
 
 // --- SOUNDS ---
 const sounds = {
-  selectCard: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav'),
-  playCards:  new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playCards.wav'),
-  playBomb:   new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playBomb.wav'),
-  winSet:     new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav'),
-  winGame:    new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav'),
+  selectCard:   new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav'),
+  deselectCard: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/deselectCard.wav'),
+  playCards:    new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playCards.wav'),
+  playBomb:     new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playBomb.wav'),
+  winSet:       new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav'),
+  winGame:      new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav'),
+  error:        new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/error.wav'),
 };
+
 function playSound(name) {
   const s = sounds[name];
   if (!s) return;
@@ -27,6 +30,7 @@ let currentGameState = null;
 let isMyTurn = false;
 let turnOrder = [];
 let prevLastSetWinnerId = null;
+let pendingPlayIsBomb = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -77,6 +81,13 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     renderGame();
     showEndOverlay(winner);
   } else {
+    // If it was our turn and now it isn't, our play succeeded
+    const wasMyTurn = currentGameState && turnOrder[currentGameState.currentPlayerIndex] === myPlayerId;
+    const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
+    if (wasMyTurn && !nowMyTurn) {
+      playSound(pendingPlayIsBomb ? 'playBomb' : 'playCards');
+      pendingPlayIsBomb = false;
+    }
     if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
       playSound('winSet');
     }
@@ -136,7 +147,13 @@ socket.on('error', (msg) => {
   const screenId = active ? active.id : '';
   if (screenId === 'screen-lobby') showError('lobby-error', msg);
   else if (screenId === 'screen-waiting') showError('waiting-error', msg);
-  else if (screenId === 'screen-game') showError('game-error', msg);
+  else if (screenId === 'screen-game') {
+    showError('game-error', msg);
+    playSound('error');
+    pendingPlayIsBomb = false;
+    // Re-enable buttons since no game_update will come for an invalid play
+    renderGame();
+  }
 });
 
 // --- ACTIONS ---
@@ -197,7 +214,7 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
 
 document.getElementById('play-btn').addEventListener('click', () => {
   if (selectedCards.length === 0) return;
-  playSound(isBombPlay(selectedCards) ? 'playBomb' : 'playCards');
+  pendingPlayIsBomb = isBombPlay(selectedCards);
   socket.emit('play_cards', { code: roomCode, cards: selectedCards });
   selectedCards = [];
 
@@ -436,6 +453,7 @@ function renderHand() {
         playSound('selectCard');
       } else {
         selectedCards.splice(index, 1);
+        playSound('deselectCard');
       }
       hideError('game-error');
       renderHand();
