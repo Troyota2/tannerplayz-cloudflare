@@ -73,16 +73,19 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
 });
 
 socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
+  // Capture old turn index BEFORE overwriting state, so sound logic can compare old vs new
+  const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
+
   myHand = hand;
   turnOrder = order;
   currentGameState = { currentPlayerIndex, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner };
+
   if (gameOver) {
     playSound('winGame');
     renderGame();
     showEndOverlay(winner);
   } else {
-    // If it was our turn and now it isn't, our play succeeded
-    const wasMyTurn = currentGameState && turnOrder[currentGameState.currentPlayerIndex] === myPlayerId;
+    const wasMyTurn = prevPlayerIndex !== null && turnOrder[prevPlayerIndex] === myPlayerId;
     const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
     if (wasMyTurn && !nowMyTurn) {
       playSound(pendingPlayIsBomb ? 'playBomb' : 'playCards');
