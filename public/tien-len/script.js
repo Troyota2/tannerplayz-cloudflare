@@ -16,8 +16,7 @@ const sounds = {
 
 Object.values(sounds).forEach(s => {
   s.load();
-  const clone = s.cloneNode();
-  clone.volume = s.volume;
+  s.volume = 0.6; // Base volume
 });
 
 function playSound(name) {
@@ -110,16 +109,17 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     // --- PASS DETECTION ---
     let someonePassed = false;
     let playersWhoJustPassed = [];
-    players.forEach(p => {
-      const old = prevPlayers.find(op => op.id === p.id);
-      if (!old) return;
-      const justPassed = !old.passed && p.passed;
-      if (justPassed && p.id !== myPlayerId) {
-        someonePassed = true;
-        playersWhoJustPassed.push(p.id);
-      }
-    });
-    if (someonePassed) playSound('passSet');
+    if (prevPlayers) {
+      players.forEach(p => {
+        const old = prevPlayers.find(op => op.id === p.id);
+        if (!old) return;
+        const justPassed = !old.passed && p.passed;
+        if (justPassed && p.id !== myPlayerId) {
+          someonePassed = true;
+          playersWhoJustPassed.push(p.id);
+        }
+      });
+    }
     // --- Opponent play sound ---
     if (prevPlayerIndex !== null) {
       const prevPlayerId = turnOrder[prevPlayerIndex];
