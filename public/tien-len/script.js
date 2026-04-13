@@ -185,14 +185,14 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays }) => {
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
   if(hand) {
     myHand = hand;
     turnOrder = order;
-    currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: lastSetWinnerId || null };
+    currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: lastSetWinnerId || null, lastPlays: lastPlays || {} };
     showScreen('game');
     renderGame();
   } else {
@@ -419,6 +419,13 @@ function renderGame() {
     const currentPlayer = players.find(p => p.id === currentPlayerId);
     statusBar.textContent = `${currentPlayer?.name}'s turn`;
     statusBar.className = 'status-bar';
+  }
+
+  if (myCard) {
+    myCard.classList.toggle(
+      'passed',
+      players.find(p => p.id === myPlayerId)?.passed
+    );
   }
 
   // Blue border on your own card when it's your turn
