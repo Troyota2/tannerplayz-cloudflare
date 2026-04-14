@@ -276,11 +276,18 @@ document.getElementById('create-btn').addEventListener('click', () => {
 document.getElementById('find-match-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
+  const btn = document.getElementById('find-match-btn');
+  btn.disabled = true;
+  btn.textContent = 'Searching...';
   hideError('lobby-error');
   socket.emit('find_match', { playerName: username, token: reconnectToken });
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.textContent = 'Find Match';
+  }, 5000);
 });
 
-socket.on('find_match_result', ({ found, code, player }) => {
+socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
   if (!found) {
     if (confirm('No public rooms available. Would you like to create one?')) {
       hideError('lobby-error');
@@ -291,10 +298,12 @@ socket.on('find_match_result', ({ found, code, player }) => {
   }
   roomCode = code;
   myPlayerId = player.id;
-  hostId = serverHostId !== undefined ? serverHostId : (player.id === 0 ? player.id : null);
+  hostId = (serverHostId !== undefined) ? serverHostId : 0;
   document.getElementById('display-room-code').textContent = code;
-  showScreen('waiting');
+  showScreen('waiting'); 
+  hideError('lobby-error');
 });
+
 document.getElementById('join-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   const code = document.getElementById('join-code-input').value.trim().toUpperCase();
