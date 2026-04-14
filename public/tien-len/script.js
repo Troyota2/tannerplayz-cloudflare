@@ -107,6 +107,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   // Capture old turn index BEFORE overwriting state, so sound logic can compare old vs new
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
   const prevPlay = currentGameState ? currentGameState.currentPlay : null;
+  const tableJustCleared = (prevPlay !== null && currentPlay === null);
 
   myHand = hand;
   turnOrder = order;
@@ -161,14 +162,13 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       currentPlay.length !== prevPlay.length ||
       currentPlay.some((c, i) => c.value !== prevPlay[i]?.value)
     );
-    if (newBomb) {
+    if(newBomb) {
       bombPlayerId = prevPlayerIndex !== null ? turnOrder[prevPlayerIndex] : null;
       bombDelay = true;
       renderGame();
       setTimeout(() => {
         bombDelay = false;
         bombPlayerId = null;
-        // winSet might or might not have happened alongside the bomb
         if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
           playSound('winSet');
           setWinDelay = true;
@@ -178,7 +178,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
           renderGame();
         }
       }, 1500);
-    } else if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
+    } else if(setWasWon) {
       playSound('winSet');
       setWinDelay = true;
       renderGame();
