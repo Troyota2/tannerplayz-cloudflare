@@ -178,7 +178,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
           renderGame();
         }
       }, 1500);
-    } else if(setWasWon) {
+    } else if(lastSetWinnerId !== null && (lastSetWinnerId !== prevLastSetWinnerId || tableJustCleared)) {
       playSound('winSet');
       setWinDelay = true;
       renderGame();
