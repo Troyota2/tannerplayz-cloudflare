@@ -257,7 +257,8 @@ socket.on('error', (msg) => {
 document.getElementById('create-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
-  const isPublic = document.getElementById('public-toggle').checked;
+  const publicToggle = document.getElementById('public-toggle');
+  const isPublic = publicToggle ? publicToggle.checked : true;
   hideError('lobby-error');
   socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic });
 });
