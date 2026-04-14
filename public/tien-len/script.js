@@ -78,10 +78,20 @@ socket.on('room_created', ({ code, player }) => {
   showScreen('waiting');
 });
 
-socket.on('player_joined', ({ players, hostId: newHostId, isBot }) => {
+socket.on('join_ack', ({ code, player }) => {
+  roomCode = code;
+  myPlayerId = player.id;
+  document.getElementById('display-room-code').textContent = code;
+  showScreen('waiting');
+});
+
+socket.on('player_joined', ({ players, hostId: newHostId }) => {
   hostId = newHostId;
+  if (myPlayerId === null && roomCode !== null) {
+  }
   renderWaitingPlayers(players);
-  document.getElementById('player-count').textContent = players.filter(p => p.status !== 'disconnected').length;
+  const activePlayers = players.filter(p => p.status !== 'disconnected');
+  document.getElementById('player-count').textContent = activePlayers.length;
   updateStartButton(players);
 });
 
@@ -284,7 +294,6 @@ socket.on('find_match_result', ({ found, code, player }) => {
   document.getElementById('display-room-code').textContent = code;
   showScreen('waiting');
 });
-
 document.getElementById('join-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   const code = document.getElementById('join-code-input').value.trim().toUpperCase();
@@ -292,15 +301,6 @@ document.getElementById('join-btn').addEventListener('click', () => {
   if (code.length !== 4) { showError('lobby-error', 'Please enter a valid 4-letter room code.'); return; }
   hideError('lobby-error');
   socket.emit('join_room', { code, playerName: username, token: reconnectToken });
-  socket.once('player_joined', ({ players }) => {
-    const me = players.find(p => p.name === username);
-    if (me) {
-      myPlayerId = me.id;
-      roomCode = code;
-      document.getElementById('display-room-code').textContent = code;
-      showScreen('waiting');
-    }
-  });
 });
 
 document.getElementById('start-btn').addEventListener('click', () => {
@@ -329,6 +329,10 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
   socket.emit('leave_lobby', roomCode);
   roomCode = null;
   myPlayerId = null;
+  hostId = null;
+  // Invalidate the reconnect token so the server doesn't pull us back in
+  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  localStorage.setItem('reconnectToken', reconnectToken);
   showScreen('lobby');
 });
 
