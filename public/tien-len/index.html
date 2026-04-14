@@ -536,12 +536,32 @@
                     <p class="lobby-subtitle">Vietnamese climbing card game &bull; 4 players</p>
                     <label class="form-label">Your username</label>
                     <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
+
                     <div class="divider-line"></div>
-                    <button class="btn-primary" id="create-btn">Create new room</button>
-                    <div class="join-row">
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Find a game</p>
+                    <button class="btn-primary" id="find-match-btn" style="margin-bottom:4px;">Find match</button>
+                    <p style="font-size:12px;color:var(--text-main);margin:4px 0 0;">Joins any open public room instantly</p>
+
+                    <div class="divider-line"></div>
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Join a private room</p>
+                    <div class="join-row" style="margin-top:0;">
                         <input class="form-input" id="join-code-input" type="text" placeholder="Room code..." maxlength="4" />
                         <button class="join-btn" id="join-btn">Join</button>
                     </div>
+
+                    <div class="divider-line"></div>
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Create a room</p>
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                        <span style="font-size:13px;color:var(--text-main);">Public room</span>
+                        <label style="position:relative;display:inline-block;width:36px;height:20px;">
+                            <input type="checkbox" id="public-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
+                            <span id="toggle-track" style="position:absolute;cursor:pointer;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
+                            <span id="toggle-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
+                        </label>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-main);margin:0 0 10px;">Public rooms appear in Find Match</p>
+                    <button class="btn-secondary" id="create-btn">Create room</button>
+
                     <p class="error-msg" id="lobby-error"></p>
                 </div>
             </div>
@@ -707,6 +727,14 @@
         </footer>
     </div>
     <script src="script.js"></script>
+    <script>
+        document.getElementById('public-toggle').addEventListener('change', function() {
+            const thumb = document.getElementById('toggle-thumb');
+            const track = document.getElementById('toggle-track');
+            thumb.style.transform = this.checked ? 'translateX(16px)' : 'translateX(0)';
+            track.style.background = this.checked ? 'var(--accent-blue)' : 'rgba(128,128,128,0.3)';
+        });
+    </script>
     <script>
     // ---- HOW TO PLAY SLIDESHOW ----
     const htpSlides = [
