@@ -266,6 +266,21 @@
                 0 0 16px rgba(239, 68, 68, 0.4);
         }
 
+        .other-player-box.bomb-player {
+            border: 2px solid #ec4899;
+            box-shadow:
+                0 0 8px rgba(236, 72, 153, 0.8),
+                0 0 16px rgba(236, 72, 153, 0.4);
+        }
+
+        .other-player-box.set-winner {
+            border: 2px solid #f59e0b;
+            box-shadow:
+                0 0 8px rgba(245, 158, 11, 0.8),
+                0 0 16px rgba(245, 158, 11, 0.4);
+        }
+
+
         .pass-float {
             position: absolute;
             top: 50%;
@@ -463,6 +478,20 @@
                 0 0 16px rgba(239, 68, 68, 0.4);
         }
 
+        #my-player-card.set-winner {
+            border: 2px solid #f59e0b;
+            box-shadow:
+                0 0 8px rgba(245, 158, 11, 0.8),
+                0 0 16px rgba(245, 158, 11, 0.4);
+        }
+
+        #my-player-card.bomb-player {
+            border: 2px solid #ec4899;
+            box-shadow:
+                0 0 8px rgba(236, 72, 153, 0.8),
+                0 0 16px rgba(236, 72, 153, 0.4);
+        }
+
         @keyframes rainbow-border {
             0%   { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
             17%  { border-color: #ff8800; box-shadow: 0 0 8px #ff880099; }
@@ -654,7 +683,7 @@
                 <button class="btn-secondary" id="how-to-play-btn" style="flex:1;">📖 How to Play</button>
                 <button class="btn-secondary" id="legal-plays-btn" style="flex:1;">🃏 Legal Plays</button>
             </div>
-            <a target="_blank" class="link" href="assets/Tien_Len_Rules.pdf" style="display:block;text-align:center;margin-top:8px;">Open full rules PDF</a>
+            <a target="_blank" class="link" href="rules.html" style="display:block;text-align:center;margin-top:8px;">Open full rules</a>
 
         </div>
 

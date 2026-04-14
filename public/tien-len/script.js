@@ -49,6 +49,9 @@ let turnOrder = [];
 let prevLastSetWinnerId = null;
 let pendingPlayIsBomb = false;
 let prevPlayers = null;
+let setWinDelay = false;
+let bombDelay = false;
+let bombPlayerId = null;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -142,10 +145,37 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       playSound(pendingPlayIsBomb ? 'playBomb' : 'playCards');
       pendingPlayIsBomb = false;
     }
-    if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
+    // --- Bomb + Set Win detection ---
+    const newBomb = currentPlayIsBomb && (
+      !prevPlay ||
+      currentPlay.length !== prevPlay.length ||
+      currentPlay.some((c, i) => c.value !== prevPlay[i]?.value)
+    );
+    if (newBomb) {
+      bombPlayerId = prevPlayerIndex !== null ? turnOrder[prevPlayerIndex] : null;
+      bombDelay = true;
+      renderGame();
+      setTimeout(() => {
+        bombDelay = false;
+        bombPlayerId = null;
+        // winSet might or might not have happened alongside the bomb
+        if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
+          playSound('winSet');
+          setWinDelay = true;
+          renderGame();
+          setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
+        } else {
+          renderGame();
+        }
+      }, 1500);
+    } else if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
       playSound('winSet');
+      setWinDelay = true;
+      renderGame();
+      setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
+    } else {
+      renderGame();
     }
-    renderGame();
     playersWhoJustPassed.forEach(id => {
       const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
       if (box) {
@@ -402,8 +432,10 @@ function updateStartButton(players) {
 function renderGame() {
   if (!currentGameState) return;
   const { currentPlayerIndex, currentPlay, currentPlayIsBomb, players } = currentGameState;
-  const currentPlayerId = turnOrder[currentPlayerIndex];
-  isMyTurn = currentPlayerId === myPlayerId;
+  const currentPlayerId = setWinDelay
+    ? currentGameState.lastSetWinnerId
+    : turnOrder[currentPlayerIndex];
+  isMyTurn = !setWinDelay && !bombDelay && turnOrder[currentPlayerIndex] === myPlayerId;
 
   // Status bar
   const statusBar = document.getElementById('status-bar');
@@ -429,6 +461,8 @@ function renderGame() {
       players.find(p => p.id === myPlayerId)?.passed
     );
   }
+  if (myCard) myCard.classList.toggle('set-winner', setWinDelay && currentGameState.lastSetWinnerId === myPlayerId);
+  if (myCard) myCard.classList.toggle('bomb-player', bombDelay && bombPlayerId === myPlayerId);
   if (myCard) myCard.classList.toggle('active-turn', isMyTurn && !currentGameState.gameOver);
 
   // Crown/trophy on "Your hand" label
@@ -454,7 +488,9 @@ function renderGame() {
     box.dataset.playerId = p.id;
     box.className =
       'other-player-box'
-      + (p.id === currentPlayerId ? ' active-turn' : '')
+      + (!setWinDelay && !bombDelay && p.id === currentPlayerId ? ' active-turn' : '')
+      + (setWinDelay && p.id === currentGameState.lastSetWinnerId ? ' set-winner' : '')
+      + (bombDelay && p.id === bombPlayerId ? ' bomb-player' : '')
       + (p.passed ? ' passed' : '');
     const last = currentGameState.lastPlays?.[p.id];
     box.innerHTML = `
