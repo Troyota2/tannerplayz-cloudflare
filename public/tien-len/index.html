@@ -43,7 +43,7 @@
 
         .lobby-card {
             width: 100%;
-            max-width: 520px;
+            max-width: 900px;
             padding: 2rem;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
         }
@@ -558,20 +558,6 @@
                 }
             </script>
 
-            window.addEventListener('DOMContentLoaded', () => {
-                document.getElementById('how-to-play-btn').addEventListener('click', () => {
-                    buildHtpScroll();
-                    document.getElementById('htp-overlay').style.display = 'flex';
-                });
-            });
-            document.getElementById('htp-close').addEventListener('click', () => {
-                document.getElementById('htp-overlay').style.display = 'none';
-            });
-            document.getElementById('htp-overlay').addEventListener('click', (e) => {
-                if (e.target === document.getElementById('htp-overlay'))
-                    document.getElementById('htp-overlay').style.display = 'none';
-            });
-
             <!-- Rules -->
             <div style="display:flex;gap:10px;margin-top:8px;">
                 <button class="btn-secondary" id="how-to-play-btn" style="flex:1;">📖 How to Play</button>
@@ -621,6 +607,25 @@
     document.getElementById('lp-overlay').addEventListener('click', (e) => {
         if (e.target === document.getElementById('lp-overlay'))
             document.getElementById('lp-overlay').style.display = 'none';
+    });
+    </script>
+
+    <script>
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('how-to-play-btn').addEventListener('click', () => {
+            buildHtpScroll();
+            document.getElementById('htp-overlay').style.display = 'flex';
+        });
+
+        document.getElementById('htp-close').addEventListener('click', () => {
+            document.getElementById('htp-overlay').style.display = 'none';
+        });
+
+        document.getElementById('htp-overlay').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('htp-overlay')) {
+                document.getElementById('htp-overlay').style.display = 'none';
+            }
+        });
     });
     </script>
 
