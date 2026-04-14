@@ -291,6 +291,7 @@ socket.on('find_match_result', ({ found, code, player }) => {
   }
   roomCode = code;
   myPlayerId = player.id;
+  hostId = serverHostId !== undefined ? serverHostId : (player.id === 0 ? player.id : null);
   document.getElementById('display-room-code').textContent = code;
   showScreen('waiting');
 });
