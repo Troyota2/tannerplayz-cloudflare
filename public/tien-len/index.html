@@ -35,6 +35,37 @@
             margin-bottom: 1.5rem;
         }
 
+        .lobby-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-main);
+            opacity: 0.6;
+            margin: 0 0 8px;
+        }
+
+        .toggle-row-lobby {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider-knob {
+            position: absolute; cursor: pointer; inset: 0;
+            background: rgba(128,128,128,0.3);
+            border-radius: 20px; transition: background 0.2s;
+        }
+            .slider-knob::before {
+            content: ''; position: absolute;
+            width: 14px; height: 14px; left: 3px; bottom: 3px;
+            background: white; border-radius: 50%; transition: transform 0.2s;
+        }
+        .switch input:checked + .slider-knob { background: var(--accent-blue); }
+        .switch input:checked + .slider-knob::before { transform: translateX(16px); }
+
         .form-label {
             font-size: 13px;
             color: var(--text-main);
@@ -530,20 +561,39 @@
         <div id="game-root">
 
             <!-- LOBBY SCREEN -->
-            <div class="screen active" id="screen-lobby">
-                <div class="divider"></div>
-                <div class="game-card">
-                    <p class="lobby-subtitle">Vietnamese climbing card game &bull; 4 players</p>
-                    <label class="form-label">Your username</label>
-                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
-                    <div class="divider-line"></div>
-                    <button class="btn-primary" id="create-btn">Create new room</button>
-                    <div class="join-row">
-                        <input class="form-input" id="join-code-input" type="text" placeholder="Room code..." maxlength="4" />
-                        <button class="join-btn" id="join-btn">Join</button>
-                    </div>
-                    <p class="error-msg" id="lobby-error"></p>
-                </div>
+            <div class="game-card">
+            <p class="lobby-subtitle">Vietnamese climbing card game &bull; 4 players</p>
+            <label class="form-label">Your username</label>
+            <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
+
+            <div class="divider-line"></div>
+
+            <p class="lobby-section-title">Find a game</p>
+            <button class="btn-primary" id="find-match-btn">Find match</button>
+            <p style="font-size:12px;color:var(--text-main);margin:4px 0 0;">Joins any open public room instantly</p>
+
+            <div class="divider-line"></div>
+
+            <p class="lobby-section-title">Join a private room</p>
+            <div class="join-row">
+                <input class="form-input" id="join-code-input" type="text" placeholder="Room code..." maxlength="4" />
+                <button class="join-btn" id="join-btn">Join</button>
+            </div>
+
+            <div class="divider-line"></div>
+
+            <p class="lobby-section-title">Create a room</p>
+            <div class="toggle-row-lobby">
+                <span style="font-size:13px;color:var(--text-main);">Public room</span>
+                <label class="switch">
+                    <input type="checkbox" id="public-toggle" checked />
+                    <span class="slider-knob"></span>
+                </label>
+            </div>
+            <p style="font-size:12px;color:var(--text-main);margin:4px 0 10px;">Public rooms appear in Find Match</p>
+            <button class="btn-secondary" id="create-btn">Create room</button>
+
+            <p class="error-msg" id="lobby-error"></p>
             </div>
 
             <!-- WAITING ROOM SCREEN -->
@@ -650,33 +700,52 @@
 
             <!-- HOW TO PLAY MODAL -->
             <div id="htp-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:20px;max-width:440px;width:100%;padding:28px 24px 20px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:20px;max-width:440px;width:100%;padding:28px 24px 20px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:82vh;display:flex;flex-direction:column;">
                     <button id="htp-close" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-main);line-height:1;">✕</button>
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-shrink:0;">
                         <span style="font-size:20px;">📖</span>
                         <h3 style="margin:0;font-size:17px;color:var(--text-heading);">How to Play</h3>
-                        <span id="htp-page-indicator" style="margin-left:auto;font-size:12px;color:var(--text-main);"></span>
                     </div>
-                    <div id="htp-slides"></div>
-                    <div style="display:flex;align-items:center;gap:8px;margin-top:20px;">
-                        <button class="btn-secondary" id="htp-prev" style="flex:1;padding:9px;">← Prev</button>
-                        <div id="htp-dots" style="display:flex;gap:6px;justify-content:center;flex:1;"></div>
-                        <button class="btn-primary" id="htp-next" style="flex:1;padding:9px;">Next →</button>
-                    </div>
+                    <div id="htp-scroll-body" style="overflow-y:auto;flex:1;padding-right:4px;"></div>
                 </div>
             </div>
 
             <!-- LEGAL PLAYS MODAL -->
-            <div id="lp-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:20px;max-width:460px;width:100%;padding:28px 24px 24px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">
-                    <button id="lp-close" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-main);line-height:1;">✕</button>
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
-                    <span style="font-size:20px;">🃏</span>
-                    <h3 style="margin:0;font-size:17px;color:var(--text-heading);">Legal Plays</h3>
-                    </div>
-                    <div id="lp-content"></div>
-                </div>
-            </div>
+            <script>
+                const htpSlides = [
+                    { title: "🎯 Goal", content: "Be the first player to play all 13 of your cards. No points, no penalties — just bragging rights!" },
+                    { title: "🃏 Setup", content: "A standard 52-card deck (no jokers) is dealt evenly — 13 cards to each of 4 players. The player holding the <strong>3♠</strong> goes first. Play continues clockwise." },
+                    { title: "📊 Card Ranking", content: "Ranks from lowest to highest:<br><br><strong>3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → J → Q → K → A → 2</strong><br><br>Suits from lowest to highest:<br><strong>♠ Spades → ♣ Clubs → ♦ Diamonds → ♥ Hearts</strong><br><br>Suits only matter when two cards share the same rank." },
+                    { title: "▶️ Taking Your Turn", content: "On your turn, you must either:<br><br>• <strong>Play</strong> a valid set of cards that beats the current play<br>• <strong>Pass</strong> — you sit out until the next set starts<br><br>The first play of a set can be any legal combination." },
+                    { title: "🏆 Winning a Set", content: "When all other players pass in a row, the last player to play <strong>wins the set</strong> and leads the next one with any legal play they choose." },
+                    { title: "💣 Bombs", content: "Bombs beat everything, including 2s!<br><br>• <strong>Three consecutive pairs</strong> — e.g. 5-5, 6-6, 7-7. Beats any single 2.<br>• <strong>Four of a kind</strong> — four cards of the same rank. Beats single 2, pair of 2s, and three consecutive pairs.<br>• <strong>Four+ consecutive pairs</strong> — e.g. 3-3, 4-4, 5-5, 6-6. Beats everything above.<br><br>To beat a bomb, play a higher-tier bomb — or same tier with a higher top card." },
+                    { title: "🥇 Winning the Game", content: "The first player to play their last card wins! The game ends immediately." }
+                ];
+
+                function buildHtpScroll() {
+                    const body = document.getElementById('htp-scroll-body');
+                    body.innerHTML = htpSlides.map((slide, i) => `
+                        <div style="margin-bottom:${i < htpSlides.length - 1 ? '20px' : '0'};padding-bottom:${i < htpSlides.length - 1 ? '20px' : '0'};border-bottom:${i < htpSlides.length - 1 ? '1px solid rgba(128,128,128,0.15)' : 'none'};">
+                            <p style="font-size:14px;font-weight:700;color:var(--text-heading);margin:0 0 6px;">${slide.title}</p>
+                            <p style="font-size:13px;color:var(--text-main);line-height:1.65;margin:0;">${slide.content}</p>
+                        </div>
+                    `).join('');
+                }
+            </script>
+
+            window.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('how-to-play-btn').addEventListener('click', () => {
+                    buildHtpScroll();
+                    document.getElementById('htp-overlay').style.display = 'flex';
+                });
+            });
+            document.getElementById('htp-close').addEventListener('click', () => {
+                document.getElementById('htp-overlay').style.display = 'none';
+            });
+            document.getElementById('htp-overlay').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('htp-overlay'))
+                    document.getElementById('htp-overlay').style.display = 'none';
+            });
 
             <!-- Rules -->
             <div style="display:flex;gap:10px;margin-top:8px;">
@@ -708,143 +777,7 @@
     </div>
     <script src="script.js"></script>
     <script>
-    // ---- HOW TO PLAY SLIDESHOW ----
-    const htpSlides = [
-        {
-            title: "🎯 Goal",
-            content: "Be the first player to play all 13 of your cards. No points, no penalties — just bragging rights!"
-        },
-        {
-            title: "🃏 Setup",
-            content: "A standard 52-card deck (no jokers) is dealt evenly — 13 cards to each of 4 players. The player holding the <strong>3♠</strong> goes first. Play continues clockwise."
-        },
-        {
-            title: "📊 Card Ranking",
-            content: "Ranks from lowest to highest:<br><br><strong>3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → J → Q → K → A → 2</strong><br><br>Suits from lowest to highest:<br><strong>♠ Spades → ♣ Clubs → ♦ Diamonds → ♥ Hearts</strong><br><br>Suits only matter when two cards share the same rank."
-        },
-        {
-            title: "▶️ Taking Your Turn",
-            content: "On your turn, you must either:<br><br>• <strong>Play</strong> a valid set of cards that beats the current play<br>• <strong>Pass</strong> — you sit out until the next set starts<br><br>The first play of a set can be any legal combination."
-        },
-        {
-            title: "🏆 Winning a Set",
-            content: "When all other players pass in a row, the last player to play <strong>wins the set</strong> and leads the next one with any legal play they choose."
-        },
-        {
-            title: "💣 Bombs",
-            content: `Bombs can be played on your turn to beat 2s or weaker bombs.<br><br>
-        <strong>Three consecutive pairs</strong> — e.g. 5-5, 6-6, 7-7<br>
-        Beats: any single 2<br><br>
-        <strong>Four of a kind</strong> — four cards of the same rank<br>
-        Beats: single 2, pair of 2s, three consecutive pairs<br><br>
-        <strong>Four+ consecutive pairs</strong> — e.g. 3-3, 4-4, 5-5, 6-6<br>
-        Beats: single 2, pair of 2s, triple 2s, four of a kind, three consecutive pairs<br><br>
-        To beat a bomb, play a higher-tier bomb — or same tier with a higher top card.`
-        },
-        {
-            title: "🥇 Winning the Game",
-            content: "The first player to play their last card wins! The game ends immediately — no need to finish the round."
-        }
-    ];
-
-    let htpCurrent = 0;
-
-    function renderHtpSlide() {
-        const slide = htpSlides[htpCurrent];
-        document.getElementById('htp-slides').innerHTML = `
-            <div style="min-height:120px;">
-            <p style="font-size:15px;font-weight:700;color:var(--text-heading);margin-bottom:10px;">${slide.title}</p>
-            <p style="font-size:14px;color:var(--text-main);line-height:1.65;">${slide.content}</p>
-            </div>
-        `;
-        document.getElementById('htp-page-indicator').textContent = `${htpCurrent + 1} / ${htpSlides.length}`;
-        document.getElementById('htp-prev').disabled = htpCurrent === 0;
-        const nextBtn = document.getElementById('htp-next');
-        nextBtn.textContent = htpCurrent === htpSlides.length - 1 ? 'Done ✓' : 'Next →';
-
-        // Dots
-        const dots = document.getElementById('htp-dots');
-        dots.innerHTML = '';
-        htpSlides.forEach((_, i) => {
-            const dot = document.createElement('div');
-            dot.style.cssText = `width:7px;height:7px;border-radius:50%;background:${i === htpCurrent ? 'var(--accent-blue)' : 'rgba(128,128,128,0.3)'};transition:background 0.2s;`;
-            dots.appendChild(dot);
-        });
-    }
-
-    document.getElementById('how-to-play-btn').addEventListener('click', () => {
-        htpCurrent = 0;
-        renderHtpSlide();
-        document.getElementById('htp-overlay').style.display = 'flex';
-    });
-    document.getElementById('htp-close').addEventListener('click', () => {
-        document.getElementById('htp-overlay').style.display = 'none';
-    });
-    document.getElementById('htp-prev').addEventListener('click', () => {
-        if (htpCurrent > 0) { htpCurrent--; renderHtpSlide(); }
-    });
-    document.getElementById('htp-next').addEventListener('click', () => {
-        if (htpCurrent < htpSlides.length - 1) { htpCurrent++; renderHtpSlide(); }
-        else document.getElementById('htp-overlay').style.display = 'none';
-    });
-    document.getElementById('htp-overlay').addEventListener('click', (e) => {
-        if (e.target === document.getElementById('htp-overlay'))
-            document.getElementById('htp-overlay').style.display = 'none';
-    });
-
-    // ---- LEGAL PLAYS REFERENCE ----
-    function miniCard(rank, suit, red) {
-        return `<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:36px;height:52px;background:#fff;border:1px solid #d1d5db;border-radius:6px;margin:2px;">
-            <div style="font-size:12px;font-weight:700;color:${red?'#dc2626':'#111827'};line-height:1;">${rank}</div>
-            <div style="font-size:12px;color:${red?'#dc2626':'#111827'};line-height:1;">${suit}</div>
-        </div>`;
-    }
-
-    const lpSections = [
-        {
-            label: "Single",
-            desc: "Any one card. Beat it with any higher card.",
-            cards: [miniCard('7','♦',true)]
-        },
-        {
-            label: "Pair",
-            desc: "Two cards of the same rank. Beat with a higher pair.",
-            cards: [miniCard('J','♠',false), miniCard('J','♣',false)]
-        },
-        {
-            label: "Triple",
-            desc: "Three cards of the same rank. Beat with a higher triple.",
-            cards: [miniCard('9','♠',false), miniCard('9','♣',false), miniCard('9','♦',true)]
-        },
-        {
-            label: "Sequence",
-            desc: "3+ consecutive ranks (no 2s). Suits don't matter. Beat with a sequence of the same length.",
-            cards: [miniCard('5','♠',false), miniCard('6','♦',true), miniCard('7','♣',false), miniCard('8','♥',true)]
-        },
-        {
-            label: "💣 Four of a Kind",
-            desc: "A bomb! Beats everything including 2s. Wins the set immediately.",
-            cards: [miniCard('K','♠',false), miniCard('K','♣',false), miniCard('K','♦',true), miniCard('K','♥',true)],
-            bomb: true
-        },
-        {
-            label: "💣 Three Consecutive Pairs",
-            desc: "A bomb! Three pairs in a row, e.g. 5-5, 6-6, 7-7. Beats everything.",
-            cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
-            bomb: true
-        },
-        {
-            label: "💣 Four+ Consecutive Pairs",
-            desc: "The strongest bomb. Four or more pairs in a row, e.g. 3-3, 4-4, 5-5, 6-6. Beats everything including four of a kind.",
-            cards: [
-                miniCard('3','♠',false), miniCard('3','♦',true),
-                miniCard('4','♣',false), miniCard('4','♥',true),
-                miniCard('5','♠',false), miniCard('5','♦',true),
-                miniCard('6','♣',false), miniCard('6','♥',true)
-            ],
-            bomb: true
-        }
-    ];
+    
 
     document.getElementById('lp-content').innerHTML = lpSections.map(s => `
         <div style="margin-bottom:16px;padding:12px 14px;border-radius:12px;border:1px solid ${s.bomb ? 'rgba(220,38,38,0.25)' : 'rgba(128,128,128,0.13)'};background:${s.bomb ? 'rgba(220,38,38,0.04)' : 'transparent'};">
