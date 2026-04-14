@@ -732,7 +732,14 @@
         },
         {
             title: "💣 Bombs",
-            content: "Bombs beat everything, including 2s!<br><br>• <strong>Four of a kind</strong> — four cards of the same rank<br>• <strong>Three consecutive pairs</strong> — e.g. 5-5, 6-6, 7-7<br><br>Play a bomb on your turn to immediately win the set. If two bombs compete, the higher rank wins."
+            content: `Bombs can be played on your turn to beat 2s or weaker bombs.<br><br>
+        <strong>Three consecutive pairs</strong> — e.g. 5-5, 6-6, 7-7<br>
+        Beats: any single 2<br><br>
+        <strong>Four of a kind</strong> — four cards of the same rank<br>
+        Beats: single 2, pair of 2s, three consecutive pairs<br><br>
+        <strong>Four+ consecutive pairs</strong> — e.g. 3-3, 4-4, 5-5, 6-6<br>
+        Beats: single 2, pair of 2s, triple 2s, four of a kind, three consecutive pairs<br><br>
+        To beat a bomb, play a higher-tier bomb — or same tier with a higher top card.`
         },
         {
             title: "🥇 Winning the Game",
@@ -824,6 +831,17 @@
             label: "💣 Three Consecutive Pairs",
             desc: "A bomb! Three pairs in a row, e.g. 5-5, 6-6, 7-7. Beats everything.",
             cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
+            bomb: true
+        },
+        {
+            label: "💣 Four+ Consecutive Pairs",
+            desc: "The strongest bomb. Four or more pairs in a row, e.g. 3-3, 4-4, 5-5, 6-6. Beats everything including four of a kind.",
+            cards: [
+                miniCard('3','♠',false), miniCard('3','♦',true),
+                miniCard('4','♣',false), miniCard('4','♥',true),
+                miniCard('5','♠',false), miniCard('5','♦',true),
+                miniCard('6','♣',false), miniCard('6','♥',true)
+            ],
             bomb: true
         }
     ];
