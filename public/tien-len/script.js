@@ -284,7 +284,7 @@ document.getElementById('find-match-btn').addEventListener('click', () => {
   setTimeout(() => {
     btn.disabled = false;
     btn.textContent = 'Find Match';
-  }, 5000);
+  }, 1000);
 });
 
 socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
