@@ -186,6 +186,9 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     } else {
       renderGame();
     }
+    if (playersWhoJustPassed.length > 0) {
+      playSound('passSet');
+    }
     playersWhoJustPassed.forEach(id => {
       const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
       if (box) {
@@ -359,7 +362,7 @@ document.getElementById('play-btn').addEventListener('click', () => {
 
 document.getElementById('pass-btn').addEventListener('click', () => {
   socket.emit('pass_turn', roomCode);
-
+  playSound('passSet');
   const passBtn = document.getElementById('pass-btn');
   passBtn.disabled = true;
 });
