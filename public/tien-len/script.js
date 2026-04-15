@@ -97,16 +97,14 @@ socket.on('player_joined', ({ players, hostId: newHostId }) => {
 
 socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
   if (!found) {
-    if (confirm('No public rooms available. Would you like to create one?')) {
-      hideError('lobby-error');
-      const username = document.getElementById('username-input').value.trim();
-      socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic: true });
-    }
+    hideError('lobby-error');
+    const username = document.getElementById('username-input').value.trim();
+    socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic: true });
     return;
   }
   roomCode = code;
   myPlayerId = player.id;
-  hostId = serverHostId;
+  hostId = (serverHostId !== undefined) ? serverHostId : 0;
   document.getElementById('display-room-code').textContent = code;
   showScreen('waiting'); 
   hideError('lobby-error');
