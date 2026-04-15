@@ -95,6 +95,21 @@ socket.on('player_joined', ({ players, hostId: newHostId }) => {
   updateStartButton(players);
 });
 
+socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
+  if (!found) {
+    hideError('lobby-error');
+    const username = document.getElementById('username-input').value.trim();
+    socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic: true });
+    return;
+  }
+  roomCode = code;
+  myPlayerId = player.id;
+  hostId = (serverHostId !== undefined) ? serverHostId : 0;
+  document.getElementById('display-room-code').textContent = code;
+  showScreen('waiting'); 
+  hideError('lobby-error');
+});
+
 socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players }) => {
   myHand = hand;
   turnOrder = order;
@@ -185,6 +200,9 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
     } else {
       renderGame();
+    }
+    if (playersWhoJustPassed.length > 0) {
+      playSound('passSet');
     }
     playersWhoJustPassed.forEach(id => {
       const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
@@ -287,23 +305,6 @@ document.getElementById('find-match-btn').addEventListener('click', () => {
   }, 1000);
 });
 
-socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
-  if (!found) {
-    if (confirm('No public rooms available. Would you like to create one?')) {
-      hideError('lobby-error');
-      const username = document.getElementById('username-input').value.trim();
-      socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic: true });
-    }
-    return;
-  }
-  roomCode = code;
-  myPlayerId = player.id;
-  hostId = (serverHostId !== undefined) ? serverHostId : 0;
-  document.getElementById('display-room-code').textContent = code;
-  showScreen('waiting'); 
-  hideError('lobby-error');
-});
-
 document.getElementById('join-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   const code = document.getElementById('join-code-input').value.trim().toUpperCase();
@@ -359,7 +360,7 @@ document.getElementById('play-btn').addEventListener('click', () => {
 
 document.getElementById('pass-btn').addEventListener('click', () => {
   socket.emit('pass_turn', roomCode);
-
+  playSound('passSet');
   const passBtn = document.getElementById('pass-btn');
   passBtn.disabled = true;
 });
