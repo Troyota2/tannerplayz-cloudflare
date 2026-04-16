@@ -320,6 +320,13 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
     currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: lastSetWinnerId || null, lastPlays: lastPlays || {} };
     showScreen('game');
     renderGame();
+    suggestedCards = [];
+    selectedCards = [];
+    if (assistedMode && turnOrder?.[currentPlayerIndex] === myPlayerId) {
+      setTimeout(() => {
+        socket.emit('request_suggestion', { code });
+      }, 300);
+    }
   } else {
     document.getElementById('display-room-code').textContent = code;
     document.getElementById('player-count').textContent = players.filter(p => p.status === 'connected').length;
