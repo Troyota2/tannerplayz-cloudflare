@@ -864,8 +864,8 @@
             <div style="display:flex;flex-direction:column;gap:8px;">
                 <div style="display:flex;gap:6px;justify-content:center;">
                 ${["Ana","Ben"].map(n=>`<div style="background:var(--footer-bg);border:2px solid #ef4444;border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;box-shadow:0 0 6px rgba(239,68,68,0.3);"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">${n}</div><div style="font-size:11px;color:#dc2626;font-weight:600;">passed</div></div>`).join('')}
-                </div>
                 <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Cam</div><div style="font-size:11px;color:var(--text-main);">4 cards</div></div>
+                </div>
                 <div style="font-size:11px;color:var(--text-main);text-align:center;">Table — bomb played!</div>
                 <div style="background:var(--footer-bg);border:2px solid #ec4899;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(236,72,153,0.35);">
                 ${[["K","♠",false],["K","♣",false],["K","♦",true],["K","♥",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:2px solid #ec4899;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
