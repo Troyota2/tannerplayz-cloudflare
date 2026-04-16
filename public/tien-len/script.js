@@ -58,6 +58,58 @@ if (!reconnectToken) {
   localStorage.setItem('reconnectToken', reconnectToken);
 }
 
+// --- ASSISTED MODE UI SETUP ---
+
+function setupAssistedButton() {
+  const findBtn = document.getElementById('find-match-btn');
+  if (!findBtn) return;
+  const container = findBtn.parentElement;
+  const btn = document.createElement('button');
+  btn.id = 'assisted-btn';
+  btn.innerHTML = `
+    <div style="font-size:16px;font-weight:700;">🎯 Play Assisted Practice Match</div>
+    <div style="font-size:12px;opacity:0.85;">Learn as you play — we guide your moves</div>
+  `;
+  btn.style.width = '100%';
+  btn.style.padding = '14px 16px';
+  btn.style.marginBottom = '10px';
+  btn.style.borderRadius = '12px';
+  btn.style.border = 'none';
+  btn.style.cursor = 'pointer';
+  btn.style.background = 'linear-gradient(135deg, #4f46e5, #22c55e)';
+  btn.style.color = '#fff';
+  btn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.25)';
+  btn.style.transition = 'transform 0.15s ease, box-shadow 0.15s ease';
+  btn.onmouseenter = () => {
+    btn.style.transform = 'translateY(-2px)';
+    btn.style.boxShadow = '0 10px 24px rgba(0,0,0,0.35)';
+  };
+  btn.onmouseleave = () => {
+    btn.style.transform = 'translateY(0)';
+    btn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.25)';
+  };
+  container.insertBefore(btn, findBtn);
+  btn.addEventListener('click', startAssistedMode);
+}
+window.addEventListener('load', setupAssistedButton);
+
+let assistedMode = false;
+
+function startAssistedMode() {
+  const usernameInput = document.getElementById('username-input');
+  let username = usernameInput.value.trim();
+  if (!username) {
+    username = "You";
+    usernameInput.value = username;
+  }
+  assistedMode = true;
+  socket.emit('create_room', {
+    playerName: username,
+    token: reconnectToken,
+    isPublic: false
+  });
+}
+
 // --- SOCKET EVENTS ---
 
 socket.on('connect', () => {
@@ -76,6 +128,11 @@ socket.on('room_created', ({ code, player }) => {
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
   updateStartButton([{ id: player.id, name: player.name }]);
   showScreen('waiting');
+  if (assistedMode) {
+    setTimeout(() => {
+      socket.emit('fill_and_start', code);
+    }, 400);
+  }
 });
 
 socket.on('join_ack', ({ code, player }) => {
@@ -118,6 +175,11 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   renderGame();
 });
 
+socket.on('suggestion_result', ({ play, error }) => {
+  if (!assistedMode || error) return;
+  highlightSuggestedPlay(play);
+});
+
 socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
   // Capture old turn index BEFORE overwriting state, so sound logic can compare old vs new
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
@@ -135,6 +197,11 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   } else {
     const wasMyTurn = prevPlayerIndex !== null && turnOrder[prevPlayerIndex] === myPlayerId;
     const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
+    if (assistedMode && nowMyTurn) {
+      setTimeout(() => {
+        socket.emit('request_suggestion', { code: roomCode });
+      }, 300);
+    }
     // --- PASS DETECTION ---
     let someonePassed = false;
     let playersWhoJustPassed = [];
@@ -468,6 +535,19 @@ function updateStartButton(players) {
   }
 }
 
+let suggestedCards = [];
+function highlightSuggestedPlay(play) {
+  suggestedCards = play || [];
+  renderHand();
+  if (!play) {
+    const passBtn = document.getElementById('pass-btn');
+    if (passBtn) {
+      passBtn.style.boxShadow = '0 0 12px rgba(255, 80, 80, 0.8)';
+      setTimeout(() => passBtn.style.boxShadow = '', 1500);
+    }
+  }
+}
+
 function renderGame() {
   if (!currentGameState) return;
   const { currentPlayerIndex, currentPlay, currentPlayIsBomb, players } = currentGameState;
@@ -595,7 +675,12 @@ function renderHand() {
   handArea.innerHTML = '';
   myHand.forEach(card => {
     const isSelected = selectedCards.some(c => c.value === card.value);
+    const isSuggested = suggestedCards.some(c => c.value === card.value);
     const cardEl = makeCardEl(card, isSelected, !isMyTurn);
+    if (isSuggested && isMyTurn && assistedMode) {
+      cardEl.style.boxShadow = '0 0 12px rgba(34,197,94,0.9)';
+      cardEl.style.transform = 'translateY(-6px)';
+    }
     cardEl.addEventListener('click', () => {
       if (!isMyTurn) return;
       const index = selectedCards.findIndex(c => c.value === card.value);
