@@ -178,6 +178,11 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   currentGameState = { currentPlayerIndex, players, currentPlay: null, currentPlayIsBomb: false, lastSetWinnerId: null };
   showScreen('game');
   renderGame();
+  if (assistMode && nowMyTurn) {
+    setTimeout(() => {
+      socket.emit('request_suggestion', { code: roomCode });
+    }, 300);
+  }
 });
 
 socket.on('suggestion_result', ({ play, error }) => {
@@ -442,6 +447,7 @@ document.getElementById('pass-btn').addEventListener('click', () => {
   socket.emit('pass_turn', roomCode);
   playSound('passSet');
   const passBtn = document.getElementById('pass-btn');
+  passBtn.style.boxShadow = '';
   passBtn.disabled = true;
 });
 
@@ -556,7 +562,6 @@ function highlightSuggestedPlay(play) {
     const passBtn = document.getElementById('pass-btn');
     if (passBtn) {
       passBtn.style.boxShadow = '0 0 12px rgba(255, 80, 80, 0.8)';
-      setTimeout(() => passBtn.style.boxShadow = '', 1500);
     }
   }
 }
