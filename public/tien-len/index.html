@@ -770,7 +770,7 @@
                     ${[["3","♠",false,true],["5","♣",false,false],["7","♦",true,false],["9","♥",true,false],["J","♣",false,false],["K","♦",true,false]].map(([r,s,red,sel]) =>
                     `<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid ${sel?'var(--accent-blue)':'#d1d5db'};border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};transform:${sel?'translateY(-6px)':'none'};${sel?'box-shadow:0 0 0 1.5px var(--accent-blue);':''}"><span>${r}</span><span>${s}</span></div>`
                     ).join('')}
-                    ${[0,0,0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                    <div style="width:32px;height:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text-main);opacity:0.6;border:1px dashed rgba(128,128,128,0.3);border-radius:6px;">+7</div>
                 </div>
                 <div style="display:flex;gap:4px;margin-top:6px;">
                     <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:var(--accent-blue);color:white;">Play 3♠</span>
@@ -800,7 +800,7 @@
                 <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — waiting</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
                     ${[["5","♣",false],["J","♣",false],["K","♦",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
-                    ${[0,0,0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                    <div style="width:32px;height:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text-main);opacity:0.6;border:1px dashed rgba(128,128,128,0.3);border-radius:6px;">+9</div>
                 </div>
                 </div>
             </div>`
@@ -823,7 +823,7 @@
                 <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — 4-card sequence selected</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
                     ${[["8","♣",false,true],["9","♣",false,true],["10","♦",true,true],["J","♠",false,true]].map(([r,s,red,sel])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid ${sel?'var(--accent-blue)':'#d1d5db'};border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};transform:${sel?'translateY(-6px)':'none'};${sel?'box-shadow:0 0 0 1.5px var(--accent-blue);':''}"><span>${r}</span><span>${s}</span></div>`).join('')}
-                    ${[0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                    <div style="width:32px;height:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text-main);opacity:0.6;border:1px dashed rgba(128,128,128,0.3);border-radius:6px;">+5</div>
                 </div>
                 <div style="display:flex;gap:4px;margin-top:6px;">
                     <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:var(--accent-blue);color:white;">Play sequence</span>
@@ -852,7 +852,7 @@
                 <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — passed</div>
                 <div style="display:flex;gap:4px;flex-wrap:wrap;">
                     ${[["5","♣",false],["Q","♦",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
-                    ${[0,0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                    <div style="width:32px;height:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text-main);opacity:0.6;border:1px dashed rgba(128,128,128,0.3);border-radius:6px;">+3</div>
                 </div>
                 </div>
             </div>`
@@ -876,7 +876,7 @@
                 <div style="display:flex;gap:4px;">
                     <div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:#dc2626;"><span>A</span><span>♥</span></div>
                     <div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:#dc2626;"><span>2</span><span>♥</span></div>
-                    <div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>
+                    <div style="width:32px;height:46px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--text-main);opacity:0.6;border:1px dashed rgba(128,128,128,0.3);border-radius:6px;">+1</div>
                 </div>
                 </div>
             </div>`
@@ -981,15 +981,21 @@
             cards: [miniCard('5','♠',false), miniCard('6','♦',true), miniCard('7','♣',false), miniCard('8','♥',true)]
         },
         {
+            label: "💣 Three Consecutive Pairs",
+            desc: "A bomb! Three pairs in a row, e.g. 5-5, 6-6, 7-7. Beats 2s, including pairs and triples of 2s.",
+            cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
+            bomb: true
+        },
+        {
             label: "💣 Four of a Kind",
-            desc: "A bomb! Beats everything including 2s. Wins the set immediately.",
+            desc: "Another bomb! Beats everything including 2s. Beats 2s, aswell as Three Consecutive Pairs bombs.",
             cards: [miniCard('K','♠',false), miniCard('K','♣',false), miniCard('K','♦',true), miniCard('K','♥',true)],
             bomb: true
         },
         {
-            label: "💣 Three Consecutive Pairs",
-            desc: "A bomb! Three pairs in a row, e.g. 5-5, 6-6, 7-7. Beats everything.",
-            cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
+            label: "💣 Four+ Consecutive Pairs",
+            desc: "The strongest bomb! Four or more pairs in a row, e.g. 9-9, 10-10, J-J, Q,Q. Beats any 2 aswell as the other two bombs.",
+            cards: [miniCard('9','♠',false), miniCard('9','♦',true), miniCard('10','♣',false), miniCard('10','♥',true), miniCard('J','♠',false), miniCard('J','♦',true), miniCard('Q','♠',false), miniCard('Q','♥',true)],
             bomb: true
         }
     ];
