@@ -96,17 +96,18 @@ window.addEventListener('load', setupAssistedButton);
 let assistedMode = false;
 
 function startAssistedMode() {
+  assistedMode = true;
   const usernameInput = document.getElementById('username-input');
   let username = usernameInput.value.trim();
   if (!username) {
     username = "You";
     usernameInput.value = username;
   }
-  assistedMode = true;
   socket.emit('create_room', {
     playerName: username,
     token: reconnectToken,
-    isPublic: false
+    isPublic: false,
+    assistedMode: true
   });
 }
 
@@ -119,7 +120,8 @@ socket.on('connect', () => {
   }
 });
 
-socket.on('room_created', ({ code, player }) => {
+socket.on('room_created', ({ code, player, assistedMode: serverAssist }) => {
+  assistedMode = serverAssist;
   roomCode = code;
   myPlayerId = player.id;
   hostId = player.id;
@@ -310,10 +312,11 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistedMode: serverAssist }) => {
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
+  assistedMode = serverAssist;
   if(hand) {
     myHand = hand;
     turnOrder = order;
