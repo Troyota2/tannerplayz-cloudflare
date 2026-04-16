@@ -89,14 +89,14 @@ function setupAssistedButton() {
     btn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.25)';
   };
   container.insertBefore(btn, findBtn);
-  btn.addEventListener('click', startAssistedMode);
+  btn.addEventListener('click', startAssistMode);
 }
 window.addEventListener('load', setupAssistedButton);
 
-let assistedMode = false;
+let assistMode = false;
 
-function startAssistedMode() {
-  assistedMode = true;
+function startAssistMode() {
+  assistMode = true;
   const usernameInput = document.getElementById('username-input');
   let username = usernameInput.value.trim();
   if (!username) {
@@ -107,8 +107,11 @@ function startAssistedMode() {
     playerName: username,
     token: reconnectToken,
     isPublic: false,
-    assistedMode: true
+    assistMode: true
   });
+  htpCurrent = 0;
+  renderHtpSlide();
+  document.getElementById('htp-overlay').style.display = 'flex';
 }
 
 // --- SOCKET EVENTS ---
@@ -120,8 +123,8 @@ socket.on('connect', () => {
   }
 });
 
-socket.on('room_created', ({ code, player, assistedMode: serverAssist }) => {
-  assistedMode = serverAssist;
+socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
+  assistMode = serverAssist;
   roomCode = code;
   myPlayerId = player.id;
   hostId = player.id;
@@ -130,7 +133,7 @@ socket.on('room_created', ({ code, player, assistedMode: serverAssist }) => {
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
   updateStartButton([{ id: player.id, name: player.name }]);
   showScreen('waiting');
-  if (assistedMode) {
+  if (assistMode) {
     setTimeout(() => {
       socket.emit('fill_and_start', code);
     }, 400);
@@ -178,7 +181,7 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
 });
 
 socket.on('suggestion_result', ({ play, error }) => {
-  if (!assistedMode || error) return;
+  if (!assistMode || error) return;
   highlightSuggestedPlay(play);
 });
 
@@ -199,7 +202,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   } else {
     const wasMyTurn = prevPlayerIndex !== null && turnOrder[prevPlayerIndex] === myPlayerId;
     const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
-    if (assistedMode && nowMyTurn) {
+    if (assistMode && nowMyTurn) {
       setTimeout(() => {
         socket.emit('request_suggestion', { code: roomCode });
       }, 300);
@@ -312,11 +315,11 @@ socket.on('room_closed', ({ reason }) => {
   showError('lobby-error', reason);
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistedMode: serverAssist }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist }) => {
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
-  assistedMode = serverAssist;
+  assistMode = serverAssist;
   if(hand) {
     myHand = hand;
     turnOrder = order;
@@ -325,7 +328,7 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
     renderGame();
     suggestedCards = [];
     selectedCards = [];
-    if (assistedMode && turnOrder?.[currentPlayerIndex] === myPlayerId) {
+    if (assistMode && turnOrder?.[currentPlayerIndex] === myPlayerId) {
       setTimeout(() => {
         socket.emit('request_suggestion', { code });
       }, 300);
@@ -687,7 +690,7 @@ function renderHand() {
     const isSelected = selectedCards.some(c => c.value === card.value);
     const isSuggested = suggestedCards.some(c => c.value === card.value);
     const cardEl = makeCardEl(card, isSelected, !isMyTurn);
-    if (isSuggested && isMyTurn && assistedMode) {
+    if (isSuggested && isMyTurn && assistMode) {
       cardEl.style.boxShadow = '0 0 12px rgba(34,197,94,0.9)';
       cardEl.style.transform = 'translateY(-6px)';
     }
