@@ -749,43 +749,171 @@
     // ---- HOW TO PLAY SLIDESHOW ----
     const htpSlides = [
         {
-            title: "🎯 Goal",
-            content: "Be the first player to play all 13 of your cards. No points, no penalties — just bragging rights!"
+            title: "The deal",
+            caption: "Each player receives 13 cards. Whoever holds the 3♠ must go first. Play moves clockwise.",
+            scene: `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;justify-content:center;">
+                ${["Ana","Ben","Cam"].map(n => `
+                    <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;">
+                    <div style="font-size:12px;font-weight:700;color:var(--text-heading);">${n}</div>
+                    <div style="font-size:11px;color:var(--text-main);">13 cards</div>
+                    </div>`).join('')}
+                </div>
+                <div style="font-size:11px;color:var(--text-main);text-align:center;">Table — waiting for first play</div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;min-height:40px;">
+                <span style="font-size:12px;color:var(--text-main);opacity:0.5;">No cards yet</span>
+                </div>
+                <div style="background:var(--footer-bg);border:2px solid var(--accent-blue);border-radius:10px;padding:8px 10px;">
+                <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You (13 cards) <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(79,70,229,0.1);color:var(--accent-blue);">goes first — has 3♠</span></div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${[["3","♠",false,true],["5","♣",false,false],["7","♦",true,false],["9","♥",true,false],["J","♣",false,false],["K","♦",true,false]].map(([r,s,red,sel]) =>
+                    `<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid ${sel?'var(--accent-blue)':'#d1d5db'};border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};transform:${sel?'translateY(-6px)':'none'};${sel?'box-shadow:0 0 0 1.5px var(--accent-blue);':''}"><span>${r}</span><span>${s}</span></div>`
+                    ).join('')}
+                    ${[0,0,0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                </div>
+                <div style="display:flex;gap:4px;margin-top:6px;">
+                    <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:var(--accent-blue);color:white;">Play 3♠</span>
+                    <span style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid rgba(128,128,128,0.3);color:var(--text-main);">Pass</span>
+                </div>
+                </div>
+            </div>`
         },
         {
-            title: "🃏 Setup",
-            content: "A standard 52-card deck (no jokers) is dealt evenly — 13 cards to each of 4 players. The player holding the <strong>3♠</strong> goes first. Play continues clockwise."
+            title: "Playing a single",
+            caption: "You played 7♦. Each opponent must beat it with a higher card — or pass. Higher rank wins; suits only break ties at equal rank.",
+            scene: `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;justify-content:center;">
+                <div style="background:var(--footer-bg);border:2px solid var(--accent-blue);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;">
+                    <div style="font-size:12px;font-weight:700;color:var(--text-heading);">Ana</div>
+                    <div style="font-size:11px;color:var(--text-main);">12 cards</div>
+                    <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(79,70,229,0.1);color:var(--accent-blue);">their turn</span>
+                </div>
+                ${["Ben","Cam"].map(n=>`<div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">${n}</div><div style="font-size:11px;color:var(--text-main);">12 cards</div></div>`).join('')}
+                </div>
+                <div style="font-size:11px;color:var(--text-main);text-align:center;">Table</div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;">
+                <div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:#dc2626;"><span>7</span><span>♦</span></div>
+                </div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:8px 10px;">
+                <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — waiting</div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${[["5","♣",false],["J","♣",false],["K","♦",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
+                    ${[0,0,0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                </div>
+                </div>
+            </div>`
         },
         {
-            title: "📊 Card Ranking",
-            content: "Ranks from lowest to highest:<br><br><strong>3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → J → Q → K → A → 2</strong><br><br>Suits from lowest to highest:<br><strong>♠ Spades → ♣ Clubs → ♦ Diamonds → ♥ Hearts</strong><br><br>Suits only matter when two cards share the same rank."
+            title: "Playing a sequence",
+            caption: "Sequences are 3+ cards of consecutive rank. You must beat them with a sequence of the same length. Suits don't matter for sequences.",
+            scene: `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;justify-content:center;">
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Ana</div><div style="font-size:11px;color:var(--text-main);">9 cards</div></div>
+                <div style="background:var(--footer-bg);border:2px solid var(--accent-blue);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Ben</div><div style="font-size:11px;color:var(--text-main);">9 cards</div><span style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(79,70,229,0.1);color:var(--accent-blue);">their turn</span></div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Cam</div><div style="font-size:11px;color:var(--text-main);">9 cards</div></div>
+                </div>
+                <div style="font-size:11px;color:var(--text-main);text-align:center;">Table — sequence of 4</div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;">
+                ${[["6","♣",false],["7","♦",true],["8","♠",false],["9","♥",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
+                </div>
+                <div style="background:var(--footer-bg);border:2px solid var(--accent-blue);border-radius:10px;padding:8px 10px;">
+                <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — 4-card sequence selected</div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${[["8","♣",false,true],["9","♣",false,true],["10","♦",true,true],["J","♠",false,true]].map(([r,s,red,sel])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid ${sel?'var(--accent-blue)':'#d1d5db'};border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};transform:${sel?'translateY(-6px)':'none'};${sel?'box-shadow:0 0 0 1.5px var(--accent-blue);':''}"><span>${r}</span><span>${s}</span></div>`).join('')}
+                    ${[0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                </div>
+                <div style="display:flex;gap:4px;margin-top:6px;">
+                    <span style="font-size:11px;padding:3px 10px;border-radius:6px;background:var(--accent-blue);color:white;">Play sequence</span>
+                    <span style="font-size:11px;padding:3px 10px;border-radius:6px;border:1px solid rgba(128,128,128,0.3);color:var(--text-main);">Pass</span>
+                </div>
+                </div>
+            </div>`
         },
         {
-            title: "▶️ Taking Your Turn",
-            content: "On your turn, you must either:<br><br>• <strong>Play</strong> a valid set of cards that beats the current play<br>• <strong>Pass</strong> — you sit out until the next set starts<br><br>The first play of a set can be any legal combination."
+            title: "Passing & winning a set",
+            caption: "When all other players pass in a row, the last player to play wins the set and leads the next one with any legal play they choose.",
+            scene: `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;justify-content:center;">
+                ${["Ana","Ben"].map(n=>`<div style="background:var(--footer-bg);border:2px solid #ef4444;border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;box-shadow:0 0 6px rgba(239,68,68,0.3);"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">${n}</div><div style="font-size:11px;color:#dc2626;font-weight:600;">passed</div></div>`).join('')}
+                <div style="background:var(--footer-bg);border:2px solid #10b981;border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;box-shadow:0 0 6px rgba(16,185,129,0.3);">
+                    <div style="font-size:12px;font-weight:700;color:var(--text-heading);">Cam</div>
+                    <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,0.15);color:#059669;">wins set!</span>
+                </div>
+                </div>
+                <div style="font-size:11px;color:var(--text-main);text-align:center;">Table — Cam's play stands</div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;">
+                ${[["J","♠",false],["J","♥",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:2px solid #10b981;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
+                </div>
+                <div style="background:var(--footer-bg);border:2px solid #ef4444;border-radius:10px;padding:8px 10px;box-shadow:0 0 6px rgba(239,68,68,0.3);">
+                <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — passed</div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${[["5","♣",false],["Q","♦",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
+                    ${[0,0,0].map(()=>`<div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>`).join('')}
+                </div>
+                </div>
+            </div>`
         },
         {
-            title: "🏆 Winning a Set",
-            content: "When all other players pass in a row, the last player to play <strong>wins the set</strong> and leads the next one with any legal play they choose."
+            title: "Bombs",
+            caption: "Four of a kind or three consecutive pairs are bombs — they can be played to beat any 2s. Play a bomb any time it's your turn, even mid-set. Bombs can only be beaten by higher ranked bombs.",
+            scene: `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;justify-content:center;">
+                ${["Ana","Ben"].map(n=>`<div style="background:var(--footer-bg);border:2px solid #ef4444;border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;box-shadow:0 0 6px rgba(239,68,68,0.3);"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">${n}</div><div style="font-size:11px;color:#dc2626;font-weight:600;">passed</div></div>`).join('')}
+                </div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Cam</div><div style="font-size:11px;color:var(--text-main);">4 cards</div></div>
+                <div style="font-size:11px;color:var(--text-main);text-align:center;">Table — bomb played!</div>
+                <div style="background:var(--footer-bg);border:2px solid #ec4899;border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(236,72,153,0.35);">
+                ${[["K","♠",false],["K","♣",false],["K","♦",true],["K","♥",true]].map(([r,s,red])=>`<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:2px solid #ec4899;border-radius:6px;font-size:11px;font-weight:600;color:${red?'#dc2626':'#111827'};"><span>${r}</span><span>${s}</span></div>`).join('')}
+                <span style="font-size:10px;padding:2px 8px;border-radius:99px;background:rgba(236,72,153,0.12);color:#ec4899;font-weight:600;margin-left:4px;">bomb!</span>
+                </div>
+                <div style="background:var(--footer-bg);border:2px solid #ec4899;border-radius:10px;padding:8px 10px;box-shadow:0 0 6px rgba(236,72,153,0.3);">
+                <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — four Kings, beat the 2s!</div>
+                <div style="display:flex;gap:4px;">
+                    <div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:#dc2626;"><span>A</span><span>♥</span></div>
+                    <div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:1px solid #d1d5db;border-radius:6px;font-size:11px;font-weight:600;color:#dc2626;"><span>2</span><span>♥</span></div>
+                    <div style="width:32px;height:46px;background:#185FA5;border-radius:6px;border:1px solid #0C447C;"></div>
+                </div>
+                </div>
+            </div>`
         },
         {
-            title: "💣 Bombs",
-            content: "Bombs beat everything, including 2s!<br><br>• <strong>Four of a kind</strong> — four cards of the same rank<br>• <strong>Three consecutive pairs</strong> — e.g. 5-5, 6-6, 7-7<br><br>Play a bomb on your turn to immediately win the set. If two bombs compete, the higher rank wins."
-        },
-        {
-            title: "🥇 Winning the Game",
-            content: "The first player to play their last card wins! The game ends immediately — no need to finish the round."
+            title: "Winning",
+            caption: "The first player to play their last card wins instantly. No need to finish the round — empty hand = victory.",
+            scene: `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:6px;justify-content:center;">
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Ana</div><div style="font-size:11px;color:var(--text-main);">4 cards</div></div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Ben</div><div style="font-size:11px;color:var(--text-main);">6 cards</div></div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:7px 10px;text-align:center;min-width:70px;"><div style="font-size:12px;font-weight:700;color:var(--text-heading);">Cam</div><div style="font-size:11px;color:var(--text-main);">3 cards</div></div>
+                </div>
+                <div style="font-size:11px;color:var(--text-main);text-align:center;">Table — winning play</div>
+                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:10px;padding:10px;display:flex;align-items:center;justify-content:center;gap:5px;">
+                <div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:32px;height:46px;background:#fff;border:2px solid #10b981;border-radius:6px;font-size:11px;font-weight:600;color:#dc2626;"><span>2</span><span>♥</span></div>
+                </div>
+                <div style="background:var(--footer-bg);border:2px solid #10b981;border-radius:10px;padding:8px 10px;box-shadow:0 0 8px rgba(16,185,129,0.3);">
+                <div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:6px;">You — <span style="font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(16,185,129,0.15);color:#059669;">winner!</span> hand is empty</div>
+                <div style="min-height:46px;display:flex;align-items:center;">
+                    <span style="font-size:12px;color:var(--text-main);opacity:0.5;">No cards remaining</span>
+                </div>
+                </div>
+            </div>`
         }
-    ];
+        ];
 
-    let htpCurrent = 0;
+        let htpCurrent = 0;
 
-    function renderHtpSlide() {
+        function renderHtpSlide() {
         const slide = htpSlides[htpCurrent];
         document.getElementById('htp-slides').innerHTML = `
-            <div style="min-height:120px;">
-            <p style="font-size:15px;font-weight:700;color:var(--text-heading);margin-bottom:10px;">${slide.title}</p>
-            <p style="font-size:14px;color:var(--text-main);line-height:1.65;">${slide.content}</p>
+            <div style="min-height:200px;">
+            <p style="font-size:14px;font-weight:700;color:var(--text-heading);margin-bottom:10px;">${slide.title}</p>
+            <div style="margin-bottom:10px;">${slide.scene}</div>
+            <p style="font-size:13px;color:var(--text-main);line-height:1.6;margin:0;">${slide.caption}</p>
             </div>
         `;
         document.getElementById('htp-page-indicator').textContent = `${htpCurrent + 1} / ${htpSlides.length}`;
