@@ -178,10 +178,11 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   currentGameState = { currentPlayerIndex, players, currentPlay: null, currentPlayIsBomb: false, lastSetWinnerId: null };
   showScreen('game');
   renderGame();
-  if (assistMode && nowMyTurn) {
+  const amIFirst = order[currentPlayerIndex] === myPlayerId;
+  if (assistMode && amIFirst) {
     setTimeout(() => {
       socket.emit('request_suggestion', { code: roomCode });
-    }, 300);
+    }, 600);
   }
 });
 
@@ -190,7 +191,7 @@ socket.on('suggestion_result', ({ play, reason, error }) => {
     console.error("Suggestion error:", error);
     return;
   }
-  highlightSuggestedPlay(play, reason);
+  highlightSuggestedPlay(play, reason || "Make your move!");
 });
 
 socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
@@ -560,55 +561,41 @@ function updateStartButton(players) {
 let suggestedCards = [];
 function highlightSuggestedPlay(play, reason) {
   suggestedCards = play || [];
-  
-  // 1. Update card highlights
   renderHand();
 
-  // 2. Handle the text explanation
   let reasonEl = document.getElementById('assist-reason');
-
   if (!reasonEl) {
     reasonEl = document.createElement('div');
     reasonEl.id = 'assist-reason';
-    reasonEl.style.cssText = `
-      background: rgba(34, 197, 94, 0.15);
-      border-left: 4px solid #22c55e;
-      color: #fff;
-      padding: 12px;
-      margin: 10px 0;
-      border-radius: 4px;
-      font-size: 14px;
-      line-height: 1.4;
-      animation: fadeIn 0.3s ease;
-    `;
+    reasonEl.className = 'status-bar';
+    reasonEl.style.background = 'rgba(34, 197, 94, 0.2)';
+    reasonEl.style.border = '1px solid #22c55e';
+    reasonEl.style.marginTop = '10px';
+    reasonEl.style.fontSize = '14px';
     const statusBar = document.getElementById('status-bar');
     statusBar.parentNode.insertBefore(reasonEl, statusBar.nextSibling);
   }
 
-  // Update the text
-  reasonEl.textContent = `💡 Pro Tip: ${reason}`;
+  reasonEl.textContent = `💡 ${reason}`;
   reasonEl.style.display = 'block';
 
-  // 3. Highlight the Pass button if the suggestion is to Pass
+  // Highlight Pass button if suggestion is null
   const passBtn = document.getElementById('pass-btn');
   if (passBtn) {
-    if (!play || play.length === 0) {
-      passBtn.style.boxShadow = '0 0 15px rgba(239, 68, 68, 0.8)';
-      passBtn.style.border = '2px solid #ef4444';
-    } else {
-      passBtn.style.boxShadow = '';
-      passBtn.style.border = '';
-    }
+    passBtn.style.boxShadow = (!play || play.length === 0) ? '0 0 15px #ef4444' : '';
   }
 }
 
 function renderGame() {
   if (!currentGameState) return;
 
-  // Clear the hint text if it's not the player's turn anymore
+  // Clear suggest text if it's not our turn
   const reasonEl = document.getElementById('assist-reason');
-  if (reasonEl && !isMyTurn) {
+  const actualCurrentPlayerId = setWinDelay ? currentGameState.lastSetWinnerId : turnOrder[currentGameState.currentPlayerIndex];
+  const isActuallyMyTurn = actualCurrentPlayerId === myPlayerId;
+  if (reasonEl && !isActuallyMyTurn) {
     reasonEl.style.display = 'none';
+    suggestedCards = []; // Reset suggestions when turn ends
   }
 
   // Constants for later on
