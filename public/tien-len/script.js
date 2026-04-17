@@ -62,16 +62,16 @@ if (!reconnectToken) {
 // --- PRACTICE SUGGESTION LOGIC ---
 function checkFirstTimeUser() {
     const skipSuggestion = localStorage.getItem('skipPracticeSuggestion');
+    const hasTriedPractice = localStorage.getItem('hasAttemptedPractice'); // The new check
     
-    // ONLY show if:
-    // 1. They haven't opted out
-    // 2. They aren't currently in the middle of a game/waiting room (check screen)
+    // If they clicked "Don't show again" OR if they've already played practice... skip!
+    if (skipSuggestion || hasTriedPractice) return;
+
     const isAtLobby = document.getElementById('screen-lobby').classList.contains('active');
 
-    if (!skipSuggestion && isAtLobby) {
+    if (isAtLobby) {
         setTimeout(() => {
-            // Re-check lobby status after the timeout to be safe
-            if(document.getElementById('screen-lobby').classList.contains('active')) {
+            if(document.getElementById('screen-lobby').classList.contains('active') && !assistMode) {
                 document.getElementById('practice-suggestion-overlay').style.display = 'flex';
             }
         }, 1000);
@@ -242,9 +242,12 @@ function startAssistMode() {
     assistMode: true,
     isPractice: true
   });
-  htpCurrent = 0;
-  renderHtpSlide();
-  document.getElementById('htp-overlay').style.display = 'flex';
+  const hasTriedPractice = localStorage.getItem('hasAttemptedPractice');
+  if (!hasTriedPractice) {
+    htpCurrent = 0;
+    renderHtpSlide();
+    document.getElementById('htp-overlay').style.display = 'flex';
+  }
 }
 
 // --- SOCKET EVENTS ---
@@ -267,6 +270,7 @@ socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
   updateStartButton([{ id: player.id, name: player.name }]);
   showScreen('waiting');
   if (isPracticeSession) {
+    localStorage.setItem('hasAttemptedPractice', 'true');
     setTimeout(() => {
       socket.emit('fill_and_start', code);
       isPracticeSession = false;
