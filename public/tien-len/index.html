@@ -272,6 +272,18 @@
                 0 0 16px rgba(239, 68, 68, 0.4);
         }
 
+        .other-player-box.disconnected {
+            opacity: 0.5;
+            filter: grayscale(0.8);
+            border: 1px dashed #9ca3af !important;
+            transition: all 0.3s ease;
+        }
+
+        .other-player-box.disconnected .op-name::before {
+            content: "⏳ ";
+            font-size: 12px;
+        }
+
         .other-player-box.bomb-player {
             border: 2px solid #ec4899;
             box-shadow:

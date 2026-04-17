@@ -523,63 +523,96 @@ socket.on('error', (msg) => {
 
 // --- ACTIONS ---
 
+function checkName() {
+    const input = document.getElementById('username-input');
+    const val = input.value.trim();
+    
+    if (!val) {
+        // 1. Scroll to the top so they see the input
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        
+        // 2. Focus and highlight
+        input.focus();
+        input.style.outline = "3px solid #ef4444";
+        input.style.backgroundColor = "rgba(239, 68, 68, 0.1)";
+        
+        // 3. Show error near the button
+        showError('lobby-error', '⚠️ You must enter a name first!');
+        
+        // Reset highlights after a delay
+        setTimeout(() => {
+            input.style.outline = "";
+            input.style.backgroundColor = "";
+        }, 2000);
+        
+        return false;
+    }
+    return true;
+}
+
 document.getElementById('create-btn').addEventListener('click', () => {
-  const username = document.getElementById('username-input').value.trim();
-  if (!username) {
-    showError('lobby-error', 'Please enter a username.');
-    playSound('error');
-    return;
+  if (checkName()) {
+    const username = document.getElementById('username-input').value.trim();
+    if (!username) {
+      showError('lobby-error', 'Please enter a username.');
+      playSound('error');
+      return;
+    }
+    
+    const isPublic = document.getElementById('public-toggle').checked;
+    const perfectBots = document.getElementById('perfect-bots-toggle').checked;
+    const useAssist = document.getElementById('assist-mode-toggle').checked; 
+
+    hideError('lobby-error');
+
+    socket.emit('create_room', { 
+      playerName: username, 
+      token: reconnectToken, 
+      isPublic,
+      perfectBots,
+      assistMode: useAssist,
+      isPractice: false
+    });
   }
-  
-  const isPublic = document.getElementById('public-toggle').checked;
-  const perfectBots = document.getElementById('perfect-bots-toggle').checked;
-  const useAssist = document.getElementById('assist-mode-toggle').checked; 
-
-  hideError('lobby-error');
-
-  socket.emit('create_room', { 
-    playerName: username, 
-    token: reconnectToken, 
-    isPublic,
-    perfectBots,
-    assistMode: useAssist,
-    isPractice: false
-  });
 });
 
 document.getElementById('find-match-btn').addEventListener('click', () => {
-  const username = document.getElementById('username-input').value.trim();
-  if (!username) {
-    showError('lobby-error', 'Please enter a username.');
-    playSound('error');
-    return;
+  if (checkName()) {
+    const username = document.getElementById('username-input').value.trim();
+    if (!username) {
+      showError('lobby-error', 'Please enter a username.');
+      playSound('error');
+      return;
+    }
+    const btn = document.getElementById('find-match-btn');
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+    hideError('lobby-error');
+    socket.emit('find_match', { playerName: username, token: reconnectToken });
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = 'Find Match';
+    }, 1000);
   }
-  const btn = document.getElementById('find-match-btn');
-  btn.disabled = true;
-  btn.textContent = 'Searching...';
-  hideError('lobby-error');
-  socket.emit('find_match', { playerName: username, token: reconnectToken });
-  setTimeout(() => {
-    btn.disabled = false;
-    btn.textContent = 'Find Match';
-  }, 1000);
 });
 
 document.getElementById('join-btn').addEventListener('click', () => {
-  const username = document.getElementById('username-input').value.trim();
-  const code = document.getElementById('join-code-input').value.trim().toUpperCase();
-  if (!username) {
-    showError('lobby-error', 'Please enter a username.');
-    playSound('error');
-    return;
+  if (checkName()) {
+    const username = document.getElementById('username-input').value.trim();
+    const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+    if (!username) {
+      showError('lobby-error', 'Please enter a username.');
+      playSound('error');
+      return;
+    }
+    if (code.length !== 4) {
+      showError('lobby-error', 'Please enter a valid 4-letter room code.');
+      playSound('error');
+      return;
+    }
+    hideError('lobby-error');
+    socket.emit('join_room', { code, playerName: username, token: reconnectToken });
   }
-  if (code.length !== 4) {
-    showError('lobby-error', 'Please enter a valid 4-letter room code.');
-    playSound('error');
-    return;
-  }
-  hideError('lobby-error');
-  socket.emit('join_room', { code, playerName: username, token: reconnectToken });
 });
 
 document.getElementById('start-btn').addEventListener('click', () => {
@@ -833,11 +866,14 @@ function renderGame() {
     othersGrid.innerHTML = '';
 
     orderedPlayers.forEach(p => {
-      if (p.id === myPlayerId) return;
+    if (p.id === myPlayerId) return;
     const box = document.createElement('div');
     box.dataset.playerId = p.id;
+    const isDisconnectedHuman = p.status === 'disconnected' && !p.isBot;
+
     box.className =
       'other-player-box'
+      + (isDisconnectedHuman ? ' disconnected' : '')
       + (!setWinDelay && !bombDelay && p.id === currentPlayerId ? ' active-turn' : '')
       + (setWinDelay && p.id === currentGameState.lastSetWinnerId ? ' set-winner' : '')
       + (bombDelay && p.id === bombPlayerId ? ' bomb-player' : '')
