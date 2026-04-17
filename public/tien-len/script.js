@@ -107,53 +107,62 @@ window.addEventListener('load', () => {
 });
 
 // --- TOGGLE LOGIC ---
+
+// Helper function to handle the sliding animation and colors
+function updateToggleVisual(prefix, isChecked, isBlue = false) {
+  const track = document.getElementById(`${prefix}-track`);
+  const thumb = document.getElementById(`${prefix}-thumb`);
+  if (!track || !thumb) return;
+  
+  if (isChecked) {
+    track.style.background = isBlue ? "var(--accent-blue)" : "#22c55e"; // Blue for public, Green for others
+    thumb.style.transform = "translateX(16px)";
+  } else {
+    track.style.background = "#ccc";
+    thumb.style.transform = "translateX(0)";
+  }
+}
+
 function updateLobbySettingsUI() {
   const publicToggle = document.getElementById('public-toggle');
-  const perfectToggle = document.getElementById('perfect-bots-toggle');
   const assistToggle = document.getElementById('assist-mode-toggle');
+  const perfectBotsToggle = document.getElementById('perfect-bots-toggle');
 
-  const perfectContainer = document.getElementById('perfect-bots-container');
   const assistContainer = document.getElementById('assist-mode-container');
-  
-  if (!publicToggle || !perfectToggle || !assistToggle) return;
+  const assistDesc = document.getElementById('assist-desc');
+  const botsContainer = document.getElementById('perfect-bots-container');
+  const botsDesc = document.getElementById('bots-desc');
 
-  // --- DEFINE ISPUBLIC HERE ---
+  if (!publicToggle) return;
+
   const isPublic = publicToggle.checked;
+  updateToggleVisual('public', isPublic, true);
 
-  const toggles = [
-    { el: perfectToggle, container: perfectContainer },
-    { el: assistToggle, container: assistContainer }
-  ];
-
-  toggles.forEach(item => {
-    const toggle = item.el;
-    const container = item.container;
+  if (isPublic) {
+    // LOCK private-only options
+    assistToggle.disabled = true;
+    perfectBotsToggle.disabled = true;
     
-    // Selecting the track and thumb relative to the checkbox
-    const track = container.querySelector('.track');
-    const thumb = container.querySelector('.thumb');
+    // Visual "Gray Out"
+    [assistContainer, assistDesc, botsContainer, botsDesc].forEach(el => {
+      if(el) el.style.opacity = "0.5";
+    });
 
-    if (isPublic) {
-      toggle.checked = false;
-      toggle.disabled = true;
-      container.style.opacity = "0.4";
-      container.style.pointerEvents = "none";
-      track.style.background = "#ccc";
-      thumb.style.transform = "translateX(0)";
-    } else {
-      toggle.disabled = false;
-      container.style.opacity = "1";
-      container.style.pointerEvents = "auto";
+    // Force OFF if they were on
+    assistToggle.checked = false;
+    perfectBotsToggle.checked = false;
+    updateToggleVisual('assist', false);
+    updateToggleVisual('bots', false);
+  } else {
+    // UNLOCK private-only options
+    assistToggle.disabled = false;
+    perfectBotsToggle.disabled = false;
     
-      if (toggle.checked) {
-        track.style.background = "var(--accent-blue)";
-        thumb.style.transform = "translateX(16px)";
-      } else {
-        track.style.background = "#ccc";
-        thumb.style.transform = "translateX(0)";
-      }
-    }
-  });
+    // Visual "Wake Up"
+    [assistContainer, assistDesc, botsContainer, botsDesc].forEach(el => {
+      if(el) el.style.opacity = "1";
+    });
+  }
 }
 
 // Attach listeners once the window loads
@@ -162,9 +171,15 @@ window.addEventListener('load', () => {
   const perf = document.getElementById('perfect-bots-toggle');
   const assist = document.getElementById('assist-mode-toggle');
 
-  if (pub) pub.addEventListener('change', updateLobbySettingsUI);
-  if (perf) perf.addEventListener('change', updateLobbySettingsUI);
-  if (assist) assist.addEventListener('change', updateLobbySettingsUI);
+  if (pub) {
+      pub.addEventListener('change', updateLobbySettingsUI);
+  }
+  if (perf) {
+      perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
+  }
+  if (assist) {
+      assist.addEventListener('change', () => updateToggleVisual('assist', assist.checked));
+  }
 
   updateLobbySettingsUI(); // Run once to set initial state
 });
@@ -492,10 +507,9 @@ document.getElementById('create-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
   
-  const publicToggle = document.getElementById('public-toggle');
-  const isPublic = publicToggle ? publicToggle.checked : true;
+  const isPublic = document.getElementById('public-toggle').checked;
   const perfectBots = document.getElementById('perfect-bots-toggle').checked;
-  const useAssist = document.getElementById('assist-toggle').checked;
+  const useAssist = document.getElementById('assist-mode-toggle').checked; 
 
   hideError('lobby-error');
 
