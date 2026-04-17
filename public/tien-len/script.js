@@ -292,6 +292,11 @@ socket.on('player_joined', ({ players, hostId: newHostId }) => {
   const activePlayers = players.filter(p => p.status !== 'disconnected');
   document.getElementById('player-count').textContent = activePlayers.length;
   updateStartButton(players);
+
+  if (currentGameState) {
+    currentGameState.players = players;
+    renderGame();
+  }
 });
 
 socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
