@@ -594,7 +594,7 @@
                     </div>
                     <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px; transition: opacity 0.2s; opacity: 0.5;">Bots play with master-level strategy. (Private only)</p>
 
-                    <button class="btn-secondary" id="create-btn">Create room</button>
+                    <button class="btn-primary" id="create-btn">Create room</button>
 
                     <p class="error-msg" id="lobby-error"></p>
                 </div>
@@ -734,8 +734,12 @@
 
             <!-- Rules -->
             <div style="display:flex;gap:10px;margin-top:8px;">
-                <button class="btn-secondary" id="how-to-play-btn" style="flex:1;">📖 How to Play</button>
-                <button class="btn-secondary" id="legal-plays-btn" style="flex:1;">🃏 Legal Plays</button>
+                <button id="how-to-play-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(79,70,229,0.15)'" onmouseout="this.style.background='rgba(79,70,229,0.08)'">
+                    <span style="font-size:16px;">📖</span> How to Play
+                </button>
+                <button id="legal-plays-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(79,70,229,0.15)'" onmouseout="this.style.background='rgba(79,70,229,0.08)'">
+                    <span style="font-size: 16px;">🃏</span> Legal Plays
+                </button>
             </div>
             <a target="_blank" class="link" href="rules.html" style="display:block;text-align:center;margin-top:8px;">Open full rules</a>
         </div>
