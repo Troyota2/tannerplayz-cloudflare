@@ -498,6 +498,11 @@
                 0 0 16px rgba(236, 72, 153, 0.4);
         }
 
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
         @keyframes rainbow-border {
             0%   { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
             17%  { border-color: #ff8800; box-shadow: 0 0 8px #ff880099; }
