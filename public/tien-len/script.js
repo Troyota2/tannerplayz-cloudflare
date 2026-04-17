@@ -264,7 +264,7 @@ socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
   updateStartButton([{ id: player.id, name: player.name }]);
   showScreen('waiting');
-  if (assistMode) {
+  if (isPractice) {
     setTimeout(() => {
       socket.emit('fill_and_start', code);
     }, 400);
