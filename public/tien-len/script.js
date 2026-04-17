@@ -62,11 +62,18 @@ if (!reconnectToken) {
 function checkFirstTimeUser() {
     const skipSuggestion = localStorage.getItem('skipPracticeSuggestion');
     
-    // Only show if they haven't checked "Do not show again"
-    if (!skipSuggestion) {
+    // ONLY show if:
+    // 1. They haven't opted out
+    // 2. They aren't currently in the middle of a game/waiting room (check screen)
+    const isAtLobby = document.getElementById('screen-lobby').classList.contains('active');
+
+    if (!skipSuggestion && isAtLobby) {
         setTimeout(() => {
-            document.getElementById('practice-suggestion-overlay').style.display = 'flex';
-        }, 1000); // 1 second delay after loading for better UX
+            // Re-check lobby status after the timeout to be safe
+            if(document.getElementById('screen-lobby').classList.contains('active')) {
+                document.getElementById('practice-suggestion-overlay').style.display = 'flex';
+            }
+        }, 1000);
     }
 }
 
@@ -183,6 +190,10 @@ window.addEventListener('load', setupAssistedButton);
 let assistMode = false;
 
 function startAssistMode() {
+  if (roomCode) {
+    showError('lobby-error', "You are already in a room! Leave it to start practice.");
+    return;
+  }
   assistMode = true;
   const usernameInput = document.getElementById('username-input');
   let username = usernameInput.value.trim();
