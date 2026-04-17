@@ -983,7 +983,7 @@ function showError(id, msg) {
 }
 
 function hideError(id) {
-  const el = document.getEfflementById(id);
+  const el = document.getElementById(id);
   if (el) el.classList.remove('visible');
 }
 
