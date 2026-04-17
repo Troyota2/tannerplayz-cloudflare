@@ -936,14 +936,6 @@ function renderHand() {
         : 'Select cards to play';
     });
     handArea.appendChild(cardEl);
-    // Pre-select 3 of Spades on opening move if nothing is selected yet
-    if (isOpeningMove && selectedCards.length === 0) {
-      const threeSpades = myHand.find(c => c.rank === '3' && c.suit === 'spades');
-      if (threeSpades) {
-        selectedCards.push(threeSpades);
-        renderHand(); // Re-render once to show it selected
-      }
-    }
   });
 
   const playBtn = document.getElementById('play-btn');
