@@ -224,7 +224,6 @@ let assistMode = false;
 
 function startAssistMode() {
   if (roomCode) {
-    showError('lobby-error', "You are already in a room! Leave it to start practice.");
     return;
   }
   assistMode = true;
@@ -454,6 +453,7 @@ socket.on('kicked', ({ reason }) => {
   myPlayerId = null;
   showScreen('lobby');
   showError('lobby-error', reason);
+  playSound('error');
 });
 
 socket.on('room_closed', ({ reason }) => {
@@ -461,6 +461,7 @@ socket.on('room_closed', ({ reason }) => {
   myPlayerId = null;
   showScreen('lobby');
   showError('lobby-error', reason);
+  playSound('error');
 });
 
 socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist }) => {
@@ -512,7 +513,11 @@ socket.on('error', (msg) => {
 
 document.getElementById('create-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
-  if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
+  if (!username) {
+    showError('lobby-error', 'Please enter a username.');
+    playSound('error');
+    return;
+  }
   
   const isPublic = document.getElementById('public-toggle').checked;
   const perfectBots = document.getElementById('perfect-bots-toggle').checked;
@@ -532,7 +537,11 @@ document.getElementById('create-btn').addEventListener('click', () => {
 
 document.getElementById('find-match-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
-  if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
+  if (!username) {
+    showError('lobby-error', 'Please enter a username.');
+    playSound('error');
+    return;
+  }
   const btn = document.getElementById('find-match-btn');
   btn.disabled = true;
   btn.textContent = 'Searching...';
@@ -547,8 +556,16 @@ document.getElementById('find-match-btn').addEventListener('click', () => {
 document.getElementById('join-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   const code = document.getElementById('join-code-input').value.trim().toUpperCase();
-  if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
-  if (code.length !== 4) { showError('lobby-error', 'Please enter a valid 4-letter room code.'); return; }
+  if (!username) {
+    showError('lobby-error', 'Please enter a username.');
+    playSound('error');
+    return;
+  }
+  if (code.length !== 4) {
+    showError('lobby-error', 'Please enter a valid 4-letter room code.');
+    playSound('error');
+    return;
+  }
   hideError('lobby-error');
   socket.emit('join_room', { code, playerName: username, token: reconnectToken });
 });
