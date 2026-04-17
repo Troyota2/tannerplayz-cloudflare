@@ -58,6 +58,47 @@ if (!reconnectToken) {
   localStorage.setItem('reconnectToken', reconnectToken);
 }
 
+// --- PRACTICE SUGGESTION LOGIC ---
+function checkFirstTimeUser() {
+    const skipSuggestion = localStorage.getItem('skipPracticeSuggestion');
+    
+    // Only show if they haven't checked "Do not show again"
+    if (!skipSuggestion) {
+        setTimeout(() => {
+            document.getElementById('practice-suggestion-overlay').style.display = 'flex';
+        }, 1000); // 1 second delay after loading for better UX
+    }
+}
+
+function handleSuggestionChoice(isPractice) {
+    const dontShowAgain = document.getElementById('dont-show-again').checked;
+    
+    if (dontShowAgain) {
+        localStorage.setItem('skipPracticeSuggestion', 'true');
+    }
+    
+    document.getElementById('practice-suggestion-overlay').style.display = 'none';
+    
+    if (isPractice) {
+        startAssistMode(); // Triggers your existing practice match logic
+    }
+}
+
+// Attach event listeners
+window.addEventListener('load', () => {
+    // Check if we should show the popup
+    checkFirstTimeUser();
+
+    // Button Listeners
+    document.getElementById('suggestion-practice-btn').addEventListener('click', () => {
+        handleSuggestionChoice(true);
+    });
+
+    document.getElementById('suggestion-close-btn').addEventListener('click', () => {
+        handleSuggestionChoice(false);
+    });
+});
+
 // --- TOGGLE LOGIC ---
 function updatePerfectBotsUI() {
   const publicToggle = document.getElementById('public-toggle');
