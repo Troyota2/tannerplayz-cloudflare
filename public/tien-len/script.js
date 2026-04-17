@@ -251,6 +251,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   currentGameState = { currentPlayerIndex, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner };
 
   if (gameOver) {
+    localStorage.removeItem('reconnectToken');
     playSound('winGame');
     renderGame();
     showEndOverlay(winner);
