@@ -445,7 +445,16 @@ socket.on('player_left', ({ players }) => {
 });
 
 socket.on('bot_replaced_player', ({ originalName, botName }) => {
-  showError('game-error', `${originalName} disconnected and was replaced by ${botName}.`);
+    const msg = `${originalName} has disconnected and was replaced by ${botName}`;
+    const errorElement = document.getElementById('error-message'); // Or whatever your ID is
+    
+    errorElement.innerText = msg;
+    errorElement.style.display = 'block';
+
+    setTimeout(() => {
+        errorElement.style.display = 'none';
+        errorElement.innerText = '';
+    }, 5000); 
 });
 
 socket.on('kicked', ({ reason }) => {
