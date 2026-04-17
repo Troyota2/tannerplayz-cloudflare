@@ -286,16 +286,30 @@ socket.on('join_ack', ({ code, player }) => {
 
 socket.on('player_joined', ({ players, hostId: newHostId }) => {
   hostId = newHostId;
-  if (myPlayerId === null && roomCode !== null) {
-  }
+  
+  // Update Lobby
   renderWaitingPlayers(players);
   const activePlayers = players.filter(p => p.status !== 'disconnected');
   document.getElementById('player-count').textContent = activePlayers.length;
   updateStartButton(players);
 
+  // Fix the "Undefined" Cards
   if (currentGameState) {
-    currentGameState.players = players;
-    renderGame();
+    // Merge the new data into the old state so we don't lose cardCount
+    currentGameState.players = currentGameState.players.map(oldP => {
+      const newP = players.find(p => p.id === oldP.id);
+      if (newP) {
+        return {
+          ...oldP, // Keep cardCount, passed status, etc.
+          name: newP.name, // Update to the new name (or .cyn)
+          status: newP.status,
+          isBot: newP.isBot
+        };
+      }
+      return oldP;
+    });
+
+    renderGame(); 
   }
 });
 
