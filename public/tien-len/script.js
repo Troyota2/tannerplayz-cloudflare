@@ -107,49 +107,66 @@ window.addEventListener('load', () => {
 });
 
 // --- TOGGLE LOGIC ---
-function updatePerfectBotsUI() {
+function updateLobbySettingsUI() {
   const publicToggle = document.getElementById('public-toggle');
   const perfectToggle = document.getElementById('perfect-bots-toggle');
+  const assistToggle = document.getElementById('assist-mode-toggle');
+
   const perfectContainer = document.getElementById('perfect-bots-container');
+  const assistContainer = document.getElementById('assist-mode-container');
   
-  if (!publicToggle || !perfectToggle) return;
+  if (!publicToggle || !perfectToggle || !assistToggle) return;
 
+  // --- DEFINE ISPUBLIC HERE ---
   const isPublic = publicToggle.checked;
-  const track = perfectToggle.nextElementSibling;
-  const thumb = track.nextElementSibling;
 
-  if (isPublic) {
-    // If room is public, force Perfect Bots OFF and disable it
-    perfectToggle.checked = false;
-    perfectToggle.disabled = true;
-    perfectContainer.style.opacity = "0.4";
-    perfectContainer.style.pointerEvents = "none";
-    track.style.background = "#ccc";
-    thumb.style.transform = "translateX(0)";
-  } else {
-    // If room is private, allow the toggle
-    perfectToggle.disabled = false;
-    perfectContainer.style.opacity = "1";
-    perfectContainer.style.pointerEvents = "auto";
+  const toggles = [
+    { el: perfectToggle, container: perfectContainer },
+    { el: assistToggle, container: assistContainer }
+  ];
+
+  toggles.forEach(item => {
+    const toggle = item.el;
+    const container = item.container;
     
-    // Update visual slide based on its current value
-    if (perfectToggle.checked) {
-      track.style.background = "var(--accent-blue)";
-      thumb.style.transform = "translateX(16px)";
-    } else {
+    // Selecting the track and thumb relative to the checkbox
+    const track = container.querySelector('.track');
+    const thumb = container.querySelector('.thumb');
+
+    if (isPublic) {
+      toggle.checked = false;
+      toggle.disabled = true;
+      container.style.opacity = "0.4";
+      container.style.pointerEvents = "none";
       track.style.background = "#ccc";
       thumb.style.transform = "translateX(0)";
+    } else {
+      toggle.disabled = false;
+      container.style.opacity = "1";
+      container.style.pointerEvents = "auto";
+    
+      if (toggle.checked) {
+        track.style.background = "var(--accent-blue)";
+        thumb.style.transform = "translateX(16px)";
+      } else {
+        track.style.background = "#ccc";
+        thumb.style.transform = "translateX(0)";
+      }
     }
-  }
+  });
 }
 
 // Attach listeners once the window loads
 window.addEventListener('load', () => {
   const pub = document.getElementById('public-toggle');
   const perf = document.getElementById('perfect-bots-toggle');
-  if(pub) pub.addEventListener('change', updatePerfectBotsUI);
-  if(perf) perf.addEventListener('change', updatePerfectBotsUI);
-  updatePerfectBotsUI(); // Run once to set initial state
+  const assist = document.getElementById('assist-mode-toggle');
+
+  if (pub) pub.addEventListener('change', updateLobbySettingsUI);
+  if (perf) perf.addEventListener('change', updateLobbySettingsUI);
+  if (assist) assist.addEventListener('change', updateLobbySettingsUI);
+
+  updateLobbySettingsUI(); // Run once to set initial state
 });
 
 // --- ASSISTED MODE UI SETUP ---
@@ -205,7 +222,8 @@ function startAssistMode() {
     playerName: username,
     token: reconnectToken,
     isPublic: false,
-    assistMode: true
+    assistMode: true,
+    isPractice: true
   });
   htpCurrent = 0;
   renderHtpSlide();
@@ -477,6 +495,7 @@ document.getElementById('create-btn').addEventListener('click', () => {
   const publicToggle = document.getElementById('public-toggle');
   const isPublic = publicToggle ? publicToggle.checked : true;
   const perfectBots = document.getElementById('perfect-bots-toggle').checked;
+  const useAssist = document.getElementById('assist-toggle').checked;
 
   hideError('lobby-error');
 
@@ -484,7 +503,9 @@ document.getElementById('create-btn').addEventListener('click', () => {
     playerName: username, 
     token: reconnectToken, 
     isPublic,
-    perfectBots
+    perfectBots,
+    assistMode: useAssist,
+    isPractice: false
   });
 });
 
@@ -928,7 +949,7 @@ function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
   if (name === 'lobby') {
-    updatePerfectBotsUI();
+    updateLobbySettingsUI();
   }
 }
 
