@@ -498,14 +498,17 @@ socket.on('reconnect_failed', () => {
 socket.on('error', (msg) => {
   const active = document.querySelector('.screen.active');
   const screenId = active ? active.id : '';
-  if (screenId === 'screen-lobby') showError('lobby-error', msg);
-  else if (screenId === 'screen-waiting') showError('waiting-error', msg);
-  else if (screenId === 'screen-game') {
-    showError('game-error', msg);
-    playSound('error');
+
+  if (screenId === 'screen-game') {
+    showHandError(msg); 
+    
     pendingPlayIsBomb = false;
-    // Re-enable buttons since no game_update will come for an invalid play
-    renderGame();
+    renderGame(); // Re-renders to make sure buttons are in the right state
+  } else {
+    // Fallback for lobby/waiting errors
+    if (screenId === 'screen-lobby') showError('lobby-error', msg);
+    else if (screenId === 'screen-waiting') showError('waiting-error', msg);
+    playSound('error');
   }
 });
 
@@ -900,6 +903,20 @@ function renderHand() {
       cardEl.style.borderBottom = '4px solid #22c55e';
       cardEl.style.boxShadow = '0 4px 12px rgba(34,197,94,0.45)';
     }
+
+    // Starting Card Highlight (Purple)
+    // A move is only the "Opening" if the 3 of Spades is still in someone's hand
+    const hasThreeOfSpades = myHand.some(c => c.rank === '3' && c.suit === 'spades');
+    const isOpeningMove = currentGameState && 
+                          currentGameState.currentPlay === null && 
+                          hasThreeOfSpades &&
+                          currentGameState.players.every(p => p.cardCount === 13);
+
+    if (isOpeningMove && card.rank === '3' && card.suit === 'spades') {
+      cardEl.style.borderBottom = '4px solid #8b5cf6'; // Purple highlight
+      cardEl.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.45)';
+    }
+
     cardEl.addEventListener('click', () => {
       if (!isMyTurn) return;
       const index = selectedCards.findIndex(c => c.value === card.value);
@@ -919,17 +936,36 @@ function renderHand() {
         : 'Select cards to play';
     });
     handArea.appendChild(cardEl);
+    // Pre-select 3 of Spades on opening move if nothing is selected yet
+    if (isOpeningMove && selectedCards.length === 0) {
+      const threeSpades = myHand.find(c => c.rank === '3' && c.suit === 'spades');
+      if (threeSpades) {
+        selectedCards.push(threeSpades);
+        renderHand(); // Re-render once to show it selected
+      }
+    }
   });
 
   const playBtn = document.getElementById('play-btn');
   if (isMyTurn) {
     playBtn.disabled = selectedCards.length === 0;
-    playBtn.textContent = selectedCards.length > 0
-      ? `Play ${selectedCards.length} card${selectedCards.length !== 1 ? 's' : ''}`
-      : 'Select cards to play';
+    
+    if (selectedCards.length > 0) {
+      // If playing the 3 of spades on turn 1, make the button special
+      const playingThree = selectedCards.some(c => c.rank === '3' && c.suit === 'spades');
+      if (isOpeningMove && playingThree) {
+          playBtn.textContent = "Start Game";
+          playBtn.style.background = "var(--accent-blue)";
+      } else {
+          playBtn.textContent = `Play ${selectedCards.length} card${selectedCards.length !== 1 ? 's' : ''}`;
+          playBtn.style.background = ""; // Reset to default
+      }
+    } else {
+      playBtn.textContent = 'Select cards to play';
+    }
   } else {
     playBtn.disabled = true;
-    playBtn.textContent = 'Select cards to play';
+    playBtn.textContent = 'Wait for turn...';
   }
 }
 
@@ -1005,18 +1041,86 @@ function hideError(id) {
 }
 
 function isBombPlay(cards) {
+  if (!cards || cards.length < 4) return false;
+  
+  // Quad (4 of a kind)
   if (cards.length === 4 && cards.every(c => c.rank === cards[0].rank)) return true;
-  if (cards.length === 6) {
+  
+  // 3+ Consecutive Pairs (6, 8, or 10 cards)
+  if (cards.length >= 6 && cards.length % 2 === 0) {
     const sorted = [...cards].sort((a, b) => a.value - b.value);
-    const allPaired = [0, 2, 4].every(i => sorted[i].rank === sorted[i + 1].rank);
-    const ranks = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
-    const pairRanks = [sorted[0].rank, sorted[2].rank, sorted[4].rank];
-    const consecutive = pairRanks.every((r, i) => i === 0 || ranks.indexOf(r) - ranks.indexOf(pairRanks[i-1]) === 1);
-    if (allPaired && consecutive) return true;
+    // Check if every two cards are a pair
+    for (let i = 0; i < sorted.length; i += 2) {
+      if (sorted[i].rank !== sorted[i + 1].rank) return false;
+    }
+    // Check if the pairs are consecutive
+    for (let i = 0; i < sorted.length - 2; i += 2) {
+      if (sorted[i+2].value - sorted[i].value !== 4) return false; // In our value system, next rank is +4
+    }
+    return true;
   }
   return false;
 }
 
 function escapeHtml(str) {
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// --- HAND ERROR UI ---
+function showHandError(message) {
+    const existing = document.getElementById('hand-error-popup');
+    if (existing) existing.remove();
+
+    // Target the container of the hand area
+    const handContainer = document.getElementById('hand-area').parentElement;
+    const errorPopup = document.createElement('div');
+    errorPopup.id = 'hand-error-popup';
+    
+    errorPopup.style.cssText = `
+        position: absolute;
+        bottom: 115%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #fee2e2;
+        color: #dc2626;
+        border: 1px solid #fca5a5;
+        padding: 10px 18px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        z-index: 1000;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(220, 38, 38, 0.25);
+        animation: errorPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    `;
+    
+    errorPopup.innerHTML = `⚠️ ${message}`;
+    
+    handContainer.style.position = 'relative';
+    handContainer.appendChild(errorPopup);
+
+    playSound('error');
+
+    setTimeout(() => {
+        if (errorPopup) {
+            errorPopup.style.opacity = '0';
+            errorPopup.style.transition = 'opacity 0.4s ease';
+            setTimeout(() => errorPopup.remove(), 400);
+        }
+    }, 2800);
+}
+
+// Add the keyframes once if they don't exist
+if (!document.getElementById('hand-error-style')) {
+  const style = document.createElement('style');
+  style.id = 'hand-error-style';
+  style.textContent = `
+    @keyframes errorPop {
+      0% { transform: translateX(-50%) translateY(15px); opacity: 0; }
+      50% { transform: translateX(-48%) translateY(0); } /* Slight shake */
+      70% { transform: translateX(-52%) translateY(0); } /* Slight shake */
+      100% { transform: translateX(-50%) translateY(0); opacity: 1; }
+    }
+  `;
+  document.head.appendChild(style);
 }

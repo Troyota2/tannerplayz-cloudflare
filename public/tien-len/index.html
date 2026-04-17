@@ -993,13 +993,30 @@
 
     const lpSections = [
         {
+            label: "Card Hierarchy (Weakest to Strongest)",
+            desc: "The 3 is the lowest card; the 2 is the highest. Ranks follow standard order, but 2 is 'God' card.",
+            // Visualizing the 3 < ... < 2
+            cards: [miniCard('3','♠',false), miniCard('...','',false), miniCard('A','♥',true), miniCard('2','♠',false)]
+        },
+        {
+            label: "Suit Strength",
+            desc: "If ranks are identical, suits break the tie. From weakest to strongest:",
+            content: `
+                <div style="display:flex; gap:8px; margin-top:5px; font-weight:600; font-size:13px;">
+                    <span style="color:#111827;">♠ Spades</span> < 
+                    <span style="color:#111827;">♣ Clubs</span> < 
+                    <span style="color:#dc2626;">♦ Diamonds</span> < 
+                    <span style="color:#dc2626;">♥ Hearts</span>
+                </div>`
+        },
+        {
             label: "Single",
-            desc: "Any one card. Beat it with any higher card.",
+            desc: "Any one card. Beat it with any higher rank, or a higher suit of the same rank.",
             cards: [miniCard('7','♦',true)]
         },
         {
             label: "Pair",
-            desc: "Two cards of the same rank. Beat with a higher pair.",
+            desc: "Two cards of the same rank. Beat with a higher pair (the highest suit in the pair determines strength).",
             cards: [miniCard('J','♠',false), miniCard('J','♣',false)]
         },
         {
@@ -1008,25 +1025,25 @@
             cards: [miniCard('9','♠',false), miniCard('9','♣',false), miniCard('9','♦',true)]
         },
         {
-            label: "Sequence",
-            desc: "3+ consecutive ranks (no 2s). Suits don't matter. Beat with a sequence of the same length.",
+            label: "Sequence (Straight)",
+            desc: "3+ consecutive ranks. 2s CANNOT be used. Beat with a sequence of the same length where the last card is stronger.",
             cards: [miniCard('5','♠',false), miniCard('6','♦',true), miniCard('7','♣',false), miniCard('8','♥',true)]
         },
         {
             label: "💣 Three Consecutive Pairs",
-            desc: "A bomb! Three pairs in a row, e.g. 5-5, 6-6, 7-7. Beats 2s, including pairs and triples of 2s.",
+            desc: "Three pairs in a row (e.g. 5-5, 6-6, 7-7). Beats a single 2.",
             cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
             bomb: true
         },
         {
             label: "💣 Four of a Kind",
-            desc: "Another bomb! Beats everything including 2s. Beats 2s, aswell as Three Consecutive Pairs bombs.",
+            desc: "Four cards of the same rank. Beats a single 2 or a Pair of 2s.",
             cards: [miniCard('K','♠',false), miniCard('K','♣',false), miniCard('K','♦',true), miniCard('K','♥',true)],
             bomb: true
         },
         {
             label: "💣 Four+ Consecutive Pairs",
-            desc: "The strongest bomb! Four or more pairs in a row, e.g. 9-9, 10-10, J-J, Q,Q. Beats any set of 2s aswell as the other two bombs.",
+            desc: "4+ pairs in a row. Beats a single 2, Pair of 2s, or Triple 2s.",
             cards: [miniCard('9','♠',false), miniCard('9','♦',true), miniCard('10','♣',false), miniCard('10','♥',true), miniCard('J','♠',false), miniCard('J','♦',true), miniCard('Q','♠',false), miniCard('Q','♥',true)],
             bomb: true
         }
@@ -1036,7 +1053,8 @@
         <div style="margin-bottom:16px;padding:12px 14px;border-radius:12px;border:1px solid ${s.bomb ? 'rgba(220,38,38,0.25)' : 'rgba(128,128,128,0.13)'};background:${s.bomb ? 'rgba(220,38,38,0.04)' : 'transparent'};">
             <p style="font-size:13px;font-weight:700;color:${s.bomb ? '#dc2626' : 'var(--text-heading)'};margin-bottom:4px;">${s.label}</p>
             <p style="font-size:12px;color:var(--text-main);margin-bottom:8px;">${s.desc}</p>
-            <div style="display:flex;flex-wrap:wrap;gap:2px;">${s.cards.join('')}</div>
+            ${s.cards ? `<div style="display:flex;flex-wrap:wrap;gap:2px;">${s.cards.join('')}</div>` : ''}
+            ${s.content ? s.content : ''}
         </div>
     `).join('');
 
