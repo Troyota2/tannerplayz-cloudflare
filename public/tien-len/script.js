@@ -600,9 +600,12 @@ document.getElementById('play-btn').addEventListener('click', () => {
 document.getElementById('pass-btn').addEventListener('click', () => {
   socket.emit('pass_turn', roomCode);
   playSound('passSet');
+  selectedCards = [];
+  suggestedCards = [];
   const passBtn = document.getElementById('pass-btn');
   passBtn.style.boxShadow = '';
   passBtn.disabled = true;
+  renderHand();
 });
 
 document.getElementById('play-again-btn').addEventListener('click', () => {
@@ -877,8 +880,8 @@ function renderHand() {
     const isSuggested = suggestedCards.some(c => c.value === card.value);
     const cardEl = makeCardEl(card, isSelected, !isMyTurn);
     if (isSuggested && isMyTurn && assistMode) {
-      cardEl.style.boxShadow = '0 0 12px rgba(34,197,94,0.9)';
-      cardEl.style.transform = 'translateY(-6px)';
+      cardEl.style.borderBottom = '4px solid #22c55e';
+      cardEl.style.boxShadow = '0 4px 12px rgba(34,197,94,0.45)';
     }
     cardEl.addEventListener('click', () => {
       if (!isMyTurn) return;
@@ -980,7 +983,7 @@ function showError(id, msg) {
 }
 
 function hideError(id) {
-  const el = document.getElementById(id);
+  const el = document.getEfflementById(id);
   if (el) el.classList.remove('visible');
 }
 
