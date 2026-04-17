@@ -58,6 +58,52 @@ if (!reconnectToken) {
   localStorage.setItem('reconnectToken', reconnectToken);
 }
 
+// --- TOGGLE LOGIC ---
+function updatePerfectBotsUI() {
+  const publicToggle = document.getElementById('public-toggle');
+  const perfectToggle = document.getElementById('perfect-bots-toggle');
+  const perfectContainer = document.getElementById('perfect-bots-container');
+  
+  if (!publicToggle || !perfectToggle) return;
+
+  const isPublic = publicToggle.checked;
+  const track = perfectToggle.nextElementSibling;
+  const thumb = track.nextElementSibling;
+
+  if (isPublic) {
+    // If room is public, force Perfect Bots OFF and disable it
+    perfectToggle.checked = false;
+    perfectToggle.disabled = true;
+    perfectContainer.style.opacity = "0.4";
+    perfectContainer.style.pointerEvents = "none";
+    track.style.background = "#ccc";
+    thumb.style.transform = "translateX(0)";
+  } else {
+    // If room is private, allow the toggle
+    perfectToggle.disabled = false;
+    perfectContainer.style.opacity = "1";
+    perfectContainer.style.pointerEvents = "auto";
+    
+    // Update visual slide based on its current value
+    if (perfectToggle.checked) {
+      track.style.background = "var(--accent-blue)";
+      thumb.style.transform = "translateX(16px)";
+    } else {
+      track.style.background = "#ccc";
+      thumb.style.transform = "translateX(0)";
+    }
+  }
+}
+
+// Attach listeners once the window loads
+window.addEventListener('load', () => {
+  const pub = document.getElementById('public-toggle');
+  const perf = document.getElementById('perfect-bots-toggle');
+  if(pub) pub.addEventListener('change', updatePerfectBotsUI);
+  if(perf) perf.addEventListener('change', updatePerfectBotsUI);
+  updatePerfectBotsUI(); // Run once to set initial state
+});
+
 // --- ASSISTED MODE UI SETUP ---
 
 function setupAssistedButton() {
@@ -374,10 +420,19 @@ socket.on('error', (msg) => {
 document.getElementById('create-btn').addEventListener('click', () => {
   const username = document.getElementById('username-input').value.trim();
   if (!username) { showError('lobby-error', 'Please enter a username.'); return; }
+  
   const publicToggle = document.getElementById('public-toggle');
   const isPublic = publicToggle ? publicToggle.checked : true;
+  const perfectBots = document.getElementById('perfect-bots-toggle').checked;
+
   hideError('lobby-error');
-  socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic });
+
+  socket.emit('create_room', { 
+    playerName: username, 
+    token: reconnectToken, 
+    isPublic,
+    perfectBots
+  });
 });
 
 document.getElementById('find-match-btn').addEventListener('click', () => {
@@ -819,6 +874,9 @@ function showOverlayGameOver(winnerName) {
 function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
+  if (name === 'lobby') {
+    updatePerfectBotsUI();
+  }
 }
 
 function showError(id, msg) {
