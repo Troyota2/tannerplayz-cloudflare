@@ -52,6 +52,7 @@ let prevPlayers = null;
 let setWinDelay = false;
 let bombDelay = false;
 let bombPlayerId = null;
+let isPracticeSession = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -227,6 +228,7 @@ function startAssistMode() {
     return;
   }
   assistMode = true;
+  isPracticeSession = true;
   const usernameInput = document.getElementById('username-input');
   let username = usernameInput.value.trim();
   if (!username) {
@@ -264,9 +266,10 @@ socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
   updateStartButton([{ id: player.id, name: player.name }]);
   showScreen('waiting');
-  if (isPractice) {
+  if (isPracticeSession) {
     setTimeout(() => {
       socket.emit('fill_and_start', code);
+      isPracticeSession = false;
     }, 400);
   }
 });
