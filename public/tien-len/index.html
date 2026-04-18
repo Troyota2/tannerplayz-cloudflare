@@ -248,12 +248,14 @@
 
         .others-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 8px;
             margin-bottom: 10px;
+            width: 100%;
+            box-sizing: border-box;
         }
 
-        @media (max-width: 380px) {
+        @media (max-width: 400px) {
             .others-grid {
                 grid-template-columns: 1fr;
             }
