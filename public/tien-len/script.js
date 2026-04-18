@@ -482,6 +482,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
 socket.on('player_left', ({ players }) => {
   showError('waiting-error', 'A player left the room.');
+  setTimeout(() => hideError('waiting-error'), 4000);
   renderWaitingPlayers(players);
 });
 
@@ -572,6 +573,7 @@ function checkName() {
         
         // 3. Show error near the button
         showError('lobby-error', '⚠️ You must enter a name first!');
+        setTimeout(() => hideError('lobby-error'), 3000);
         
         // Reset highlights after a delay
         setTimeout(() => {
@@ -684,8 +686,9 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
 
 document.getElementById('play-btn').addEventListener('click', () => {
   if (selectedCards.length === 0) return;
-  pendingPlayIsBomb = isBombPlay(selectedCards);
-  socket.emit('play_cards', { code: roomCode, cards: selectedCards });
+  const sortedSelected = [...selectedCards].sort((a, b) => a.value - b.value);
+  pendingPlayIsBomb = isBombPlay(sortedSelected);
+  socket.emit('play_cards', { code: roomCode, cards: sortedSelected });
   selectedCards = [];
 
   const playBtn = document.getElementById('play-btn');
@@ -936,15 +939,16 @@ function renderGame() {
   const tableArea = document.getElementById('table-area');
   tableArea.innerHTML = '';
   if (currentPlay && currentPlay.length > 0) {
+    const sortedPlay = [...currentPlay].sort((a, b) => a.value - b.value);
+
     if (currentGameState.gameOver) {
-      // Rainbow highlight on the winning play
-      currentPlay.forEach(card => {
+      sortedPlay.forEach(card => {
         const el = makeCardEl(card, false, false);
         el.classList.add('highlight-winner');
         tableArea.appendChild(el);
       });
     } else if (currentPlayIsBomb) {
-      currentPlay.forEach(card => {
+      sortedPlay.forEach(card => {
         const el = makeCardEl(card, false, false);
         el.classList.add('highlight-bomb');
         tableArea.appendChild(el);
@@ -954,7 +958,7 @@ function renderGame() {
       const hue = Math.round(185 - (185 * topValue / 51));
       const borderColor = `hsl(${hue}, 80%, 48%)`;
       const glowColor = `hsla(${hue}, 80%, 48%, 0.6)`;
-      currentPlay.forEach(card => {
+      sortedPlay.forEach(card => {
         const el = makeCardEl(card, false, false);
         el.style.background = '#ffffff';
         el.style.border = `1px solid ${borderColor}`;
