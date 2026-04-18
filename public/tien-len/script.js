@@ -351,9 +351,9 @@ socket.on('suggestion_result', ({ play, reason, error }) => {
 });
 
 socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
-  // Capture old turn index BEFORE overwriting state, so sound logic can compare old vs new
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
   const prevPlay = currentGameState ? currentGameState.currentPlay : null;
+  const prevTurnOrder = turnOrder.length ? [...turnOrder] : order;
   const tableJustCleared = (prevPlay !== null && currentPlay === null);
 
   myHand = hand;
@@ -365,95 +365,117 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     playSound('winGame');
     renderGame();
     showEndOverlay(winner);
-  } else {
-    const wasMyTurn = prevPlayerIndex !== null && turnOrder[prevPlayerIndex] === myPlayerId;
-    const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
-    if (assistMode && nowMyTurn) {
-      setTimeout(() => {
-        socket.emit('request_suggestion', { code: roomCode });
-      }, 300);
-    }
-    // --- PASS DETECTION ---
-    let someonePassed = false;
-    let playersWhoJustPassed = [];
-    if (prevPlayers) {
-      players.forEach(p => {
-        const old = prevPlayers.find(op => op.id === p.id);
-        if (!old) return;
-        const justPassed = !old.passed && p.passed;
-        if (justPassed && p.id !== myPlayerId) {
-          someonePassed = true;
-          playersWhoJustPassed.push(p.id);
-        }
-      });
-    }
-    // --- Opponent play sound ---
-    if (prevPlayerIndex !== null) {
-      const prevPlayerId = turnOrder[prevPlayerIndex];
-      const newPlayerId = turnOrder[currentPlayerIndex];
-      const someoneElsePlayed =
-        prevPlayerId !== myPlayerId &&
-        currentPlay &&
-        (
-          !prevPlay ||
-          currentPlay.length !== prevPlay.length ||
-          currentPlay.some((c, i) => c.value !== prevPlay[i]?.value)
-        );
+    prevLastSetWinnerId = lastSetWinnerId;
+    prevPlayers = players.map(p => ({ ...p }));
+    return;
+  }
 
-      if (someoneElsePlayed) {
-        playSound(currentPlayIsBomb ? 'playBomb' : 'playCards');
-      }
-    }
-    // --- Player play sound ---
-    if (wasMyTurn && !nowMyTurn) {
+  // ================================================================
+  // SOUND LOGIC
+  // All sound decisions are made here, in one place, before any render.
+  // ================================================================
+
+  const prevPlayerId = prevPlayerIndex !== null ? prevTurnOrder[prevPlayerIndex] : null;
+  const wasMyTurn = prevPlayerId === myPlayerId;
+  const nowMyTurn = turnOrder[currentPlayerIndex] === myPlayerId;
+
+  // Did the table actually change? (ignores set clears — those are handled separately)
+  const tableChanged = currentPlay !== null && (
+    !prevPlay ||
+    currentPlay.length !== prevPlay.length ||
+    currentPlay.some((c, i) => c.value !== prevPlay[i]?.value)
+  );
+
+  // --- 1. CARD PLAY SOUNDS ---
+  if (tableChanged) {
+    if (wasMyTurn) {
+      // Your own play confirmed
       playSound(pendingPlayIsBomb ? 'playBomb' : 'playCards');
-      pendingPlayIsBomb = false;
+    } else if (prevPlayerId !== null) {
+      // Opponent played
+      playSound(currentPlayIsBomb ? 'playBomb' : 'playCards');
     }
-    // --- Bomb + Set Win detection ---
-    const newBomb = currentPlayIsBomb && (
-      !prevPlay ||
-      currentPlay.length !== prevPlay.length ||
-      currentPlay.some((c, i) => c.value !== prevPlay[i]?.value)
-    );
-    if(newBomb) {
-      bombPlayerId = prevPlayerIndex !== null ? turnOrder[prevPlayerIndex] : null;
-      bombDelay = true;
-      renderGame();
-      setTimeout(() => {
-        bombDelay = false;
-        bombPlayerId = null;
-        if (lastSetWinnerId !== null && lastSetWinnerId !== prevLastSetWinnerId) {
-          playSound('winSet');
-          setWinDelay = true;
-          renderGame();
-          setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
-        } else {
-          renderGame();
-        }
-      }, 1500);
-    } else if(lastSetWinnerId !== null && (lastSetWinnerId !== prevLastSetWinnerId || tableJustCleared)) {
-      playSound('winSet');
-      setWinDelay = true;
-      renderGame();
-      setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
-    } else {
-      renderGame();
-    }
-    if (playersWhoJustPassed.length > 0) {
-      playSound('passSet');
-    }
-    playersWhoJustPassed.forEach(id => {
-      const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
-      if (box) {
-        const float = document.createElement('div');
-        float.className = 'pass-float';
-        float.textContent = 'PASS';
-        box.appendChild(float);
+  }
+  // Always reset pendingPlayIsBomb after processing a state update
+  pendingPlayIsBomb = false;
 
-        setTimeout(() => float.remove(), 800);
+  // --- 2. PASS SOUND (opponents only — your own pass plays on button click) ---
+  let playersWhoJustPassed = [];
+  if (prevPlayers) {
+    players.forEach(p => {
+      const old = prevPlayers.find(op => op.id === p.id);
+      if (!old) return;
+      if (!old.passed && p.passed && p.id !== myPlayerId) {
+        playersWhoJustPassed.push(p.id);
       }
     });
   }
+  if (playersWhoJustPassed.length > 0) {
+    playSound('passSet');
+  }
+
+  // --- 3. SET WIN + BOMB DELAY LOGIC ---
+  // A set win sound plays when lastSetWinnerId changes OR the table just cleared.
+  // Bomb plays get a 1.5s visual delay before we show the set win crown.
+  const setWinnerChanged = lastSetWinnerId !== null &&
+    (lastSetWinnerId !== prevLastSetWinnerId || tableJustCleared);
+
+  if (tableChanged && currentPlayIsBomb) {
+    // Bomb just landed — show pink glow immediately
+    bombPlayerId = prevPlayerId;
+    bombDelay = true;
+    renderGame();
+
+    setTimeout(() => {
+      bombDelay = false;
+      bombPlayerId = null;
+
+      if (setWinnerChanged) {
+        // Bomb cleared a set — show set winner crown after delay
+        playSound('winSet');
+        setWinDelay = true;
+        renderGame();
+        setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
+      } else {
+        renderGame();
+      }
+    }, 1500);
+
+  } else if (setWinnerChanged) {
+    // Normal set win (no bomb involved)
+    playSound('winSet');
+    setWinDelay = true;
+    renderGame();
+    setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
+
+  } else {
+    renderGame();
+  }
+
+  // ================================================================
+  // PASS FLOAT ANIMATIONS (visual only, not sound)
+  // ================================================================
+  playersWhoJustPassed.forEach(id => {
+    const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
+    if (box) {
+      const float = document.createElement('div');
+      float.className = 'pass-float';
+      float.textContent = 'PASS';
+      box.appendChild(float);
+      setTimeout(() => float.remove(), 800);
+    }
+  });
+
+  // ================================================================
+  // ASSIST MODE — request suggestion if it's now my turn
+  // ================================================================
+  const nowMyTurnFinal = turnOrder[currentPlayerIndex] === myPlayerId;
+  if (assistMode && nowMyTurnFinal) {
+    setTimeout(() => {
+      socket.emit('request_suggestion', { code: roomCode });
+    }, 300);
+  }
+
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
 });
@@ -464,16 +486,9 @@ socket.on('player_left', ({ players }) => {
 });
 
 socket.on('bot_replaced_player', ({ originalName, botName }) => {
-    const msg = `${originalName} has disconnected and was replaced by ${botName}`;
-    const errorElement = document.getElementById('error-message'); // Or whatever your ID is
-    
-    errorElement.innerText = msg;
-    errorElement.style.display = 'block';
-
-    setTimeout(() => {
-        errorElement.style.display = 'none';
-        errorElement.innerText = '';
-    }, 5000); 
+  const msg = `${originalName} disconnected and was replaced by a bot`;
+  showError('game-error', msg);
+  setTimeout(() => hideError('game-error'), 5000);
 });
 
 socket.on('kicked', ({ reason }) => {
@@ -959,6 +974,12 @@ function renderGame() {
 function renderHand() {
   const handArea = document.getElementById('hand-area');
   handArea.innerHTML = '';
+
+  const isOpeningMove = currentGameState &&
+  currentGameState.currentPlay === null &&
+  myHand.some(c => c.rank === '3' && c.suit === 'spades') &&
+  currentGameState.players.every(p => p.cardCount === 13);
+
   myHand.forEach(card => {
     const isSelected = selectedCards.some(c => c.value === card.value);
     const isSuggested = suggestedCards.some(c => c.value === card.value);
@@ -970,12 +991,6 @@ function renderHand() {
 
     // Starting Card Highlight (Purple)
     // A move is only the "Opening" if the 3 of Spades is still in someone's hand
-    const hasThreeOfSpades = myHand.some(c => c.rank === '3' && c.suit === 'spades');
-    const isOpeningMove = currentGameState && 
-                          currentGameState.currentPlay === null && 
-                          hasThreeOfSpades &&
-                          currentGameState.players.every(p => p.cardCount === 13);
-
     if (isOpeningMove && card.rank === '3' && card.suit === 'spades') {
       cardEl.style.borderBottom = '4px solid #8b5cf6'; // Purple highlight
       cardEl.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.45)';
