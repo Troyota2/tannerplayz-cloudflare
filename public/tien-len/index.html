@@ -1006,56 +1006,61 @@
     const lpSections = [
         {
             label: "Card Hierarchy (Weakest to Strongest)",
-            desc: "The 3 is the lowest card; the 2 is the highest. Ranks follow standard order, but 2 is 'God' card.",
-            // Visualizing the 3 < ... < 2
-            cards: [miniCard('3','♠',false), miniCard('...','',false), miniCard('A','♥',true), miniCard('2','♠',false)]
+            desc: "<b>Weakest</b> → <b>Strongest</b>",
+            cards: [
+                miniCard('3','♠',false), miniCard('4','♣',false), miniCard('5','♦',true),
+                miniCard('6','♥',true), miniCard('7','♠',false), miniCard('8','♣',false),
+                miniCard('9','♦',true), miniCard('10','♥',true), miniCard('J','♠',false),
+                miniCard('Q','♣',false), miniCard('K','♦',true), miniCard('A','♥',true),
+                miniCard('2','♠',false)
+            ]
         },
         {
             label: "Suit Strength",
-            desc: "If ranks are identical, suits break the tie. From weakest to strongest:",
+            desc: "If ranks are identical, suits break the tie. From <b>weakest</b> to <b>strongest</b>:",
             content: `
-                <div style="display:flex; gap:8px; margin-top:5px; font-weight:600; font-size:13px;">
-                    <span style="color:#111827;">♠ Spades</span> < 
-                    <span style="color:#111827;">♣ Clubs</span> < 
-                    <span style="color:#dc2626;">♦ Diamonds</span> < 
+                <div style="display:flex;gap:8px;margin-top:5px;font-weight:600;font-size:13px;flex-wrap:wrap;">
+                    <span style="color:var(--text-heading);">♠ Spades</span> &lt;
+                    <span style="color:var(--text-heading);">♣ Clubs</span> &lt;
+                    <span style="color:#dc2626;">♦ Diamonds</span> &lt;
                     <span style="color:#dc2626;">♥ Hearts</span>
                 </div>`
         },
         {
             label: "Single",
-            desc: "Any one card. Beat it with any higher rank, or a higher suit of the same rank.",
+            desc: "Any <b>one card</b>. Beat it with any higher rank, or a higher suit of the same rank.",
             cards: [miniCard('7','♦',true)]
         },
         {
             label: "Pair",
-            desc: "Two cards of the same rank. Beat with a higher pair (the highest suit in the pair determines strength).",
+            desc: "<b>Two cards</b> of the same rank. Beat with a higher pair (the highest suit in the pair determines strength).",
             cards: [miniCard('J','♠',false), miniCard('J','♣',false)]
         },
         {
             label: "Triple",
-            desc: "Three cards of the same rank. Beat with a higher triple.",
+            desc: "<b>Three cards</b> of the same rank. Beat with a higher triple.",
             cards: [miniCard('9','♠',false), miniCard('9','♣',false), miniCard('9','♦',true)]
         },
         {
             label: "Sequence (Straight)",
-            desc: "3+ consecutive ranks. 2s CANNOT be used. Beat with a sequence of the same length where the last card is stronger.",
+            desc: "<b>3+ consecutive ranks</b>. <b>2s cannot be used.</b> Beat with a sequence of the same length where the last card is stronger.",
             cards: [miniCard('5','♠',false), miniCard('6','♦',true), miniCard('7','♣',false), miniCard('8','♥',true)]
         },
         {
             label: "💣 Three Consecutive Pairs",
-            desc: "Three pairs in a row (e.g. 5-5, 6-6, 7-7). Beats a single 2.",
+            desc: "<b>Three pairs in a row</b> (e.g. 5-5, 6-6, 7-7). Beats a <b>single 2</b>.",
             cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
             bomb: true
         },
         {
             label: "💣 Four of a Kind",
-            desc: "Four cards of the same rank. Beats a single 2 or a Pair of 2s.",
+            desc: "<b>Four cards</b> of the same rank. Beats a <b>single 2</b> or a <b>pair of 2s</b>.",
             cards: [miniCard('K','♠',false), miniCard('K','♣',false), miniCard('K','♦',true), miniCard('K','♥',true)],
             bomb: true
         },
         {
             label: "💣 Four+ Consecutive Pairs",
-            desc: "4+ pairs in a row. Beats a single 2, Pair of 2s, or Triple 2s.",
+            desc: "<b>4+ pairs in a row.</b> Beats a <b>single 2</b>, <b>pair of 2s</b>, or <b>triple 2s</b>.",
             cards: [miniCard('9','♠',false), miniCard('9','♦',true), miniCard('10','♣',false), miniCard('10','♥',true), miniCard('J','♠',false), miniCard('J','♦',true), miniCard('Q','♠',false), miniCard('Q','♥',true)],
             bomb: true
         }
