@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tiến Lên - TannerPlayz.com</title>
-    <meta name="description" content="Play Tiến Lên online — Vietnam's national card game, free and multiplayer. 4 players, bot support, no account needed. Share a room code to play with friends.">
-    <meta property="og:title" content="Tiến Lên — TannerPlayz.com">
+    <title>Play Tien Len Online: Modern, Free, and No Ads – TannerPlayz</title>
+    <meta name="description" content="Play Tien Len (Tien Len) online free with friends or bots. No ads, no account needed. Vietnam's national card game with a clean modern UI — just share a room code and go.">
+    <meta property="og:title" content="Play Tien Len Online: Modern, Free, and No Ads – TannerPlayz">
     <meta property="og:description" content="Vietnam's national card game, playable online with friends or bots. 4 players, no account needed.">
     <meta property="og:url" content="https://tannerplayz.com/tien-len/">
     <meta property="og:type" content="website">
@@ -551,12 +551,270 @@
             opacity: 0.8;
             text-decoration: none;
         }
+
+        /* Rules section styles */
+        .rules-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .rules-section-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--accent-blue);
+            margin-bottom: 0.65rem;
+            display: block;
+        }
+
+        .rule-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .rule-list li {
+            font-size: 14px;
+            color: var(--text-main);
+            padding: 4px 0 4px 16px;
+            position: relative;
+            line-height: 1.55;
+        }
+
+        .rule-list li::before {
+            content: '–';
+            position: absolute;
+            left: 0;
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        .kw {
+            font-weight: 700;
+            color: var(--text-heading);
+        }
+
+        .rules-divider-line {
+            height: 1px;
+            background: rgba(128,128,128,0.15);
+            margin: 1.25rem 0;
+        }
+
+        /* Pip cards for rank display */
+        .pip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+            margin: 6px 0;
+        }
+
+        .pip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border: 1px solid rgba(128,128,128,0.25);
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--bg-main);
+            color: var(--text-heading);
+        }
+
+        .pip.red { color: #dc2626; }
+
+        .pip.hi {
+            background: var(--accent-blue);
+            color: white;
+            border-color: var(--accent-blue);
+        }
+
+        .pip-arrow {
+            font-size: 10px;
+            color: rgba(128,128,128,0.35);
+        }
+
+        .pip-sublabel {
+            font-size: 11px;
+            opacity: 0.55;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin: 10px 0 6px;
+            font-weight: 700;
+        }
+
+        /* Bomb section */
+        .bomb-card {
+            border-left: 3px solid #7c3aed;
+        }
+
+        [data-theme="dark"] .bomb-card {
+            border-left-color: #a78bfa;
+        }
+
+        .bomb-card .rules-section-label {
+            color: #7c3aed;
+        }
+
+        [data-theme="dark"] .bomb-card .rules-section-label {
+            color: #a78bfa;
+        }
+
+        .bomb-tag {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 50px;
+            background: rgba(124,58,237,0.1);
+            color: #7c3aed;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        [data-theme="dark"] .bomb-tag {
+            background: rgba(167,139,250,0.15);
+            color: #a78bfa;
+        }
+
+        .bomb-item {
+            padding-left: 0 !important;
+            margin-bottom: 12px;
+        }
+
+        .bomb-item::before {
+            display: none !important;
+        }
+
+        .bomb-item-sub {
+            font-size: 12px;
+            opacity: 0.6;
+            padding-left: 2px;
+            margin-top: 2px;
+        }
+
+        /* Hierarchy table */
+        .hier-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        .hier-table th {
+            text-align: left;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-main);
+            opacity: 0.5;
+            padding: 0 8px 8px 0;
+            border-bottom: 1px solid rgba(128,128,128,0.2);
+        }
+
+        .hier-table td {
+            padding: 7px 8px 7px 0;
+            border-bottom: 1px solid rgba(128,128,128,0.1);
+            vertical-align: top;
+            font-size: 13px;
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+
+        .hier-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .hier-table td:first-child {
+            font-weight: 700;
+            color: var(--text-heading);
+            width: 42%;
+            padding-right: 12px;
+            white-space: nowrap;
+        }
+
+        /* Win card center */
+        .win-card {
+            text-align: center;
+            padding: 2rem !important;
+        }
+
+        .win-card .win-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-heading);
+            margin-bottom: 6px;
+        }
+
+        .win-card .win-sub {
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        /* Why I Built This section */
+        .why-section {
+            background: var(--footer-bg);
+            border: 1px solid rgba(128,128,128,0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .why-section h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-heading);
+            margin: 0 0 10px;
+            letter-spacing: -0.01em;
+        }
+
+        .why-section p {
+            font-size: 14px;
+            line-height: 1.7;
+            color: var(--text-main);
+            margin: 0 0 10px;
+        }
+
+        .why-section p:last-child {
+            margin-bottom: 0;
+        }
+
+        .feature-pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .feature-pill {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 99px;
+            background: rgba(79, 70, 229, 0.08);
+            color: var(--accent-blue);
+            border: 1px solid rgba(79, 70, 229, 0.18);
+        }
+
+        @media (max-width: 500px) {
+            .rules-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="content-wrapper">
-        <h1>Tiến Lên</h1>
-        <a class="link" href="https://tannerplayz.com/games.html">Back to Games</a>
+        <h1>Tien Len</h1>
+        <a class="link" href="https://tannerplayz.com/games">Back to Games</a>
 
         <div id="game-root">
 
@@ -761,12 +1019,187 @@
                     <span style="font-size: 16px;">🃏</span> Legal Plays
                 </button>
             </div>
-            <a target="_blank" class="link" href="rules.html" style="display:block;text-align:center;margin-top:8px;">Open full rules</a>
         </div>
 
         <!-- Server Status -->
         <div style="display:flex;gap:10px;margin-top:8px;">
             <a target="_blank" class="link" href="https://servers.tannerplayz.com/tien-len" style="display:block;text-align:center;margin-top:8px;">Server Status</a>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- WHY I BUILT THIS -->
+        <h2>Why I Built This</h2>
+        <div class="why-section">
+            <h3>A better Tien Len — no compromises</h3>
+            <p>
+                Most online card game sites haven't changed in over a decade. They're full of ads, slow to load, and barely work on a phone. I wanted to play Tien Len online with my friends without fighting the interface — so I built one from scratch that I'd actually want to use.
+            </p>
+            <p>
+                This version of Tien Len (also written as Tien Len or Tien Len Mien Nam) runs entirely in your browser with no account required. Just pick a username, share a 4-letter room code, and you're playing within seconds. When you can't fill a lobby, bots step in automatically so the game can always start.
+            </p>
+            <p>
+                The site is completely ad-free and always will be. Every design decision — from the card animations to the color-coded turn indicators — was made to make the game feel fast and readable. If you've played on CardGames.io or similar sites and wished for something cleaner and more modern, this is it.
+            </p>
+            <div class="feature-pill-row">
+                <span class="feature-pill">✓ No ads</span>
+                <span class="feature-pill">✓ No account needed</span>
+                <span class="feature-pill">✓ Bot support</span>
+                <span class="feature-pill">✓ Works on mobile</span>
+                <span class="feature-pill">✓ Dark mode</span>
+                <span class="feature-pill">✓ Assisted practice mode</span>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- FULL RULES (merged from rules.html) -->
+        <h2>How to Play Tien Len</h2>
+        <p style="font-size:15px;color:var(--text-main);margin-bottom:1.5rem;">
+            Tien Len (Vietnamese: Tien Len, meaning "move forward") is Vietnam's most popular card game. Four players race to empty their hand by playing stronger combinations than the last. Here are the complete rules.
+        </p>
+
+        <!-- Overview + Setup -->
+        <div class="rules-grid">
+            <div class="game-card">
+                <span class="rules-section-label">Overview</span>
+                <ul class="rule-list">
+                    <li><span class="kw">Players:</span> 4</li>
+                    <li><span class="kw">Deck:</span> Standard 52-card deck (no jokers)</li>
+                    <li><span class="kw">Goal:</span> Be the first to play all your cards</li>
+                </ul>
+            </div>
+            <div class="game-card">
+                <span class="rules-section-label">Setup</span>
+                <ul class="rule-list">
+                    <li>Shuffle and deal 13 cards to each player</li>
+                    <li>The player holding the <span class="kw">3♠</span> goes first</li>
+                    <li>Play continues clockwise</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Card Ranking -->
+        <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Card Ranking</h3>
+        <div class="game-card">
+            <span class="rules-section-label">Rank &amp; Suit Hierarchy</span>
+            <p class="pip-sublabel" style="margin-top:0;">Rank — low to high</p>
+            <div class="pip-row">
+                <span class="pip">3</span><span class="pip-arrow">›</span>
+                <span class="pip">4</span><span class="pip-arrow">›</span>
+                <span class="pip">5</span><span class="pip-arrow">›</span>
+                <span class="pip">6</span><span class="pip-arrow">›</span>
+                <span class="pip">7</span><span class="pip-arrow">›</span>
+                <span class="pip">8</span><span class="pip-arrow">›</span>
+                <span class="pip">9</span><span class="pip-arrow">›</span>
+                <span class="pip">10</span><span class="pip-arrow">›</span>
+                <span class="pip">J</span><span class="pip-arrow">›</span>
+                <span class="pip">Q</span><span class="pip-arrow">›</span>
+                <span class="pip">K</span><span class="pip-arrow">›</span>
+                <span class="pip">A</span><span class="pip-arrow">›</span>
+                <span class="pip red hi">2</span>
+            </div>
+            <p class="pip-sublabel">Suit — low to high</p>
+            <div class="pip-row">
+                <span class="pip">♠</span><span class="pip-arrow">›</span>
+                <span class="pip">♣</span><span class="pip-arrow">›</span>
+                <span class="pip red">♦</span><span class="pip-arrow">›</span>
+                <span class="pip red">♥</span>
+            </div>
+            <p style="font-size:13px;margin-top:10px;opacity:0.7;">Suits only matter when two cards share the same rank.</p>
+        </div>
+
+        <!-- Legal Plays + How to Beat -->
+        <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Legal Plays &amp; Beating Them</h3>
+        <div class="rules-grid">
+            <div class="game-card">
+                <span class="rules-section-label">Legal Plays</span>
+                <ul class="rule-list">
+                    <li><span class="kw">Single</span> — Any one card</li>
+                    <li><span class="kw">Pair</span> — Two cards of the same rank</li>
+                    <li><span class="kw">Triple</span> — Three cards of the same rank</li>
+                    <li><span class="kw">Sequence</span> — 3+ consecutive ranks; suits don't matter, 2s not allowed</li>
+                </ul>
+            </div>
+            <div class="game-card">
+                <span class="rules-section-label">How to Beat a Play</span>
+                <ul class="rule-list">
+                    <li>Must play the same type with a higher value</li>
+                    <li>The highest card in the set determines strength</li>
+                    <li>You may pass instead of playing</li>
+                    <li>If you pass, sit out until the next set starts</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Winning a Set -->
+        <div class="game-card">
+            <span class="rules-section-label">Winning a Set</span>
+            <ul class="rule-list" style="display:flex;gap:2rem;flex-wrap:wrap;">
+                <li style="flex:1;min-width:180px;">When all other players pass in a row, the last player to play wins the set</li>
+                <li style="flex:1;min-width:180px;">The winner leads the next set with any legal play</li>
+            </ul>
+        </div>
+
+        <div class="rules-divider-line"></div>
+
+        <!-- Bombs -->
+        <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Bombs 💣</h3>
+        <div class="rules-grid">
+            <div class="game-card bomb-card">
+                <span class="rules-section-label">Legal Bombs</span>
+                <ul class="rule-list">
+                    <li class="bomb-item">
+                        <div><span class="bomb-tag">Bomb</span><span class="kw">Three consecutive pairs</span></div>
+                        <div class="bomb-item-sub">e.g., 5-5, 6-6, 7-7</div>
+                    </li>
+                    <li class="bomb-item">
+                        <div><span class="bomb-tag">Bomb</span><span class="kw">Four of a kind</span></div>
+                        <div class="bomb-item-sub">Four cards of the same rank</div>
+                    </li>
+                    <li class="bomb-item" style="margin-bottom:0;">
+                        <div><span class="bomb-tag">Bomb</span><span class="kw">Four+ consecutive pairs</span></div>
+                        <div class="bomb-item-sub">e.g., 3-3, 4-4, 5-5, 6-6</div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="game-card bomb-card">
+                <span class="rules-section-label">Bomb Rules</span>
+                <ul class="rule-list">
+                    <li>Bombs can be played on your turn to counter 2s or weaker bombs</li>
+                    <li>To beat a bomb, play a higher-ranked bomb of the same type</li>
+                    <li>Bomb winner leads the next set</li>
+                </ul>
+                <table class="hier-table">
+                    <thead>
+                        <tr><th>Bomb Type</th><th>Beats</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>3 consec. pairs</td>
+                            <td>Any single 2</td>
+                        </tr>
+                        <tr>
+                            <td>Four of a kind</td>
+                            <td>Single 2 · Pair of 2s · Three consec. pairs</td>
+                        </tr>
+                        <tr>
+                            <td>4+ consec. pairs</td>
+                            <td>Single 2 · Pair of 2s · Triple 2s · Four of a kind · Three consec. pairs</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="rules-divider-line"></div>
+
+        <!-- Winning the Game -->
+        <div class="game-card win-card">
+            <span class="rules-section-label" style="display:block;text-align:center;">Winning the Game</span>
+            <p class="win-title">The first player to play all their cards wins.</p>
+            <p class="win-sub">No points or penalties — just bragging rights!</p>
         </div>
 
         <footer>
@@ -1092,7 +1525,7 @@
             <div style="font-size:40px; margin-bottom:15px;">🎓</div>
             <h2 style="margin-bottom:10px; color:var(--text-heading);">First time playing?</h2>
             <p style="color:var(--text-main); font-size:15px; line-height:1.5; margin-bottom:25px;">
-                Tiến Lên is strategic! We highly recommend an <b>Assisted Practice Match</b>. We'll guide your cards so you learn the rules as you play.
+                Tien Len is strategic! We highly recommend an <b>Assisted Practice Match</b>. We'll guide your cards so you learn the rules as you play.
             </p>
             
             <button id="suggestion-practice-btn" style="width:100%; padding:14px; background:linear-gradient(135deg, #4f46e5, #22c55e); color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer; margin-bottom:12px;">

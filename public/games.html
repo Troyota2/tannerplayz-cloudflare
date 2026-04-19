@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Games - TannerPlayz.com</title>
-    <meta name="description" content="Browse games on TannerPlayz — play Tiến Lên online with friends, or try solo arcade games like Tetris and Twenty One.">
+    <meta name="description" content="Browse games on TannerPlayz — play Tien Len online with friends, or try solo arcade games like Tetris and Twenty One.">
     <meta property="og:title" content="Games — TannerPlayz.com">
-    <meta property="og:description" content="Multiplayer Tiến Lên, Tetris, Twenty One, and more. Play free, no account needed.">
+    <meta property="og:description" content="Multiplayer Tien Len, Tetris, Twenty One, and more. Play free, no account needed.">
     <meta property="og:url" content="https://tannerplayz.com/games">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
@@ -177,6 +177,19 @@
         .controls-panel.open {
             display: block;
         }
+
+        .about-games-blurb {
+            font-size: 15px;
+            line-height: 1.75;
+            color: var(--text-main);
+            margin: 0 0 1rem;
+        }
+
+        .divider-thin {
+            height: 1px;
+            background: rgba(128,128,128,0.12);
+            margin: 2rem 0;
+        }
     </style>
 </head>
 <body>
@@ -192,16 +205,18 @@
 
         <div class="game-card">
             <div class="game-card-header">
-                <span class="game-card-title">Tiến Lên</span>
+                <span class="game-card-title">Tien Len</span>
                 <span class="game-badge badge-live">Multiplayer</span>
             </div>
             <p class="game-description">
-                Vietnam's national card game — four players race to empty their hand by playing stronger combinations than the last. Fast, strategic, and surprisingly deep once you know the bombs.
+                Vietnam's national card game — four players race to empty their hand by playing stronger combinations than the last. Fast, strategic, and surprisingly deep once you know the bombs. Play online with friends or against bots, no account needed. New players can enable Assisted Mode for guided hints.
             </p>
             <div class="game-tags">
                 <span class="game-tag">4 Players</span>
                 <span class="game-tag">Card Game</span>
                 <span class="game-tag">Bot Support</span>
+                <span class="game-tag">No Account</span>
+                <span class="game-tag">Ad-Free</span>
             </div>
             <div class="game-card-footer">
                 <a class="link" href="https://tannerplayz.com/tien-len/">Play now</a>
@@ -258,6 +273,19 @@
                 <a class="link" target="_blank" href="https://codehs.com/sandbox/id/21-WKxMXu/run">Play now</a>
             </div>
         </div>
+
+        <div class="divider-thin"></div>
+
+        <h2>About These Games</h2>
+        <p class="about-games-blurb">
+            Every original game on TannerPlayz is built entirely from scratch — no game engines, no pre-made templates, just hand-written code and a lot of testing. The flagship title, <a href="https://tannerplayz.com/tien-len/" style="color:var(--accent-blue);font-weight:600;">Tien Len</a>, is a real-time multiplayer card game that runs on a custom WebSocket server. Players can create private rooms and invite friends with a 4-letter code, or jump into a public match instantly.
+        </p>
+        <p class="about-games-blurb">
+            The external games (Tetris and Twenty One) were built as class projects in CodeHS and are hosted there, but they're included here as part of the full TannerPlayz game collection. More games are planned — check back as the library grows.
+        </p>
+        <p class="about-games-blurb">
+            All games on this site are completely free and ad-free. There are no pop-ups, no tracking, and no account walls. Just games.
+        </p>
 
         <div class="divider"></div>
 

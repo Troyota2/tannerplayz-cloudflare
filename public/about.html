@@ -110,6 +110,50 @@
         .social-link:hover .social-handle {
             text-decoration: underline;
         }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .tech-card {
+            background: var(--footer-bg);
+            border: 1px solid rgba(128,128,128,0.12);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .tech-card-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent-blue);
+            margin-bottom: 4px;
+        }
+
+        .tech-card-value {
+            font-size: 14px;
+            color: var(--text-heading);
+            font-weight: 600;
+        }
+
+        .cta-card {
+            background: var(--footer-bg);
+            border: 1px solid rgba(79, 70, 229, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .cta-card p {
+            font-size: 15px;
+            color: var(--text-main);
+            margin-bottom: 16px;
+        }
     </style>
 </head>
 <body>
@@ -131,6 +175,45 @@
         <p class="about-body">
             The goal is simple: make games that are actually worth playing, and keep adding more.
         </p>
+
+        <div class="divider-thin"></div>
+
+        <div class="section-label">How it's built</div>
+        <p class="about-body">
+            The flagship game, <a href="https://tannerplayz.com/tien-len/" style="color:var(--accent-blue);font-weight:600;">Tien Len</a>, is a fully custom real-time multiplayer card game built with vanilla JavaScript on the frontend and a Node.js WebSocket server on the backend. There are no third-party game frameworks involved — every piece of game logic, from hand validation to bot AI, is hand-written.
+        </p>
+        <div class="tech-grid">
+            <div class="tech-card">
+                <p class="tech-card-label">Frontend</p>
+                <p class="tech-card-value">HTML, CSS, Vanilla JS</p>
+            </div>
+            <div class="tech-card">
+                <p class="tech-card-label">Multiplayer</p>
+                <p class="tech-card-value">Socket.io / WebSockets</p>
+            </div>
+            <div class="tech-card">
+                <p class="tech-card-label">Backend</p>
+                <p class="tech-card-value">Node.js</p>
+            </div>
+            <div class="tech-card">
+                <p class="tech-card-label">Hosting</p>
+                <p class="tech-card-value">Custom server</p>
+            </div>
+        </div>
+        <p class="about-body">
+            The site is intentionally simple — no databases, no accounts, no tracking. Rooms are created on demand, bots fill empty seats, and everything resets cleanly between games. The server status page at <a href="https://servers.tannerplayz.com" target="_blank" style="color:var(--accent-blue);font-weight:600;">servers.tannerplayz.com</a> shows live uptime and latency for all game servers.
+        </p>
+        <p class="about-body">
+            Everything is ad-free and always will be. If you enjoy the games and want to help keep the server running, there's a Ko-fi link in the footer.
+        </p>
+
+        <div class="divider-thin"></div>
+
+        <div class="section-label">Play now</div>
+        <div class="cta-card">
+            <p>The main game — Tien Len — is free, multiplayer, and playable right now with no account required.</p>
+            <a class="link" href="https://tannerplayz.com/tien-len/">Play Tien Len</a>
+        </div>
 
         <div class="divider-thin"></div>
 
