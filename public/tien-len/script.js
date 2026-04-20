@@ -1100,8 +1100,10 @@ function showOverlayGameOver(winnerName) {
 function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
-  if (name === 'lobby') {
-    updateLobbySettingsUI();
+  if (name === 'lobby') updateLobbySettingsUI();
+  if (name === 'game') {
+    const strip = document.getElementById('quick-rules-strip');
+    if (strip) strip.style.display = 'block';
   }
 }
 
