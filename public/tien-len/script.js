@@ -14,6 +14,32 @@ const sounds = {
   error:        new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/error.wav'),
 };
 
+let audioUnlocked = false;
+
+function unlockAudio() {
+  if (audioUnlocked) return;
+
+  Object.values(sounds).forEach(s => {
+    s.muted = true;
+    s.play()
+      .then(() => {
+        s.pause();
+        s.currentTime = 0;
+        s.muted = false;
+      })
+      .catch(e => console.error("Unlock failed for a sound:", e));
+  });
+
+  audioUnlocked = true;
+
+  window.removeEventListener('pointerdown', unlockAudio);
+  window.removeEventListener('keydown', unlockAudio);
+  console.log("Audio Unlocked");
+}
+
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
+
 Object.values(sounds).forEach(s => {
   s.load();
   s.volume = 0.6; // Base volume
