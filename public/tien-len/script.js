@@ -1100,11 +1100,19 @@ function showOverlayGameOver(winnerName) {
 function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
-  if (name === 'lobby') updateLobbySettingsUI();
+
+  const quickRulesBtn = document.getElementById('quick-rules-btn');
+
+  // Quick rules strip only shows on game screen, and the button is only enabled on game screen
   if (name === 'game') {
     const strip = document.getElementById('quick-rules-strip');
     if (strip) strip.style.display = 'block';
+    if (quickRulesBtn) quickRulesBtn.disabled = false;
+  } else {
+    if (quickRulesBtn) quickRulesBtn.disabled = true;
   }
+
+  if (name === 'lobby') updateLobbySettingsUI();
 }
 
 function showError(id, msg) {

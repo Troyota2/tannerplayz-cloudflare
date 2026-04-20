@@ -810,6 +810,12 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        #quick-rules-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
@@ -1041,7 +1047,8 @@
                 <button id="legal-plays-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(79,70,229,0.15)'" onmouseout="this.style.background='rgba(79,70,229,0.08)'">
                     <span style="font-size: 16px;">🃏</span> Legal Plays
                 </button>
-                <button id="quick-rules-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(79,70,229,0.15)'" onmouseout="this.style.background='rgba(79,70,229,0.08)'">
+                <button id="quick-rules-btn" disabled
+                    style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;transition:background 0.2s;">
                     <span style="font-size:16px;">📋</span> Quick Rules
                 </button>
             </div>
