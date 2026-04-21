@@ -301,6 +301,7 @@ socket.on('connect', () => {
 });
 
 socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
+  resetGameUI();
   assistMode = serverAssist;
   roomCode = code;
   myPlayerId = player.id;
@@ -320,6 +321,7 @@ socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
 });
 
 socket.on('join_ack', ({ code, player }) => {
+  resetGameUI();
   roomCode = code;
   myPlayerId = player.id;
   document.getElementById('display-room-code').textContent = code;
@@ -362,6 +364,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
     socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic: true });
     return;
   }
+  resetGameUI();
   roomCode = code;
   myPlayerId = player.id;
   hostId = (serverHostId !== undefined) ? serverHostId : 0;
@@ -1094,6 +1097,26 @@ function renderHand() {
     playBtn.disabled = true;
     playBtn.textContent = 'Wait for turn...';
   }
+}
+
+function resetGameUI() {
+  // 1. Hide Overlays
+  document.getElementById('gameover-overlay').style.display = 'none';
+  document.getElementById('end-overlay').style.display = 'none';
+  
+  // 2. Hide Timer
+  document.getElementById('game-timer-container').style.display = 'none';
+  clearInterval(turnTimerInterval);
+  warningPlayed = false;
+
+  // 3. Clear Table
+  const tableArea = document.getElementById('table-area');
+  if (tableArea) tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
+
+  // 4. Reset State
+  myHand = [];
+  selectedCards = [];
+  currentGameState = null;
 }
 
 function updateVisualTimer(isActive, isMyTurn, duration = 30) {
