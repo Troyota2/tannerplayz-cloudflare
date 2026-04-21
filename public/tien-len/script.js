@@ -12,6 +12,7 @@ const sounds = {
   winSet:       new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav'),
   winGame:      new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav'),
   error:        new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/error.wav'),
+  timerWarning: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/timerWarning.wav'),
 };
 
 let audioUnlocked = false;
@@ -79,6 +80,8 @@ let setWinDelay = false;
 let bombDelay = false;
 let bombPlayerId = null;
 let isPracticeSession = false;
+let turnTimerInterval = null;
+let warningPlayed = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -517,6 +520,14 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
+
+  if (!data.gameOver && data.timerEnabled) {
+    const activePlayerId = data.turnOrder[data.currentPlayerIndex];
+    const isMyTurn = (activePlayerId === myPlayerId);
+    updateVisualTimer(true, isMyTurn, 30);
+  } else {
+    updateVisualTimer(false);
+  }
 });
 
 socket.on('player_left', ({ players }) => {
@@ -1083,6 +1094,45 @@ function renderHand() {
     playBtn.disabled = true;
     playBtn.textContent = 'Wait for turn...';
   }
+}
+
+function updateVisualTimer(isActive, isMyTurn, duration = 30) {
+  const container = document.getElementById('game-timer-container');
+  const fill = document.getElementById('game-timer-fill');
+  
+  clearInterval(turnTimerInterval);
+  warningPlayed = false; // Reset warning for the new turn
+
+  if (!isActive) {
+    container.style.display = 'none';
+    return;
+  }
+
+  container.style.display = 'block';
+  fill.style.transition = 'none';
+  fill.style.width = '100%';
+  fill.style.background = isMyTurn ? '#22c55e' : 'var(--accent-blue)';
+  
+  fill.offsetHeight; // Trigger reflow
+  fill.style.transition = `width ${duration}s linear`;
+  fill.style.width = '0%';
+
+  let timeLeft = duration;
+  turnTimerInterval = setInterval(() => {
+    timeLeft--;
+    
+    // Play warning sound at 5 seconds left
+    if (timeLeft === 5 && !warningPlayed) {
+      sounds.timerWarning.play().catch(e => console.log("Audio play blocked"));
+      warningPlayed = true;
+      fill.style.background = '#ef4444'; // Turn bar red for danger zone
+    }
+
+    if (timeLeft <= 0) {
+      clearInterval(turnTimerInterval);
+      container.style.display = 'none';
+    }
+  }, 1000);
 }
 
 function makeCardEl(card, selected, disabled) {
