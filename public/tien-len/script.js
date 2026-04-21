@@ -2,6 +2,12 @@ const socket = io("https://servers.tannerplayz.com", {
   path: "/tien-len/socket.io"
 });
 
+// Generate or retrieve a unique device ID
+if (!localStorage.getItem('tienlen_device_id')) {
+    localStorage.setItem('tienlen_device_id', 'dev_' + Math.random().toString(36).substr(2, 9));
+}
+const deviceId = localStorage.getItem('tienlen_device_id');
+
 // --- SOUNDS ---
 const sounds = {
   selectCard:   new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav'),
@@ -278,6 +284,7 @@ function startAssistMode() {
   socket.emit('create_room', {
     playerName: username,
     token: reconnectToken,
+    deviceId: deviceId,
     isPublic: false,
     assistMode: true,
     isPractice: true,
@@ -361,7 +368,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
   if (!found) {
     hideError('lobby-error');
     const username = document.getElementById('username-input').value.trim();
-    socket.emit('create_room', { playerName: username, token: reconnectToken, isPublic: true });
+    socket.emit('create_room', { playerName: username, token: reconnectToken, deviceId: deviceId, isPublic: true });
     return;
   }
   resetGameUI();
@@ -379,6 +386,15 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   currentGameState = { currentPlayerIndex, players, currentPlay: null, currentPlayIsBomb: false, lastSetWinnerId: null };
   showScreen('game');
   renderGame();
+
+  if (timerEnabled) {
+    const activePlayerId = order[currentPlayerIndex];
+    const isMyTurn = (activePlayerId === myPlayerId);
+    updateVisualTimer(true, isMyTurn, 30);
+  } else {
+    updateVisualTimer(false);
+  }
+
   const amIFirst = order[currentPlayerIndex] === myPlayerId;
   if (assistMode && amIFirst) {
     setTimeout(() => {
@@ -524,8 +540,8 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
 
-  if (!data.gameOver && data.timerEnabled) {
-    const activePlayerId = data.turnOrder[data.currentPlayerIndex];
+  if (timerEnabled) {
+    const activePlayerId = order[currentPlayerIndex];
     const isMyTurn = (activePlayerId === myPlayerId);
     updateVisualTimer(true, isMyTurn, 30);
   } else {
@@ -658,6 +674,7 @@ document.getElementById('create-btn').addEventListener('click', () => {
     socket.emit('create_room', { 
       playerName: username, 
       token: reconnectToken, 
+      deviceId: deviceId,
       isPublic,
       perfectBots,
       assistMode: useAssist,
@@ -679,7 +696,7 @@ document.getElementById('find-match-btn').addEventListener('click', () => {
     btn.disabled = true;
     btn.textContent = 'Searching...';
     hideError('lobby-error');
-    socket.emit('find_match', { playerName: username, token: reconnectToken });
+    socket.emit('find_match', { playerName: username, token: reconnectToken, deviceId: deviceId });
     setTimeout(() => {
       btn.disabled = false;
       btn.textContent = 'Find Match';
@@ -702,7 +719,7 @@ document.getElementById('join-btn').addEventListener('click', () => {
       return;
     }
     hideError('lobby-error');
-    socket.emit('join_room', { code, playerName: username, token: reconnectToken });
+    socket.emit('join_room', { code, playerName: username, token: reconnectToken, deviceId: deviceId });
   }
 });
 
