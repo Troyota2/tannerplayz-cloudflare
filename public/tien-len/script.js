@@ -154,11 +154,14 @@ function updateLobbySettingsUI() {
   const publicToggle = document.getElementById('public-toggle');
   const assistToggle = document.getElementById('assist-mode-toggle');
   const perfectBotsToggle = document.getElementById('perfect-bots-toggle');
+  const timerToggle = document.getElementById('timer-toggle');
 
   const assistContainer = document.getElementById('assist-mode-container');
   const assistDesc = document.getElementById('assist-desc');
   const botsContainer = document.getElementById('perfect-bots-container');
   const botsDesc = document.getElementById('bots-desc');
+  const timerContainer = document.getElementById('timer-toggle-container');
+  const timerDesc = document.getElementById('timer-desc');
 
   if (!publicToggle) return;
 
@@ -169,24 +172,29 @@ function updateLobbySettingsUI() {
     // LOCK private-only options
     assistToggle.disabled = true;
     perfectBotsToggle.disabled = true;
+    timerToggle.disabled = true;
     
     // Visual "Gray Out"
-    [assistContainer, assistDesc, botsContainer, botsDesc].forEach(el => {
+    [assistContainer, assistDesc, botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => {
       if(el) el.style.opacity = "0.5";
     });
 
-    // Force OFF if they were on
+    // Force Assist/Perfect Bots OFF
     assistToggle.checked = false;
     perfectBotsToggle.checked = false;
     updateToggleVisual('assist', false);
     updateToggleVisual('bots', false);
+
+    // Force Turn Timer ON
+    timerToggle.checked = true;
+    updateToggleVisual('timer', true);
+
   } else {
     // UNLOCK private-only options
-    assistToggle.disabled = false;
-    perfectBotsToggle.disabled = false;
+    [assistToggle, perfectBotsToggle, timerToggle].forEach(t => t.disabled = false);
     
     // Visual "Wake Up"
-    [assistContainer, assistDesc, botsContainer, botsDesc].forEach(el => {
+    [assistContainer, assistDesc, botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => {
       if(el) el.style.opacity = "1";
     });
   }
@@ -197,15 +205,19 @@ window.addEventListener('load', () => {
   const pub = document.getElementById('public-toggle');
   const perf = document.getElementById('perfect-bots-toggle');
   const assist = document.getElementById('assist-mode-toggle');
+  const timer = document.getElementById('timer-toggle');
 
   if (pub) {
-      pub.addEventListener('change', updateLobbySettingsUI);
+    pub.addEventListener('change', updateLobbySettingsUI);
   }
   if (perf) {
-      perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
+    perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
   }
   if (assist) {
-      assist.addEventListener('change', () => updateToggleVisual('assist', assist.checked));
+    assist.addEventListener('change', () => updateToggleVisual('assist', assist.checked));
+  }
+  if (timer) {
+    timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked));
   }
 
   updateLobbySettingsUI(); // Run once to set initial state
@@ -265,7 +277,8 @@ function startAssistMode() {
     token: reconnectToken,
     isPublic: false,
     assistMode: true,
-    isPractice: true
+    isPractice: true,
+    timerEnabled: false,
   });
   const hasTriedPractice = localStorage.getItem('hasAttemptedPractice');
   if (!hasTriedPractice) {
@@ -623,7 +636,8 @@ document.getElementById('create-btn').addEventListener('click', () => {
     
     const isPublic = document.getElementById('public-toggle').checked;
     const perfectBots = document.getElementById('perfect-bots-toggle').checked;
-    const useAssist = document.getElementById('assist-mode-toggle').checked; 
+    const useAssist = document.getElementById('assist-mode-toggle').checked;
+    const useTimer = document.getElementById('timer-toggle').checked;
 
     hideError('lobby-error');
 
@@ -633,7 +647,8 @@ document.getElementById('create-btn').addEventListener('click', () => {
       isPublic,
       perfectBots,
       assistMode: useAssist,
-      isPractice: false
+      isPractice: false,
+      timerEnabled: useTimer,
     });
   }
 });

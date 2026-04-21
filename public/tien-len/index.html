@@ -879,6 +879,16 @@
                     </div>
                     <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px; transition: opacity 0.2s; opacity: 0.5;">Bots play with master-level strategy. (Private only)</p>
 
+                    <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s;">
+                        <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer ⏳</span>
+                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                            <input type="checkbox" id="timer-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
+                            <span id="timer-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
+                            <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
+                        </label>
+                    </div>
+                    <p id="timer-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px; transition: opacity 0.2s;">30-second auto-pass to prevent stalling. (Private only)</p>
+
                     <button class="btn-primary" id="create-btn">Create room</button>
 
                     <p class="error-msg" id="lobby-error"></p>
