@@ -39,13 +39,15 @@ function unlockAudio() {
 
   audioUnlocked = true;
 
-  window.removeEventListener('pointerdown', unlockAudio);
-  window.removeEventListener('keydown', unlockAudio);
+  window.removeEventListener('touchend', unlockAudio, { once: true });
+  window.removeEventListener('pointerdown', unlockAudio, { once: true });
+  window.removeEventListener('keydown', unlockAudio, { once: true });
   console.log("Audio Unlocked");
 }
 
-window.addEventListener('pointerdown', unlockAudio);
-window.addEventListener('keydown', unlockAudio);
+window.addEventListener('touchend', unlockAudio, { once: true });
+window.addEventListener('pointerdown', unlockAudio, { once: true });
+window.addEventListener('keydown', unlockAudio, { once: true });
 
 Object.values(sounds).forEach(s => {
   s.load();
@@ -54,20 +56,18 @@ Object.values(sounds).forEach(s => {
 
 function playSound(name) {
   const s = sounds[name];
-  if (!s) return;
+  if (!s || !audioUnlocked) return;
 
-  const clone = s.cloneNode();
-
-  // Random pitch for select/deselect
-  if (name === 'selectCard' || name === 'deselectCard') {
-    clone.playbackRate = 0.85 + Math.random() * 0.2; // 0.85–1.05
-    clone.volume = 0.5 + Math.random() * 0.3;       // 0.5–0.8
-  } else {
-    clone.volume = s.volume;
-  }
-
-  clone.currentTime = 0;
-  clone.play().catch(() => {});
+  try {
+    const clone = new Audio(s.src);
+    if (name === 'selectCard' || name === 'deselectCard') {
+      clone.playbackRate = 0.85 + Math.random() * 0.2;
+      clone.volume = 0.5 + Math.random() * 0.3;
+    } else {
+      clone.volume = s.volume;
+    }
+    clone.play().catch(() => {});
+  } catch(e) {}
 }
 
 // --- STATE ---
@@ -88,6 +88,7 @@ let bombPlayerId = null;
 let isPracticeSession = false;
 let turnTimerInterval = null;
 let warningPlayed = false;
+let timerEnabled = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -380,7 +381,8 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
   hideError('lobby-error');
 });
 
-socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players }) => {
+socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players, timerEnabled: te }) => {
+  timerEnabled = te ?? true;
   myHand = hand;
   turnOrder = order;
   currentGameState = { currentPlayerIndex, players, currentPlay: null, currentPlayIsBomb: false, lastSetWinnerId: null };
@@ -411,7 +413,8 @@ socket.on('suggestion_result', ({ play, reason, error }) => {
   highlightSuggestedPlay(play, reason || "Make your move!");
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te }) => {
+  if (te !== undefined) timerEnabled = te;
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
   const prevPlay = currentGameState ? currentGameState.currentPlay : null;
   const prevTurnOrder = turnOrder.length ? [...turnOrder] : order;
