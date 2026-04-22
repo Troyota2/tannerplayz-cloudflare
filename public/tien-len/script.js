@@ -356,7 +356,6 @@ function startAssistMode() {
 socket.on('connect', () => {
   console.log('Connected to server!');
   if (reconnectToken && getActiveGameSession()) {
-    console.log('[RECONNECT] Sending token:', reconnectToken);
     socket.emit('reconnect_player', reconnectToken);
   }
 });
@@ -631,8 +630,10 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   if (!timerEnabled || humanPlayers < 2) {
     updateVisualTimer(false);
+    timerCurrentPlayerId = null; // Reset so it restarts properly when humans return
   } else {
     const activePlayerId = order[currentPlayerIndex];
+    // Restart if player changed OR if we just got back to 2+ humans (timerCurrentPlayerId was nulled)
     if (activePlayerId !== timerCurrentPlayerId) {
       timerCurrentPlayerId = activePlayerId;
       const isMine = (activePlayerId === myPlayerId);
