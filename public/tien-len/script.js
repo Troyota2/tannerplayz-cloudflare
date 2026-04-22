@@ -756,6 +756,9 @@ document.getElementById('create-btn').addEventListener('click', () => {
 
     hideError('lobby-error');
 
+    reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    localStorage.setItem('reconnectToken', reconnectToken);
+
     socket.emit('create_room', { 
       playerName: username, 
       token: reconnectToken, 
@@ -781,6 +784,8 @@ document.getElementById('find-match-btn').addEventListener('click', () => {
     btn.disabled = true;
     btn.textContent = 'Searching...';
     hideError('lobby-error');
+    reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    localStorage.setItem('reconnectToken', reconnectToken);
     socket.emit('find_match', { playerName: username, token: reconnectToken, deviceId: deviceId });
     setTimeout(() => {
       btn.disabled = false;
