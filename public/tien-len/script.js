@@ -131,7 +131,6 @@ let warningPlayed = false;
 let timerEnabled = false;
 let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
-let timerJustExpiredForMe = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -463,7 +462,7 @@ socket.on('suggestion_result', ({ play, reason, error }) => {
   highlightSuggestedPlay(play, reason || "Make your move!");
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te, lastTimedOutPlayerId }) => {
   if (te !== undefined) timerEnabled = te;
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
   const prevPlay = currentGameState ? currentGameState.currentPlay : null;
@@ -478,11 +477,20 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     // Generate a fresh token for the next game
     reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
     localStorage.setItem('reconnectToken', reconnectToken);
+
     playSound('winGame');
     renderGame();
     showEndOverlay(winner);
     prevLastSetWinnerId = lastSetWinnerId;
     prevPlayers = players.map(p => ({ ...p }));
+
+    // Stop timer completely on game end
+    updateVisualTimer(false);
+    if (turnTimerInterval) {
+      clearInterval(turnTimerInterval);
+      turnTimerInterval = null;
+    }
+
     return;
   }
 
@@ -603,20 +611,21 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
 
-  if (timerJustExpiredForMe) {
-    timerJustExpiredForMe = false;
+  if (lastTimedOutPlayerId === myPlayerId) {
     showTimerPopup('⏱ Ran out of time — auto-played!', '#f59e0b');
   }
 
-  if (timerEnabled) {
+  const humanPlayers = players.filter(p => !p.isBot && p.status === 'connected').length;
+
+  if (!timerEnabled || humanPlayers < 2) {
+    updateVisualTimer(false);
+  } else {
     const activePlayerId = order[currentPlayerIndex];
     if (activePlayerId !== timerCurrentPlayerId) {
       timerCurrentPlayerId = activePlayerId;
       const isMine = (activePlayerId === myPlayerId);
       updateVisualTimer(true, isMine, 30);
     }
-  } else {
-    updateVisualTimer(false);
   }
 });
 
@@ -1219,7 +1228,6 @@ function resetGameUI() {
   selectedCards = [];
   currentGameState = null;
   timerCurrentPlayerId = null;
-  timerJustExpiredForMe = false;
 }
 
 function updateVisualTimer(isActive, isMyTurn, duration = 30) {
@@ -1231,6 +1239,7 @@ function updateVisualTimer(isActive, isMyTurn, duration = 30) {
 
   if (!isActive) {
     container.style.display = 'none';
+    warningPlayed = false;
     return;
   }
 
@@ -1260,7 +1269,6 @@ function updateVisualTimer(isActive, isMyTurn, duration = 30) {
     if (timeLeft <= 0) {
       clearInterval(turnTimerInterval);
       container.style.display = 'none';
-      if (isMyTurn) timerJustExpiredForMe = true;
     }
   }, 1000);
 }
