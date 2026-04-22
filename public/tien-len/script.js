@@ -131,6 +131,7 @@ let warningPlayed = false;
 let timerEnabled = false;
 let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
+let activeGameSession = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -345,8 +346,8 @@ function startAssistMode() {
 
 socket.on('connect', () => {
   console.log('Connected to server!');
-  const isAtLobby = document.getElementById('screen-lobby').classList.contains('active');
-  if (reconnectToken && !isAtLobby) {
+  if (reconnectToken && activeGameSession) {
+    console.log('[RECONNECT] Sending token:', reconnectToken);
     socket.emit('reconnect_player', reconnectToken);
   }
 });
@@ -431,6 +432,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players, timerEnabled: te }) => {
+  activeGameSession = true;
   timerEnabled = te ?? true;
   myHand = hand;
   turnOrder = order;
@@ -659,6 +661,7 @@ socket.on('room_closed', ({ reason }) => {
 });
 
 socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist }) => {
+  activeGameSession = !!hand;
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
@@ -1454,6 +1457,7 @@ function showTimerPopup(message, color = '#f59e0b') {
 }
 
 function goToLobby() {
+  activeGameSession = false;
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
   localStorage.setItem('reconnectToken', reconnectToken);
   roomCode = null;
