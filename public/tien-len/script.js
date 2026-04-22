@@ -19,12 +19,13 @@ const SOUND_SRCS = {
   winGame:      'https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav',
   error:        'https://tannerplayz.com/tien-len/assets/sound-effects/error.wav',
   timerWarning: 'https://tannerplayz.com/tien-len/assets/sound-effects/timerWarning.wav',
+  yourTurn:     'https://tannerplayz.com/tien-len/assets/sound-effects/yourTurn.wav',
 };
 
 // Pool size per sound — select/deselect can overlap rapidly, others just need 2
 const POOL_SIZES = { selectCard: 4, deselectCard: 4 };
 const DEFAULT_POOL = 2;
-const VOLUMES = { selectCard: 0.65, deselectCard: 0.65, timerWarning: 0.8 };
+const VOLUMES = { selectCard: 0.65, deselectCard: 0.65, timerWarning: 0.8, yourTurn: 0.75, };
 const DEFAULT_VOLUME = 0.6;
 
 // Build pools
@@ -131,6 +132,8 @@ let warningPlayed = false;
 let timerEnabled = false;
 let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
+let prevTimerActive = null;
+let yourTurnSoundPlayedFor = null;
 function setActiveGameSession(val) {
   if (val) {
     sessionStorage.setItem('activeGameSession', '1');
@@ -351,6 +354,58 @@ function startAssistMode() {
   }
 }
 
+function triggerYourTurn(playerId) {
+  if (yourTurnSoundPlayedFor === playerId) return;
+  yourTurnSoundPlayedFor = playerId;
+  playSound('yourTurn');
+
+  const handContainer = document.getElementById('hand-area')?.parentElement;
+  if (!handContainer) return;
+  const existing = document.getElementById('your-turn-popup');
+  if (existing) existing.remove();
+
+  const popup = document.createElement('div');
+  popup.id = 'your-turn-popup';
+  popup.textContent = '🎴 Your Turn!';
+  popup.style.cssText = `
+    position: absolute; bottom: 115%; left: 50%;
+    transform: translateX(-50%) translateY(20px) scale(0.85);
+    background: linear-gradient(135deg, #4f46e5, #22c55e);
+    color: white; padding: 12px 28px; border-radius: 14px;
+    font-size: 16px; font-weight: 800; z-index: 1001;
+    white-space: nowrap; box-shadow: 0 8px 24px rgba(79,70,229,0.45);
+    pointer-events: none; letter-spacing: -0.01em;
+    animation: yourTurnPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  `;
+  handContainer.style.position = 'relative';
+  handContainer.appendChild(popup);
+  setTimeout(() => {
+    if (popup.parentNode) {
+      popup.style.animation = 'yourTurnFadeOut 0.35s ease forwards';
+      setTimeout(() => popup.remove(), 350);
+    }
+  }, 2000);
+}
+
+function showTimerStatusToast(message) {
+  const existing = document.getElementById('timer-status-toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.id = 'timer-status-toast';
+  toast.textContent = message;
+  toast.style.cssText = `
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+    background: var(--footer-bg); color: var(--text-main);
+    border: 1px solid rgba(128,128,128,0.25); padding: 9px 20px;
+    border-radius: 10px; font-size: 13px; font-weight: 600;
+    z-index: 9999; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    animation: timerStatusSlide 2.8s ease forwards; pointer-events: none;
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2800);
+}
+
 // --- SOCKET EVENTS ---
 
 socket.on('connect', () => {
@@ -448,14 +503,18 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   showScreen('game');
   renderGame();
 
+  const activePlayerId = order[currentPlayerIndex];
+  timerCurrentPlayerId = activePlayerId;
+  const isMine = (activePlayerId === myPlayerId);
+
   if (timerEnabled) {
-    const activePlayerId = order[currentPlayerIndex];
-    timerCurrentPlayerId = activePlayerId;
-    const isMine = (activePlayerId === myPlayerId);
     updateVisualTimer(true, isMine, 30);
   } else {
     updateVisualTimer(false);
   }
+
+  prevTimerActive = timerEnabled;
+  if (isMine) triggerYourTurn(activePlayerId);
 
   const amIFirst = order[currentPlayerIndex] === myPlayerId;
   if (assistMode && amIFirst) {
@@ -473,7 +532,7 @@ socket.on('suggestion_result', ({ play, reason, error }) => {
   highlightSuggestedPlay(play, reason || "Make your move!");
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te, lastTimedOutPlayerId }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te, lastTimedOutPlayerId, timerActive }) => {
   if (te !== undefined) timerEnabled = te;
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
   const prevPlay = currentGameState ? currentGameState.currentPlay : null;
@@ -619,26 +678,37 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     }, 300);
   }
 
+  const activePlayerId = order[currentPlayerIndex];
+  if (nowMyTurn && !wasMyTurn) triggerYourTurn(activePlayerId);
+
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
 
-  if (lastTimedOutPlayerId === myPlayerId) {
-    showTimerPopup('⏱ Ran out of time — auto-played!', '#f59e0b');
+  if (lastTimedOutPlayerId != null) {
+    if (lastTimedOutPlayerId === myPlayerId) {
+      showTimerPopup('⏱ Ran out of time — auto-played!', '#f59e0b');
+    } else {
+      const timedOutPlayer = players.find(p => p.id === lastTimedOutPlayerId);
+      if (timedOutPlayer) {
+        showTimerPopup(`⏱ ${escapeHtml(timedOutPlayer.name)} ran out of time`, '#f59e0b');
+      }
+    }
   }
 
-  const humanPlayers = players.filter(p => !p.isBot && p.status === 'connected').length;
+  const nowTimerActive = timerActive ?? false;
+  if (prevTimerActive !== null && prevTimerActive !== nowTimerActive) {
+    showTimerStatusToast(nowTimerActive
+      ? '⏳ Turn timer enabled'
+      : '⏸ Turn timer paused — not enough players');
+  }
+  prevTimerActive = nowTimerActive;
 
-  if (!timerEnabled || humanPlayers < 2) {
+  if (!nowTimerActive) {
     updateVisualTimer(false);
-    timerCurrentPlayerId = null; // Reset so it restarts properly when humans return
-  } else {
-    const activePlayerId = order[currentPlayerIndex];
-    // Restart if player changed OR if we just got back to 2+ humans (timerCurrentPlayerId was nulled)
-    if (activePlayerId !== timerCurrentPlayerId) {
-      timerCurrentPlayerId = activePlayerId;
-      const isMine = (activePlayerId === myPlayerId);
-      updateVisualTimer(true, isMine, 30);
-    }
+    timerCurrentPlayerId = null;
+  } else if (activePlayerId !== timerCurrentPlayerId) {
+    timerCurrentPlayerId = activePlayerId;
+    updateVisualTimer(true, activePlayerId === myPlayerId, 30);
   }
 });
 
@@ -670,7 +740,7 @@ socket.on('room_closed', ({ reason }) => {
   playSound('error');
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist, timerActive, activePlayerId }) => {
   setActiveGameSession(!!hand);
   roomCode = code;
   myPlayerId = playerId;
@@ -688,6 +758,14 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
       setTimeout(() => {
         socket.emit('request_suggestion', { code });
       }, 300);
+    }
+    const nowActive = timerActive ?? false;
+    prevTimerActive = nowActive;
+    timerCurrentPlayerId = activePlayerId ?? null;
+    if (nowActive && activePlayerId != null) {
+      updateVisualTimer(true, activePlayerId === myPlayerId, 30);
+    } else {
+      updateVisualTimer(false);
     }
   } else {
     document.getElementById('display-room-code').textContent = code;
@@ -1222,6 +1300,8 @@ function resetGameUI() {
   selectedCards = [];
   currentGameState = null;
   timerCurrentPlayerId = null;
+  prevTimerActive = null;
+  yourTurnSoundPlayedFor = null;
 }
 
 function updateVisualTimer(isActive, isMyTurn, duration = 30) {
@@ -1423,6 +1503,23 @@ if (!document.getElementById('hand-error-style')) {
       70% { transform: translateX(-52%) translateY(0); } /* Slight shake */
       100% { transform: translateX(-50%) translateY(0); opacity: 1; }
     }
+    @keyframes yourTurnPop {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.85); }
+      40%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(1.08); }
+      65%  { transform: translateX(-50%) translateY(2px) scale(0.98); }
+      80%  { transform: translateX(-50%) translateY(-2px) scale(1.02); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+    @keyframes yourTurnFadeOut {
+      0%   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-12px) scale(0.95); }
+    }
+    @keyframes timerStatusSlide {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+      15%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+      80%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+    }
   `;
   document.head.appendChild(style);
 }
@@ -1478,5 +1575,7 @@ function goToLobby() {
   currentGameState = null;
   isMyTurn = false;
   assistMode = false;
+  prevTimerActive = null;
+  yourTurnSoundPlayedFor = null;
   showScreen('lobby');
 }
