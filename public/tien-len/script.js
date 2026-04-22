@@ -1204,11 +1204,7 @@ function resetGameUI() {
   const passBtn = document.getElementById('pass-btn');
   if (passBtn) passBtn.style.boxShadow = '';
 
-  // 5. Regenerate reconnect token for the next game
-  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
-  localStorage.setItem('reconnectToken', reconnectToken);
-
-  // 6. Reset State
+  // 5. Reset State
   myHand = [];
   selectedCards = [];
   currentGameState = null;
