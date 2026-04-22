@@ -100,6 +100,8 @@ let isPracticeSession = false;
 let turnTimerInterval = null;
 let warningPlayed = false;
 let timerEnabled = false;
+let lastWinSetSoundTime = 0;
+let timerCurrentPlayerId = null;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -402,8 +404,9 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
 
   if (timerEnabled) {
     const activePlayerId = order[currentPlayerIndex];
-    const isMyTurn = (activePlayerId === myPlayerId);
-    updateVisualTimer(true, isMyTurn, 30);
+    timerCurrentPlayerId = activePlayerId;
+    const isMine = (activePlayerId === myPlayerId);
+    updateVisualTimer(true, isMine, 30);
   } else {
     updateVisualTimer(false);
   }
@@ -507,7 +510,11 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
       if (setWinnerChanged) {
         // Bomb cleared a set — show set winner crown after delay
-        playSound('winSet');
+        const now = Date.now();
+        if (now - lastWinSetSoundTime > 1000) {
+          playSound('winSet');
+          lastWinSetSoundTime = now;
+        }
         setWinDelay = true;
         renderGame();
         setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
@@ -518,7 +525,11 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   } else if (setWinnerChanged) {
     // Normal set win (no bomb involved)
-    playSound('winSet');
+    const now = Date.now();
+    if (now - lastWinSetSoundTime > 1000) {
+      playSound('winSet');
+      lastWinSetSoundTime = now;
+    }
     setWinDelay = true;
     renderGame();
     setTimeout(() => { setWinDelay = false; renderGame(); }, 1500);
@@ -556,8 +567,11 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   if (timerEnabled) {
     const activePlayerId = order[currentPlayerIndex];
-    const isMyTurn = (activePlayerId === myPlayerId);
-    updateVisualTimer(true, isMyTurn, 30);
+    if (activePlayerId !== timerCurrentPlayerId) {
+      timerCurrentPlayerId = activePlayerId;
+      const isMine = (activePlayerId === myPlayerId);
+      updateVisualTimer(true, isMine, 30);
+    }
   } else {
     updateVisualTimer(false);
   }
@@ -1157,6 +1171,7 @@ function resetGameUI() {
   myHand = [];
   selectedCards = [];
   currentGameState = null;
+  timerCurrentPlayerId = null;
 }
 
 function updateVisualTimer(isActive, isMyTurn, duration = 30) {
