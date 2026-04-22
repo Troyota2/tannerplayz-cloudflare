@@ -131,7 +131,16 @@ let warningPlayed = false;
 let timerEnabled = false;
 let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
-let activeGameSession = false;
+function setActiveGameSession(val) {
+  if (val) {
+    sessionStorage.setItem('activeGameSession', '1');
+  } else {
+    sessionStorage.removeItem('activeGameSession');
+  }
+}
+function getActiveGameSession() {
+  return sessionStorage.getItem('activeGameSession') === '1';
+}
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -346,7 +355,7 @@ function startAssistMode() {
 
 socket.on('connect', () => {
   console.log('Connected to server!');
-  if (reconnectToken && activeGameSession) {
+  if (reconnectToken && getActiveGameSession()) {
     console.log('[RECONNECT] Sending token:', reconnectToken);
     socket.emit('reconnect_player', reconnectToken);
   }
@@ -432,7 +441,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players, timerEnabled: te }) => {
-  activeGameSession = true;
+  setActiveGameSession(true);
   timerEnabled = te ?? true;
   myHand = hand;
   turnOrder = order;
@@ -661,7 +670,7 @@ socket.on('room_closed', ({ reason }) => {
 });
 
 socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist }) => {
-  activeGameSession = !!hand;
+  setActiveGameSession(!!hand);
   roomCode = code;
   myPlayerId = playerId;
   hostId = newHostId;
@@ -1457,7 +1466,7 @@ function showTimerPopup(message, color = '#f59e0b') {
 }
 
 function goToLobby() {
-  activeGameSession = false;
+  setActiveGameSession(false);
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
   localStorage.setItem('reconnectToken', reconnectToken);
   roomCode = null;
