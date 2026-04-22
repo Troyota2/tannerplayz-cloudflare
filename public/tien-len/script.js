@@ -45,18 +45,36 @@ let audioUnlocked = false;
 
 function unlockAudio() {
   if (audioUnlocked) return;
-  // Touch every pooled element once so iOS unlocks them all
-  for (const { pool } of Object.values(soundPools)) {
-    for (const a of pool) {
-      a.muted = true;
-      a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {});
+
+  const allAudio = Object.values(soundPools).flatMap(e => e.pool);
+  let pending = allAudio.length;
+
+  function onReady() {
+    pending--;
+    if (pending <= 0 && !audioUnlocked) {
+      audioUnlocked = true;
+      console.log('Audio unlocked and ready');
     }
   }
-  audioUnlocked = true;
-  window.removeEventListener('touchend',   unlockAudio);
+
+  allAudio.forEach(a => {
+    a.muted = true;
+    a.play()
+      .then(() => {
+        a.pause();
+        a.currentTime = 0;
+        a.muted = false;
+        onReady();
+      })
+      .catch(() => {
+        a.muted = false;
+        onReady(); // Count it anyway — play() will still work after user gesture
+      });
+  });
+
+  window.removeEventListener('touchend',    unlockAudio);
   window.removeEventListener('pointerdown', unlockAudio);
   window.removeEventListener('keydown',     unlockAudio);
-  console.log('Audio unlocked');
 }
 
 window.addEventListener('touchend',   unlockAudio, { once: true });
@@ -68,17 +86,28 @@ function playSound(name) {
   const entry = soundPools[name];
   if (!entry) return;
 
-  const a = entry.pool[entry.idx];
-  entry.idx = (entry.idx + 1) % entry.pool.length;
-
-  a.currentTime = 0;
-
-  if (name === 'selectCard' || name === 'deselectCard') {
-    a.playbackRate = 0.85 + Math.random() * 0.2;
-    a.volume = 0.5 + Math.random() * 0.3;
+  // Find a ready element in the pool, cycling through if needed
+  const poolSize = entry.pool.length;
+  let a = null;
+  for (let i = 0; i < poolSize; i++) {
+    const candidate = entry.pool[(entry.idx + i) % poolSize];
+    if (candidate.readyState >= 2) { // HAVE_CURRENT_DATA or better
+      a = candidate;
+      entry.idx = ((entry.idx + i) + 1) % poolSize;
+      break;
+    }
   }
 
-  a.play().catch(() => {});
+  if (!a) return; // No ready elements, skip (rare)
+
+  try {
+    a.currentTime = 0;
+    if (name === 'selectCard' || name === 'deselectCard') {
+      a.playbackRate = 0.85 + Math.random() * 0.2;
+      a.volume = 0.5 + Math.random() * 0.3;
+    }
+    a.play().catch(() => {});
+  } catch(e) {}
 }
 
 // --- STATE ---
@@ -102,6 +131,7 @@ let warningPlayed = false;
 let timerEnabled = false;
 let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
+let timerJustExpiredForMe = false;
 let reconnectToken = localStorage.getItem('reconnectToken');
 if (!reconnectToken) {
   reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
@@ -382,7 +412,13 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
   if (!found) {
     hideError('lobby-error');
     const username = document.getElementById('username-input').value.trim();
-    socket.emit('create_room', { playerName: username, token: reconnectToken, deviceId: deviceId, isPublic: true });
+    socket.emit('create_room', { 
+      playerName: username, 
+      token: reconnectToken, 
+      deviceId: deviceId, 
+      isPublic: true,
+      timerEnabled: true,
+    });
     return;
   }
   resetGameUI();
@@ -439,7 +475,9 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   currentGameState = { currentPlayerIndex, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner };
 
   if (gameOver) {
-    localStorage.removeItem('reconnectToken');
+    // Generate a fresh token for the next game
+    reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    localStorage.setItem('reconnectToken', reconnectToken);
     playSound('winGame');
     renderGame();
     showEndOverlay(winner);
@@ -564,6 +602,11 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
+
+  if (timerJustExpiredForMe) {
+    timerJustExpiredForMe = false;
+    showTimerPopup('⏱ Ran out of time — auto-played!', '#f59e0b');
+  }
 
   if (timerEnabled) {
     const activePlayerId = order[currentPlayerIndex];
@@ -1167,11 +1210,16 @@ function resetGameUI() {
   const passBtn = document.getElementById('pass-btn');
   if (passBtn) passBtn.style.boxShadow = '';
 
-  // 5. Reset State
+  // 5. Regenerate reconnect token for the next game
+  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  localStorage.setItem('reconnectToken', reconnectToken);
+
+  // 6. Reset State
   myHand = [];
   selectedCards = [];
   currentGameState = null;
   timerCurrentPlayerId = null;
+  timerJustExpiredForMe = false;
 }
 
 function updateVisualTimer(isActive, isMyTurn, duration = 30) {
@@ -1199,16 +1247,20 @@ function updateVisualTimer(isActive, isMyTurn, duration = 30) {
   turnTimerInterval = setInterval(() => {
     timeLeft--;
     
-    // Play warning sound at 5 seconds left
+    // Play warning at 5 seconds left
     if (timeLeft === 5 && !warningPlayed) {
       playSound('timerWarning');
       warningPlayed = true;
       fill.style.background = '#ef4444'; // Turn bar red for danger zone
+      if (isMyTurn) {
+        showTimerPopup('⏰ 5 seconds left!', '#ef4444');
+      }
     }
 
     if (timeLeft <= 0) {
       clearInterval(turnTimerInterval);
       container.style.display = 'none';
+      if (isMyTurn) timerJustExpiredForMe = true;
     }
   }, 1000);
 }
@@ -1378,4 +1430,43 @@ if (!document.getElementById('hand-error-style')) {
     }
   `;
   document.head.appendChild(style);
+}
+
+function showTimerPopup(message, color = '#f59e0b') {
+  const existing = document.getElementById('timer-popup');
+  if (existing) existing.remove();
+
+  const handContainer = document.getElementById('hand-area')?.parentElement;
+  if (!handContainer) return;
+
+  const popup = document.createElement('div');
+  popup.id = 'timer-popup';
+  popup.style.cssText = `
+    position: absolute;
+    bottom: 115%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: ${color === '#ef4444' ? '#fee2e2' : '#fef3c7'};
+    color: ${color};
+    border: 1px solid ${color};
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 1000;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    animation: errorPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  `;
+  popup.textContent = message;
+  handContainer.style.position = 'relative';
+  handContainer.appendChild(popup);
+
+  setTimeout(() => {
+    if (popup.parentNode) {
+      popup.style.opacity = '0';
+      popup.style.transition = 'opacity 0.4s ease';
+      setTimeout(() => popup.remove(), 400);
+    }
+  }, 2500);
 }
