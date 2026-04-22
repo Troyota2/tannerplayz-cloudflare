@@ -514,7 +514,10 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   }
 
   prevTimerActive = timerEnabled;
-  if (isMine) triggerYourTurn(activePlayerId);
+  if (isMine) {
+    yourTurnSoundPlayedFor = null;
+    triggerYourTurn(activePlayerId);
+  }
 
   const amIFirst = order[currentPlayerIndex] === myPlayerId;
   if (assistMode && amIFirst) {
@@ -679,7 +682,10 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   }
 
   const activePlayerId = order[currentPlayerIndex];
-  if (nowMyTurn && !wasMyTurn) triggerYourTurn(activePlayerId);
+  if (nowMyTurn && !wasMyTurn) {
+    yourTurnSoundPlayedFor = null; // Reset so it always fires on a new turn transition
+    triggerYourTurn(activePlayerId);
+  }
 
   prevLastSetWinnerId = lastSetWinnerId;
   prevPlayers = players.map(p => ({ ...p }));
@@ -700,16 +706,20 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     showTimerStatusToast(nowTimerActive
       ? '⏳ Turn timer enabled'
       : '⏸ Turn timer paused — not enough players');
-  }
-  prevTimerActive = nowTimerActive;
-
-  if (!nowTimerActive) {
-    updateVisualTimer(false);
-    timerCurrentPlayerId = null;
-  } else if (activePlayerId !== timerCurrentPlayerId) {
+    // Only update the visual when the state actually changed from a previous known state
+    if (!nowTimerActive) {
+      updateVisualTimer(false);
+      timerCurrentPlayerId = null;
+    } else if (activePlayerId !== timerCurrentPlayerId) {
+      timerCurrentPlayerId = activePlayerId;
+      updateVisualTimer(true, activePlayerId === myPlayerId, 30);
+    }
+  } else if (nowTimerActive && activePlayerId !== timerCurrentPlayerId) {
+    // Timer is active and player changed — restart
     timerCurrentPlayerId = activePlayerId;
     updateVisualTimer(true, activePlayerId === myPlayerId, 30);
   }
+  prevTimerActive = nowTimerActive;
 });
 
 socket.on('player_left', ({ players }) => {
