@@ -9,65 +9,76 @@ if (!localStorage.getItem('tienlen_device_id')) {
 const deviceId = localStorage.getItem('tienlen_device_id');
 
 // --- SOUNDS ---
-const sounds = {
-  selectCard:   new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav'),
-  deselectCard: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/deselectCard.wav'),
-  playCards:    new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playCards.wav'),
-  playBomb:     new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/playBomb.wav'),
-  passSet:      new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/passSet.wav'),
-  winSet:       new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav'),
-  winGame:      new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav'),
-  error:        new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/error.wav'),
-  timerWarning: new Audio('https://tannerplayz.com/tien-len/assets/sound-effects/timerWarning.wav'),
+const SOUND_SRCS = {
+  selectCard:   'https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav',
+  deselectCard: 'https://tannerplayz.com/tien-len/assets/sound-effects/deselectCard.wav',
+  playCards:    'https://tannerplayz.com/tien-len/assets/sound-effects/playCards.wav',
+  playBomb:     'https://tannerplayz.com/tien-len/assets/sound-effects/playBomb.wav',
+  passSet:      'https://tannerplayz.com/tien-len/assets/sound-effects/passSet.wav',
+  winSet:       'https://tannerplayz.com/tien-len/assets/sound-effects/winSet.wav',
+  winGame:      'https://tannerplayz.com/tien-len/assets/sound-effects/winGame.wav',
+  error:        'https://tannerplayz.com/tien-len/assets/sound-effects/error.wav',
+  timerWarning: 'https://tannerplayz.com/tien-len/assets/sound-effects/timerWarning.wav',
 };
+
+// Pool size per sound — select/deselect can overlap rapidly, others just need 2
+const POOL_SIZES = { selectCard: 4, deselectCard: 4 };
+const DEFAULT_POOL = 2;
+const VOLUMES = { selectCard: 0.65, deselectCard: 0.65, timerWarning: 0.8 };
+const DEFAULT_VOLUME = 0.6;
+
+// Build pools
+const soundPools = {};
+for (const [name, src] of Object.entries(SOUND_SRCS)) {
+  const size = POOL_SIZES[name] ?? DEFAULT_POOL;
+  const vol  = VOLUMES[name]  ?? DEFAULT_VOLUME;
+  soundPools[name] = { pool: [], idx: 0 };
+  for (let i = 0; i < size; i++) {
+    const a = new Audio(src);
+    a.volume = vol;
+    a.load();
+    soundPools[name].pool.push(a);
+  }
+}
 
 let audioUnlocked = false;
 
 function unlockAudio() {
   if (audioUnlocked) return;
-
-  Object.values(sounds).forEach(s => {
-    s.muted = true;
-    s.play()
-      .then(() => {
-        s.pause();
-        s.currentTime = 0;
-        s.muted = false;
-      })
-      .catch(e => console.error("Unlock failed for a sound:", e));
-  });
-
+  // Touch every pooled element once so iOS unlocks them all
+  for (const { pool } of Object.values(soundPools)) {
+    for (const a of pool) {
+      a.muted = true;
+      a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => {});
+    }
+  }
   audioUnlocked = true;
-
-  window.removeEventListener('touchend', unlockAudio, { once: true });
-  window.removeEventListener('pointerdown', unlockAudio, { once: true });
-  window.removeEventListener('keydown', unlockAudio, { once: true });
-  console.log("Audio Unlocked");
+  window.removeEventListener('touchend',   unlockAudio);
+  window.removeEventListener('pointerdown', unlockAudio);
+  window.removeEventListener('keydown',     unlockAudio);
+  console.log('Audio unlocked');
 }
 
-window.addEventListener('touchend', unlockAudio, { once: true });
+window.addEventListener('touchend',   unlockAudio, { once: true });
 window.addEventListener('pointerdown', unlockAudio, { once: true });
-window.addEventListener('keydown', unlockAudio, { once: true });
-
-Object.values(sounds).forEach(s => {
-  s.load();
-  s.volume = 0.6; // Base volume
-});
+window.addEventListener('keydown',     unlockAudio, { once: true });
 
 function playSound(name) {
-  const s = sounds[name];
-  if (!s || !audioUnlocked) return;
+  if (!audioUnlocked) return;
+  const entry = soundPools[name];
+  if (!entry) return;
 
-  try {
-    const clone = new Audio(s.src);
-    if (name === 'selectCard' || name === 'deselectCard') {
-      clone.playbackRate = 0.85 + Math.random() * 0.2;
-      clone.volume = 0.5 + Math.random() * 0.3;
-    } else {
-      clone.volume = s.volume;
-    }
-    clone.play().catch(() => {});
-  } catch(e) {}
+  const a = entry.pool[entry.idx];
+  entry.idx = (entry.idx + 1) % entry.pool.length;
+
+  a.currentTime = 0;
+
+  if (name === 'selectCard' || name === 'deselectCard') {
+    a.playbackRate = 0.85 + Math.random() * 0.2;
+    a.volume = 0.5 + Math.random() * 0.3;
+  }
+
+  a.play().catch(() => {});
 }
 
 // --- STATE ---
@@ -789,6 +800,7 @@ document.getElementById('play-again-btn').addEventListener('click', () => {
   selectedCards = [];
   currentGameState = null;
   isMyTurn = false;
+  assistMode = false;
   showScreen('lobby');
 });
 
@@ -799,6 +811,7 @@ document.getElementById('overlay-play-again-btn').addEventListener('click', () =
   selectedCards = [];
   currentGameState = null;
   isMyTurn = false;
+  assistMode = false;
 
   document.getElementById('gameover-overlay').style.display = 'none';
   showScreen('lobby');
@@ -1123,7 +1136,7 @@ function resetGameUI() {
   // 1. Hide Overlays
   document.getElementById('gameover-overlay').style.display = 'none';
   document.getElementById('end-overlay').style.display = 'none';
-  
+
   // 2. Hide Timer
   document.getElementById('game-timer-container').style.display = 'none';
   clearInterval(turnTimerInterval);
@@ -1133,7 +1146,14 @@ function resetGameUI() {
   const tableArea = document.getElementById('table-area');
   if (tableArea) tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
 
-  // 4. Reset State
+  // 4. Clear assist hint text
+  suggestedCards = [];
+  const reasonEl = document.getElementById('assist-reason');
+  if (reasonEl) reasonEl.style.display = 'none';
+  const passBtn = document.getElementById('pass-btn');
+  if (passBtn) passBtn.style.boxShadow = '';
+
+  // 5. Reset State
   myHand = [];
   selectedCards = [];
   currentGameState = null;
@@ -1166,7 +1186,7 @@ function updateVisualTimer(isActive, isMyTurn, duration = 30) {
     
     // Play warning sound at 5 seconds left
     if (timeLeft === 5 && !warningPlayed) {
-      sounds.timerWarning.play().catch(e => console.log("Audio play blocked"));
+      playSound('timerWarning');
       warningPlayed = true;
       fill.style.background = '#ef4444'; // Turn bar red for danger zone
     }
@@ -1216,6 +1236,7 @@ function showEndOverlay(winner) {
     selectedCards = [];
     currentGameState = null;
     isMyTurn = false;
+    assistMode = false;
     showScreen('lobby');
   };
 }
