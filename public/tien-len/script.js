@@ -345,7 +345,8 @@ function startAssistMode() {
 
 socket.on('connect', () => {
   console.log('Connected to server!');
-  if (reconnectToken) {
+  const isAtLobby = document.getElementById('screen-lobby').classList.contains('active');
+  if (reconnectToken && !isAtLobby) {
     socket.emit('reconnect_player', reconnectToken);
   }
 });
@@ -685,12 +686,7 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
 
 socket.on('reconnect_failed', () => {
   console.log('No active session to reconnect to.');
-
-  // Clear stale token so it doesn't keep trying
-  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
-  localStorage.setItem('reconnectToken', reconnectToken);
-
-  showScreen('lobby');
+  goToLobby();
 });
 
 socket.on('error', (msg) => {
@@ -837,13 +833,7 @@ document.getElementById('start-btn').addEventListener('click', () => {
 
 document.getElementById('leave-lobby-btn').addEventListener('click', () => {
   socket.emit('leave_lobby', roomCode);
-  roomCode = null;
-  myPlayerId = null;
-  hostId = null;
-  // Invalidate the reconnect token so the server doesn't pull us back in
-  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
-  localStorage.setItem('reconnectToken', reconnectToken);
-  showScreen('lobby');
+  goToLobby();
 });
 
 document.getElementById('play-btn').addEventListener('click', () => {
@@ -870,27 +860,12 @@ document.getElementById('pass-btn').addEventListener('click', () => {
 });
 
 document.getElementById('play-again-btn').addEventListener('click', () => {
-  roomCode = null;
-  myPlayerId = null;
-  myHand = [];
-  selectedCards = [];
-  currentGameState = null;
-  isMyTurn = false;
-  assistMode = false;
-  showScreen('lobby');
+  goToLobby();
 });
 
 document.getElementById('overlay-play-again-btn').addEventListener('click', () => {
-  roomCode = null;
-  myPlayerId = null;
-  myHand = [];
-  selectedCards = [];
-  currentGameState = null;
-  isMyTurn = false;
-  assistMode = false;
-
   document.getElementById('gameover-overlay').style.display = 'none';
-  showScreen('lobby');
+  goToLobby();
 });
 
 // --- RENDER ---
@@ -1315,14 +1290,7 @@ function showEndOverlay(winner) {
 
   lobbyBtn.onclick = () => {
     overlay.style.display = 'none';
-    roomCode = null;
-    myPlayerId = null;
-    myHand = [];
-    selectedCards = [];
-    currentGameState = null;
-    isMyTurn = false;
-    assistMode = false;
-    showScreen('lobby');
+    goToLobby();
   };
 }
 
@@ -1487,4 +1455,18 @@ function showTimerPopup(message, color = '#f59e0b') {
       setTimeout(() => popup.remove(), 400);
     }
   }, 2500);
+}
+
+function goToLobby() {
+  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  localStorage.setItem('reconnectToken', reconnectToken);
+  roomCode = null;
+  myPlayerId = null;
+  hostId = null;
+  myHand = [];
+  selectedCards = [];
+  currentGameState = null;
+  isMyTurn = false;
+  assistMode = false;
+  showScreen('lobby');
 }
