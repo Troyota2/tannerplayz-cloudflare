@@ -685,6 +685,11 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
 
 socket.on('reconnect_failed', () => {
   console.log('No active session to reconnect to.');
+
+  // Clear stale token so it doesn't keep trying
+  reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+  localStorage.setItem('reconnectToken', reconnectToken);
+
   showScreen('lobby');
 });
 
