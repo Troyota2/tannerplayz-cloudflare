@@ -717,7 +717,8 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       timerCurrentPlayerId = null;
     } else if (activePlayerId !== timerCurrentPlayerId) {
       timerCurrentPlayerId = activePlayerId;
-      updateVisualTimer(true, activePlayerId === myPlayerId, 30);
+      const remaining = turnRemainingSeconds ?? 30;
+      updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
     }
   } else if (nowTimerActive && activePlayerId !== timerCurrentPlayerId) {
   // Timer is active and player changed — restart, but delay if a set just ended
@@ -727,11 +728,13 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     setTimeout(() => {
       // Only start if still that player's turn (game state may have moved on)
       if (timerCurrentPlayerId === activePlayerId) {
-        updateVisualTimer(true, activePlayerId === myPlayerId, 30);
+        const remaining = turnRemainingSeconds ?? 30;
+        updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
       }
     }, 1600);
   } else {
-    updateVisualTimer(true, activePlayerId === myPlayerId, 30);
+    const remaining = turnRemainingSeconds ?? 30;
+    updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
   }
 }
 prevTimerActive = nowTimerActive;
