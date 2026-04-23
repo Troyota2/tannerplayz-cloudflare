@@ -706,27 +706,31 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     }
   }
 
-  const nowTimerActive = timerActive ?? false;
-  if (prevTimerActive !== null && prevTimerActive !== nowTimerActive) {
-    showTimerStatusToast(nowTimerActive
-      ? '⏳ Turn timer enabled'
-      : '⏸ Turn timer paused — not enough players');
-    // Only update the visual when the state actually changed from a previous known state
-    if (!nowTimerActive) {
-      updateVisualTimer(false);
-      timerCurrentPlayerId = null;
-    } else if (activePlayerId !== timerCurrentPlayerId) {
-      timerCurrentPlayerId = activePlayerId;
-      const remaining = turnRemainingSeconds ?? 30;
-      updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
-    }
-  } else if (nowTimerActive && activePlayerId !== timerCurrentPlayerId) {
-  // Timer is active and player changed — restart, but delay if a set just ended
+const nowTimerActive = timerActive ?? false;
+
+// First time or state change
+if (prevTimerActive !== nowTimerActive) {
+  showTimerStatusToast(nowTimerActive
+    ? '⏳ Turn timer enabled'
+    : '⏸ Turn timer paused — not enough players');
+
+  if (!nowTimerActive) {
+    updateVisualTimer(false);
+    timerCurrentPlayerId = null;
+  } else {
+    timerCurrentPlayerId = activePlayerId;
+    const remaining = turnRemainingSeconds ?? 30;
+    updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
+  }
+}
+
+// Normal turn switch
+else if (nowTimerActive && activePlayerId !== timerCurrentPlayerId) {
   timerCurrentPlayerId = activePlayerId;
+
   if (setWinnerChanged) {
-    updateVisualTimer(false); // Hide it during the set-win animation
+    updateVisualTimer(false);
     setTimeout(() => {
-      // Only start if still that player's turn (game state may have moved on)
       if (timerCurrentPlayerId === activePlayerId) {
         const remaining = turnRemainingSeconds ?? 30;
         updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
@@ -737,6 +741,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
   }
 }
+
 prevTimerActive = nowTimerActive;
 });
 
