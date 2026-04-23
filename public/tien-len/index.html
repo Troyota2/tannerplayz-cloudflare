@@ -20,13 +20,13 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
-
         html, body {
             height: 100dvh;
             overflow: hidden;
             margin: 0;
             padding: 0;
             width: 100%;
+            background: var(--bg-main);
         }
 
         .screen {
@@ -35,6 +35,9 @@
 
         .screen.active {
             display: block;
+            height: 100dvh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         .game-card {
@@ -504,6 +507,15 @@
             padding-top: env(safe-area-inset-top, 10px);
             box-sizing: border-box;
             background: var(--bg-main);
+        }
+
+        #screen-game.active {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            overflow: hidden;
+            padding-top: env(safe-area-inset-top, 10px);
+            box-sizing: border-box;
         }
 
         #my-player-card.active-turn {
