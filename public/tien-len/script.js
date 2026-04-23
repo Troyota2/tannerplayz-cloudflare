@@ -683,8 +683,13 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   const activePlayerId = order[currentPlayerIndex];
   if (nowMyTurn && !wasMyTurn) {
-    yourTurnSoundPlayedFor = null; // Reset so it always fires on a new turn transition
-    triggerYourTurn(activePlayerId);
+    yourTurnSoundPlayedFor = null;
+    // If a set just ended, wait for the winSet sound/animation to finish before playing yourTurn
+    if (setWinnerChanged) {
+      setTimeout(() => triggerYourTurn(activePlayerId), 1600);
+    } else {
+      triggerYourTurn(activePlayerId);
+    }
   }
 
   prevLastSetWinnerId = lastSetWinnerId;
@@ -750,7 +755,7 @@ socket.on('room_closed', ({ reason }) => {
   playSound('error');
 });
 
-socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist, timerActive, activePlayerId }) => {
+socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastSetWinnerId, players, lastPlays, assistMode: serverAssist, timerActive, activePlayerId, turnRemainingSeconds }) => {
   setActiveGameSession(!!hand);
   roomCode = code;
   myPlayerId = playerId;
@@ -759,7 +764,8 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
   if(hand) {
     myHand = hand;
     turnOrder = order;
-    currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: lastSetWinnerId || null, lastPlays: lastPlays || {} };
+    const reconnectLastSetWinnerId = currentPlay ? null : (lastSetWinnerId || null);
+    currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: reconnectLastSetWinnerId, lastPlays: lastPlays || {} };
     showScreen('game');
     renderGame();
     suggestedCards = [];
@@ -773,7 +779,8 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
     prevTimerActive = nowActive;
     timerCurrentPlayerId = activePlayerId ?? null;
     if (nowActive && activePlayerId != null) {
-      updateVisualTimer(true, activePlayerId === myPlayerId, 30);
+      const remaining = turnRemainingSeconds ?? 30;
+      updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
     } else {
       updateVisualTimer(false);
     }
