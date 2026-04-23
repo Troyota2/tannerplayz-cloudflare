@@ -1347,10 +1347,11 @@ function updateVisualTimer(isActive, isMyTurn, duration = 30) {
   }
 
   container.style.display = 'block';
+  const startPercent = (duration / 30) * 100; // Change width instead of speed
   fill.style.transition = 'none';
-  fill.style.width = '100%';
+  fill.style.width = `${startPercent}%`;
   fill.style.background = isMyTurn ? '#22c55e' : 'var(--accent-blue)';
-  
+
   fill.offsetHeight; // Trigger reflow
   fill.style.transition = `width ${duration}s linear`;
   fill.style.width = '0%';
