@@ -535,7 +535,7 @@ socket.on('suggestion_result', ({ play, reason, error }) => {
   highlightSuggestedPlay(play, reason || "Make your move!");
 });
 
-socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te, lastTimedOutPlayerId, timerActive }) => {
+socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentPlay, currentPlayIsBomb, lastPlays, lastSetWinnerId, players, gameOver, winner, timerEnabled: te, lastTimedOutPlayerId, timerActive, turnRemainingSeconds }) => {
   if (te !== undefined) timerEnabled = te;
   const prevPlayerIndex = currentGameState ? currentGameState.currentPlayerIndex : null;
   const prevPlay = currentGameState ? currentGameState.currentPlay : null;
