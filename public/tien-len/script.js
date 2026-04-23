@@ -774,7 +774,9 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
   if(hand) {
     myHand = hand;
     turnOrder = order;
-    const reconnectLastSetWinnerId = currentPlay ? null : (lastSetWinnerId || null);
+    const reconnectActivePlayerId = order ? order[currentPlayerIndex] : null;
+    const iWonAndLeading = lastSetWinnerId === playerId && reconnectActivePlayerId === playerId && !currentPlay;
+    const reconnectLastSetWinnerId = iWonAndLeading ? lastSetWinnerId : null;
     currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: reconnectLastSetWinnerId, lastPlays: lastPlays || {} };
     showScreen('game');
     renderGame();
