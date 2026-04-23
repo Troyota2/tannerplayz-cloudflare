@@ -20,15 +20,6 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
-
-        html, body {
-            height: 100dvh;
-            overflow: hidden;
-            margin: 0;
-            padding: 0;
-            width: 100%;
-        }
-
         .screen {
             display: none;
         }
@@ -500,10 +491,17 @@
 
         #screen-game {
             height: 100dvh;
+            display: flex;
             flex-direction: column;
-            padding-top: env(safe-area-inset-top, 10px);
-            box-sizing: border-box;
-            background: var(--bg-main);
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+        }
+
+        .game-header {
+            padding-top: env(safe-area-inset-top);
         }
 
         #my-player-card.active-turn {
