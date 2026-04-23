@@ -706,43 +706,44 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     }
   }
 
-const nowTimerActive = timerActive ?? false;
+// 1. Fallback to prevTimerActive if the server doesn't send timerActive every time
+  const nowTimerActive = timerActive !== undefined ? timerActive : (prevTimerActive ?? false);
 
-// First time or state change
-if (prevTimerActive !== nowTimerActive) {
-  showTimerStatusToast(nowTimerActive
-    ? '⏳ Turn timer enabled'
-    : '⏸ Turn timer paused — not enough players');
+  // First time or state change
+  if (prevTimerActive !== nowTimerActive) {
+    showTimerStatusToast(nowTimerActive
+      ? '⏳ Turn timer enabled'
+      : '⏸ Turn timer paused — not enough players');
+      
+    if (!nowTimerActive) {
+      updateVisualTimer(false);
+      timerCurrentPlayerId = null;
+    } else {
+      timerCurrentPlayerId = activePlayerId;
+      const remaining = turnRemainingSeconds ?? 30;
+      updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
+    }
+  }
 
-  if (!nowTimerActive) {
-    updateVisualTimer(false);
-    timerCurrentPlayerId = null;
-  } else {
+  // Normal turn switch OR a new set was won (restarting the timer for the same player)
+  else if (nowTimerActive && (activePlayerId !== timerCurrentPlayerId || setWinnerChanged)) {
     timerCurrentPlayerId = activePlayerId;
-    const remaining = turnRemainingSeconds ?? 30;
-    updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
+    
+    if (setWinnerChanged) {
+      updateVisualTimer(false);
+      setTimeout(() => {
+        if (timerCurrentPlayerId === activePlayerId) {
+          const remaining = turnRemainingSeconds ?? 30;
+          updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
+        }
+      }, 1600); // Waits for the winSet animation to finish
+    } else {
+      const remaining = turnRemainingSeconds ?? 30;
+      updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
+    }
   }
-}
 
-// Normal turn switch
-else if (nowTimerActive && activePlayerId !== timerCurrentPlayerId) {
-  timerCurrentPlayerId = activePlayerId;
-
-  if (setWinnerChanged) {
-    updateVisualTimer(false);
-    setTimeout(() => {
-      if (timerCurrentPlayerId === activePlayerId) {
-        const remaining = turnRemainingSeconds ?? 30;
-        updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
-      }
-    }, 1600);
-  } else {
-    const remaining = turnRemainingSeconds ?? 30;
-    updateVisualTimer(true, activePlayerId === myPlayerId, remaining);
-  }
-}
-
-prevTimerActive = nowTimerActive;
+  prevTimerActive = nowTimerActive;
 });
 
 socket.on('player_left', ({ players }) => {
