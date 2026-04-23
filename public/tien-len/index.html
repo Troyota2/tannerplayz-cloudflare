@@ -490,7 +490,18 @@
         }
 
         #screen-game {
-            position: relative;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+        }
+
+        .game-header {
+            padding-top: env(safe-area-inset-top);
         }
 
         #my-player-card.active-turn {
