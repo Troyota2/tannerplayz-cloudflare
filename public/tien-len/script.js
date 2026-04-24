@@ -134,6 +134,7 @@ let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
 let prevTimerActive = null;
 let yourTurnSoundPlayedFor = null;
+let winGameSoundPlayed = false;
 function setActiveGameSession(val) {
   if (val) {
     sessionStorage.setItem('activeGameSession', '1');
@@ -551,7 +552,10 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
     localStorage.setItem('reconnectToken', reconnectToken);
 
-    playSound('winGame');
+    if (!winGameSoundPlayed) {
+      winGameSoundPlayed = true;
+      playSound('winGame');
+    }
     renderGame();
     showEndOverlay(winner);
     prevLastSetWinnerId = lastSetWinnerId;
@@ -783,9 +787,7 @@ socket.on('reconnect_success', ({ code, playerId, hostId: newHostId, hand, curre
   if(hand) {
     myHand = hand;
     turnOrder = order;
-    const reconnectActivePlayerId = order ? order[currentPlayerIndex] : null;
-    const iWonAndLeading = lastSetWinnerId === playerId && reconnectActivePlayerId === playerId && !currentPlay;
-    const reconnectLastSetWinnerId = iWonAndLeading ? lastSetWinnerId : null;
+    const reconnectLastSetWinnerId = null;
     currentGameState = { currentPlayerIndex, players, currentPlay, currentPlayIsBomb: currentPlayIsBomb || false, lastSetWinnerId: reconnectLastSetWinnerId, lastPlays: lastPlays || {} };
     showScreen('game');
     renderGame();
@@ -1616,5 +1618,6 @@ function goToLobby() {
   assistMode = false;
   prevTimerActive = null;
   yourTurnSoundPlayedFor = null;
+  winGameSoundPlayed = false;
   showScreen('lobby');
 }
