@@ -938,8 +938,8 @@
                         <span><strong style="color:var(--text-heading);">Single</strong> — any 1 card</span>
                         <span><strong style="color:var(--text-heading);">Pair</strong> — 2 same rank</span>
                         <span><strong style="color:var(--text-heading);">Triple</strong> — 3 same rank</span>
-                        <span><strong style="color:var(--text-heading);">Sequence</strong> — 3+ in a row (no 2s)</span>
-                        <span style="color:#ec4899;"><strong>💣 Bomb</strong> — 4-of-a-kind or 3+ consec. pairs — beats 2s</span>
+                        <span><strong style="color:var(--text-heading);">Sequence</strong> — 3+ in a row (no 2's)</span>
+                        <span style="color:#ec4899;"><strong>💣 Bomb</strong> — 4-of-a-kind or 3+ consec. pairs — beats 2's</span>
                     </div>
                     <p style="font-size:11px;color:var(--text-main);opacity:0.55;margin:6px 0 0;">Ranks: 3 (low) → … → A → <strong>2 (highest)</strong> &nbsp;|&nbsp; Suits (tiebreak): ♠ &lt; ♣ &lt; ♦ &lt; ♥</p>
                 </div>
@@ -1164,7 +1164,7 @@
                     <li><span class="kw">Single</span> — Any one card</li>
                     <li><span class="kw">Pair</span> — Two cards of the same rank</li>
                     <li><span class="kw">Triple</span> — Three cards of the same rank</li>
-                    <li><span class="kw">Sequence</span> — 3+ consecutive ranks; suits don't matter, 2s not allowed</li>
+                    <li><span class="kw">Sequence</span> — 3+ consecutive ranks; suits don't matter, 2's not allowed</li>
                 </ul>
             </div>
             <div class="game-card">
@@ -1213,7 +1213,7 @@
             <div class="game-card bomb-card">
                 <span class="rules-section-label">Bomb Rules</span>
                 <ul class="rule-list">
-                    <li>Bombs can be played on your turn to counter 2s or weaker bombs</li>
+                    <li>Bombs can be played on your turn to counter 2's or weaker bombs</li>
                     <li>To beat a bomb, play a higher-ranked bomb of the same type</li>
                     <li>Bomb winner leads the next set</li>
                 </ul>
@@ -1228,11 +1228,11 @@
                         </tr>
                         <tr>
                             <td>Four of a kind</td>
-                            <td>Single 2 · Pair of 2s · Three consec. pairs</td>
+                            <td>Single 2 · Pair of 2's · Three consec. pairs</td>
                         </tr>
                         <tr>
                             <td>4+ consec. pairs</td>
-                            <td>Single 2 · Pair of 2s · Triple 2s · Four of a kind · Three consec. pairs</td>
+                            <td>Single 2 · Pair of 2's · Triple 2's · Four of a kind · Three consec. pairs</td>
                         </tr>
                     </tbody>
                 </table>
@@ -1435,9 +1435,9 @@
                     { label: "Single",   desc: "Any 1 card",                          ex: [["7","♦",true]] },
                     { label: "Pair",     desc: "2 of same rank",                      ex: [["J","♠",false],["J","♣",false]] },
                     { label: "Triple",   desc: "3 of same rank",                      ex: [["9","♠",false],["9","♣",false],["9","♦",true]] },
-                    { label: "Sequence", desc: "3+ consecutive ranks (no 2s)",        ex: [["5","♠",false],["6","♦",true],["7","♣",false]] },
-                    { label: "💣 3 Consec. Pairs", desc: "Beats a single 2",         ex: [["5","♠",false],["5","♦",true],["6","♣",false],["6","♥",true],["7","♠",false],["7","♦",true]], bomb:true },
-                    { label: "💣 Four of a Kind",  desc: "Beats single 2, pair of 2s", ex: [["K","♠",false],["K","♣",false],["K","♦",true],["K","♥",true]], bomb:true },
+                    { label: "Sequence", desc: "3+ consecutive ranks (no 2's)",        ex: [["5","♠",false],["6","♦",true],["7","♣",false]] },
+                    { label: "💣 3 Consec. Pairs", desc: "Beats 2's",         ex: [["5","♠",false],["5","♦",true],["6","♣",false],["6","♥",true],["7","♠",false],["7","♦",true]], bomb:true },
+                    { label: "💣 Four of a Kind",  desc: "Beats 2's & 3 Consec. Pairs", ex: [["K","♠",false],["K","♣",false],["K","♦",true],["K","♥",true]], bomb:true },
                 ].map(row => `
                     <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;border:1px solid ${row.bomb ? 'rgba(236,72,153,0.3)' : 'rgba(128,128,128,0.13)'};background:${row.bomb ? 'rgba(236,72,153,0.05)' : 'transparent'};">
                         <div style="min-width:110px;">
@@ -1514,7 +1514,7 @@
     const lpSections = [
         {
             label: "Card Ranks — Weakest to Strongest",
-            desc: "3 is the lowest card. 2 is the highest — it beats everything, including Aces. This is the opposite of most Western card games.",
+            desc: "3 is the lowest card. 2 is the highest — it's beats everything, including Aces. This is the opposite of most Western card games.",
             cards: [
                 miniCard('3','♠',false), miniCard('4','♣',false), miniCard('5','♦',true),
                 miniCard('6','♥',true), miniCard('7','♠',false), miniCard('8','♣',false),
@@ -1522,7 +1522,7 @@
                 miniCard('Q','♣',false), miniCard('K','♦',true), miniCard('A','♥',true),
                 miniCard('2','♠',false)
             ],
-            extra: `<p style="font-size:12px;color:var(--text-main);margin:8px 0 0;padding:8px 10px;background:rgba(79,70,229,0.07);border-radius:8px;border-left:3px solid var(--accent-blue);">⚠️ <b>2s are special:</b> A single 2 can only be beaten by a bomb — not by any other single card.</p>`
+            extra: `<p style="font-size:12px;color:var(--text-main);margin:8px 0 0;padding:8px 10px;background:rgba(79,70,229,0.07);border-radius:8px;border-left:3px solid var(--accent-blue);">⚠️ <b>2's are special:</b> They can also be beated by bombs.</p>`
         },
         {
             label: "Suit Tiebreaker — When Ranks Are Equal",
@@ -1556,24 +1556,24 @@
         },
         {
             label: "Sequence (Straight)",
-            desc: "<b>3+ consecutive ranks</b>. <b>2s cannot be used.</b> Beat with a sequence of the same length where the last card is stronger.",
+            desc: "<b>3+ consecutive ranks</b>. <b>2's cannot be used.</b> Beat with a sequence of the same length where the last card is stronger.",
             cards: [miniCard('5','♠',false), miniCard('6','♦',true), miniCard('7','♣',false), miniCard('8','♥',true)]
         },
         {
             label: "💣 Three Consecutive Pairs",
-            desc: "<b>Three pairs in a row</b> (e.g. 5-5, 6-6, 7-7). Beats a <b>single 2</b>.",
+            desc: "<b>Three pairs in a row</b> (e.g. 5-5, 6-6, 7-7). Beats <b>2's</b>.",
             cards: [miniCard('5','♠',false), miniCard('5','♦',true), miniCard('6','♣',false), miniCard('6','♥',true), miniCard('7','♠',false), miniCard('7','♦',true)],
             bomb: true
         },
         {
             label: "💣 Four of a Kind",
-            desc: "<b>Four cards</b> of the same rank. Beats a <b>single 2</b> or a <b>pair of 2s</b>.",
+            desc: "<b>Four cards</b> of the same rank. Beats <b>2's</b> or <b>Three Consecutive Pairs</b>.",
             cards: [miniCard('K','♠',false), miniCard('K','♣',false), miniCard('K','♦',true), miniCard('K','♥',true)],
             bomb: true
         },
         {
             label: "💣 Four+ Consecutive Pairs",
-            desc: "<b>4+ pairs in a row.</b> Beats a <b>single 2</b>, <b>pair of 2s</b>, or <b>triple 2s</b>.",
+            desc: "<b>4+ pairs in a row.</b> Beats <b>2's</b>, <b>Three Consecutive Pairs</b>, or <b>Four of a Kind</b>.",
             cards: [miniCard('9','♠',false), miniCard('9','♦',true), miniCard('10','♣',false), miniCard('10','♥',true), miniCard('J','♠',false), miniCard('J','♦',true), miniCard('Q','♠',false), miniCard('Q','♥',true)],
             bomb: true
         }

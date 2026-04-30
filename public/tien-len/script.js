@@ -25,7 +25,7 @@ const SOUND_SRCS = {
 // Pool size per sound — select/deselect can overlap rapidly, others just need 2
 const POOL_SIZES = { selectCard: 4, deselectCard: 4 };
 const DEFAULT_POOL = 2;
-const VOLUMES = { selectCard: 0.65, deselectCard: 0.65, timerWarning: 0.8, yourTurn: 0.5, };
+const VOLUMES = { selectCard: 0.65, deselectCard: 0.65, timerWarning: 0.8, yourTurn: 0.65, };
 const DEFAULT_VOLUME = 0.6;
 
 // Build pools
