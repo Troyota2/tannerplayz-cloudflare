@@ -1422,6 +1422,26 @@ function showEndOverlay(winner) {
     overlay.style.display = 'none';
     goToLobby();
   };
+
+  const findBtn = document.getElementById('end-overlay-find');
+  findBtn.onclick = () => {
+    overlay.style.display = 'none';
+    goToLobby();
+    setTimeout(() => {
+      const username = document.getElementById('username-input').value.trim();
+      if (!username) return;
+      const btn = document.getElementById('find-match-btn');
+      btn.disabled = true;
+      btn.textContent = 'Searching...';
+      reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+      localStorage.setItem('reconnectToken', reconnectToken);
+      socket.emit('find_match', { playerName: username, token: reconnectToken, deviceId: deviceId });
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = 'Find Match';
+      }, 1000);
+    }, 50);
+  };
 }
 
 function showOverlayGameOver(winnerName) {
