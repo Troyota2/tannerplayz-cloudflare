@@ -13,6 +13,12 @@ let roomCode = null;
 let myPlayerId = null;
 let hostId = null;
 
+const SAW_DISTANCE_TO_DEATH = 10;
+const CHAIR_MAX_CHARGES = 16;
+const BOMB_STRIKES_TO_LOSE = 2;
+
+let currentPlayers = [];
+
 // --- SCREEN MANAGEMENT ---
 
 function showScreen(name) {
@@ -75,6 +81,11 @@ function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;
+}
+
+function getPlayerName(id) {
+    const p = currentPlayers.find(pl => pl.id === id);
+    return p ? p.name : 'Unknown';
 }
 
 // --- LOBBY EVENT LISTENERS ---
@@ -172,6 +183,96 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
     showScreen('lobby');
 });
 
+// --- GAME SCREEN RENDERING ---
+
+function createCardElement(card) {
+    const div = document.createElement('div');
+    if (card.value === undefined) {
+        div.className = 'card hidden-card';
+    } else if (card.hidden) {
+        div.className = 'card own-hidden';
+        div.textContent = card.value;
+    } else {
+        div.className = 'card';
+        div.textContent = card.value;
+    }
+    return div;
+}
+
+function renderHand(containerId, hand) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    hand.forEach(card => container.appendChild(createCardElement(card)));
+}
+
+function renderKillerBar(data, myId, oppId) {
+    document.getElementById('killer-saw').style.display = 'none';
+    document.getElementById('killer-chair').style.display = 'none';
+    document.getElementById('killer-bomb').style.display = 'none';
+
+    const killerType = data.matchConfig.killerType;
+    const [p0, p1] = data.turnOrder;
+
+    if (killerType === 'saw') {
+        document.getElementById('killer-saw').style.display = 'block';
+        const position = data.killerState.position;
+        const percent = ((position + SAW_DISTANCE_TO_DEATH) / (SAW_DISTANCE_TO_DEATH * 2)) * 100;
+        document.getElementById('saw-marker').style.left = `${percent}%`;
+        document.getElementById('saw-label-left').textContent =
+            `${getPlayerName(p0)}${p0 === myId ? ' (You)' : ''}`;
+        document.getElementById('saw-label-right').textContent =
+            `${getPlayerName(p1)}${p1 === myId ? ' (You)' : ''}`;
+    } else if (killerType === 'chair') {
+        document.getElementById('killer-chair').style.display = 'block';
+        const myCharges = data.killerState.charges[myId];
+        const oppCharges = data.killerState.charges[oppId];
+        document.getElementById('chair-name-me').textContent = 'You';
+        document.getElementById('chair-name-opp').textContent = getPlayerName(oppId);
+        document.getElementById('chair-fill-me').style.width = `${(myCharges / CHAIR_MAX_CHARGES) * 100}%`;
+        document.getElementById('chair-fill-opp').style.width = `${(oppCharges / CHAIR_MAX_CHARGES) * 100}%`;
+        document.getElementById('chair-count-me').textContent = `${myCharges}/${CHAIR_MAX_CHARGES}`;
+        document.getElementById('chair-count-opp').textContent = `${oppCharges}/${CHAIR_MAX_CHARGES}`;
+    } else if (killerType === 'bomb') {
+        document.getElementById('killer-bomb').style.display = 'block';
+        document.getElementById('bomb-name-me').textContent = 'You';
+        document.getElementById('bomb-name-opp').textContent = getPlayerName(oppId);
+        document.getElementById('bomb-wires-me').textContent = data.killerState.wiresRemaining[myId];
+        document.getElementById('bomb-wires-opp').textContent = data.killerState.wiresRemaining[oppId];
+        document.getElementById('bomb-strikes-me').textContent =
+            '💥'.repeat(data.killerState.strikes[myId]) + '⬜'.repeat(BOMB_STRIKES_TO_LOSE - data.killerState.strikes[myId]);
+        document.getElementById('bomb-strikes-opp').textContent =
+            '💥'.repeat(data.killerState.strikes[oppId]) + '⬜'.repeat(BOMB_STRIKES_TO_LOSE - data.killerState.strikes[oppId]);
+    }
+}
+
+function renderGameState(data) {
+    currentPlayers = data.players;
+
+    const oppId = data.turnOrder.find(id => id !== myPlayerId);
+
+    document.getElementById('target-number').textContent = data.targetNumber;
+    document.getElementById('current-bet').textContent = data.bet;
+
+    const activePlayerId = data.turnOrder[data.currentPlayerIndex];
+    document.getElementById('turn-indicator').textContent =
+        activePlayerId === myPlayerId ? "Your turn" : `${getPlayerName(activePlayerId)}'s turn`;
+
+    renderKillerBar(data, myPlayerId, oppId);
+
+    document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
+    renderHand('my-hand', data.hand);
+    renderHand('opponent-hand', data.opponentHand);
+
+    document.getElementById('my-hand-value').innerHTML =
+        `Total: ${data.handValue}${data.standing ? '<span class="standing-tag">Standing</span>' : ''}`;
+    
+    const oppValueText = data.opponentHiddenCount > 0
+        ? `${data.opponentVisibleValue} + ?`
+        : `${data.opponentVisibleValue}`;
+    document.getElementById('opponent-hand-value').innerHTML =
+        `Total: ${oppValueText}${data.opponentStanding ? '<span class="standing-tag">Standing</span>' : ''}`;
+}
+
 // --- SOCKET EVENT ---
 
 socket.on('connect', () => {
@@ -227,10 +328,19 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 
 socket.on('game_started', (data) => {
     showScreen('game');
-    console.log('Game start:', data);
-    // (placeholder)
 });
 
+socket.on('game_update', (data) => {
+    renderGameState(data);
+});
+
+function getVisibleErrorId() {
+    if (document.getElementById('screen-waiting').classList.contains('active')) {
+        return 'waiting-error';
+    }
+    return 'lobby-error';
+}
+
 socket.on('error', (message) => {
-    showError('lobby-error', message);
+    showError(getVisibleErrorId(), message);
 });

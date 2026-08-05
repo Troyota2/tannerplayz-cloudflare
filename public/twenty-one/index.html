@@ -178,6 +178,147 @@
         color: var(--accent-blue);
         font-weight: 600;
     }
+
+    .match-info-row {
+        display: flex;
+        justify-content: space-around;
+        font-size: 14px;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .turn-indicator {
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--accent-blue);
+        margin: 0;
+    }
+
+    .killer-display { display: none; }
+
+    .killer-label {
+        font-size: 13px;
+        font-weight: 700;
+        text-align: center;
+        margin: 0 0 10px;
+        color: var(--text-heading);
+    }
+
+    .saw-track {
+        position: relative;
+        height: 10px;
+        border-radius: 6px;
+        background: linear-gradient(to right, #dc2626, rgba(128,128,128,0.15) 45%, rgba(128,128,128,0.15) 55%, #dc2626);
+        margin: 14px 4px 0;
+    }
+
+    .saw-marker {
+        position: absolute;
+        top: -5px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--accent-blue);
+        border: 2px solid var(--bg-main);
+        left: 50%;
+        transform: translateX(-50%);
+        transition: left 0.4s ease;
+    }
+
+    .saw-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-main);
+        margin-top: 6px;
+    }
+
+    .charge-row, .bomb-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-main);
+        margin-bottom: 8px;
+    }
+
+    .charge-row span:first-child, .bomb-row span:first-child {
+        width: 70px;
+        flex-shrink: 0;
+    }
+
+    .charge-bar {
+        flex: 1;
+        height: 10px;
+        border-radius: 6px;
+        background: rgba(128,128,128,0.15);
+        overflow: hidden;
+    }
+
+    .charge-fill {
+        height: 100%;
+        background: #dc2626;
+        width: 0%;
+        transition: width 0.4s ease;
+    }
+
+    .bomb-strikes { letter-spacing: 2px; }
+
+    .hand-owner-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-main);
+        opacity: 0.6;
+        margin: 0 0 10px;
+    }
+
+    .hand-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-height: 68px;
+    }
+
+    .card {
+        width: 46px;
+        height: 66px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        font-weight: 800;
+        background: var(--bg-main);
+        border: 1px solid rgba(128,128,128,0.3);
+        color: var(--text-heading);
+    }
+
+    .card.own-hidden { border: 2px dashed var(--accent-blue); }
+
+    .card.hidden-card {
+        background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
+    }
+
+    .hand-value {
+        font-size: 13px;
+        color: var(--text-main);
+        margin: 10px 0 0;
+    }
+
+    .standing-tag {
+        display: inline-block;
+        margin-left: 8px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: rgba(34,197,94,0.15);
+        color: #16a34a;
+    }
 </style>
 
 <body>
@@ -268,11 +409,67 @@
                 </div>
             </div>
 
-            <!-- GAME SCREEN (placeholder) -->
+            <!-- GAME SCREEN -->
             <div class="screen" id="screen-game">
                 <div class="divider"></div>
+
+                <div class="game-card" id="match-info-bar">
+                    <div class="match-info-row">
+                        <span>Target: <strong id="target-number">21</strong></span>
+                        <span>Bet: <strong id="current-bet">1</strong></span>
+                    </div>
+                    <p class="turn-indicator" id="turn-indicator"></p>
+                </div>
+
+                <div class="game-card" id="killer-status-bar">
+                    <div class="killer-display" id="killer-saw">
+                        <p class="killer-label">🪚 The Saw</p>
+                        <div class="saw-track"><div class="saw-marker" id="saw-marker"></div></div>
+                        <div class="saw-labels">
+                            <span id="saw-label-left"></span>
+                            <span id="saw-label-right"></span>
+                        </div>
+                    </div>
+
+                    <div class="killer-display" id="killer-chair">
+                        <p class="killer-label">🪑 The Chair</p>
+                        <div class="charge-row">
+                            <span id="chair-name-me"></span>
+                            <div class="charge-bar"><div class="charge-fill" id="chair-fill-me"></div></div>
+                            <span id="chair-count-me"></span>
+                        </div>
+                        <div class="charge-row">
+                            <span id="chair-name-opp"></span>
+                            <div class="charge-bar"><div class="charge-fill" id="chair-fill-opp"></div></div>
+                            <span id="chair-count-opp"></span>
+                        </div>
+                    </div>
+
+                    <div class="killer-display" id="killer-bomb">
+                        <p class="killer-label">💣 The Bomb</p>
+                        <div class="bomb-row">
+                            <span id="bomb-name-me"></span>
+                            <span>Wires: <strong id="bomb-wires-me"></strong></span>
+                            <span class="bomb-strikes" id="bomb-strikes-me"></span>
+                        </div>
+                        <div class="bomb-row">
+                            <span id="bomb-name-opp"></span>
+                            <span>Wires: <strong id="bomb-wires-opp"></strong></span>
+                            <span class="bomb-strikes" id="bomb-strikes-opp"></span>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="game-card">
-                    <p style="text-align:center;color:var(--text-main);">Game Coming Soon!</p>
+                    <p class="hand-owner-label" id="opponent-hand-label">Opponent</p>
+                    <div class="hand-row" id="opponent-hand"></div>
+                    <p class="hand-value" id="opponent-hand-value"></p>
+                </div>
+
+                <div class="game-card">
+                    <p class="hand-owner-label">You</p>
+                    <div class="hand-row" id="my-hand"></div>
+                    <p class="hand-value" id="my-hand-value"></p>
                 </div>
             </div>
 
