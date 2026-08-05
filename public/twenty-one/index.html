@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Play Twenty One Online: Blackjack With a Killer Twist – TannerPlayz</title>
+    <meta name="description" content="Play Twenty One online free — a blackjack-style duel with killer mechanics and trump cards. No ads, no account needed.">
+    <meta property="og:title" content="Play Twenty One Online: Blackjack With a Killer Twist – TannerPlayz">
+    <meta property="og:description" content="A blackjack-style card duel with killer mechanics and trump cards. 2 players, no account needed.">
+    <meta property="og:url" content="https://tannerplayz.com/twenty-one/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
+    <link rel="canonical" href="https://tannerplayz.com/twenty-one/">
+    <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
+    <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
+    <script src="https://tannerplayz.com/theme.js"></script>
+    <link rel="stylesheet" href="https://tannerplayz.com/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="script.js" defer></script>
+</head>
+
+<style>
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .game-card {
+        background: var(--footer-bg);
+        border: 1px solid rgba(128,128,128,0.08);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .lobby-subtitle {
+        font-size: 14px;
+        color: var(--text-main);
+        margin-bottom: 1.5rem;
+    }
+
+    .form-label {
+        font-size: 13px;
+        color: var(--text-main);
+        margin-bottom: 6px;
+        display: block;
+    }
+
+    .form-input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 14px;
+        border: 1px solid rgba(128,128,128,0.3);
+        border-radius: 10px;
+        font-size: 14px;
+        background: var(--bg-main);
+        color: var(--text-main);
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .form-input:focus { border-color: var(--accent-blue); }
+
+    .divider-line {
+        height: 1px;
+        background: rgba(128,128,128,0.15);
+        margin: 1.25rem 0;
+    }
+
+    .btn-primary {
+        display: block;
+        width: 100%;
+        padding: 11px;
+        background: var(--accent-blue);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s, transform 0.15s;
+        box-sizing: border-box;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+        display: block;
+        width: 100%;
+        padding: 11px;
+        background: transparent;
+        color: var(--text-main);
+        border: 1px solid rgba(128,128,128,0.3);
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+        box-sizing: border-box;
+    }
+
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .join-row { display: flex; gap: 8px; margin-top: 10px; }
+    .join-row .form-input { flex: 1; }
+
+    .join-btn {
+        padding: 10px 18px;
+        background: var(--accent-blue);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .join-btn:hover { background: var(--accent-hover); }
+
+    .error-msg {
+        font-size: 13px;
+        color: #dc2626;
+        margin-top: 8px;
+        display: none;
+    }
+    .error-msg.visible { display: block; }
+
+    .room-code-display {
+        font-size: 36px;
+        font-weight: 800;
+        letter-spacing: 8px;
+        padding-left: 8px;
+        color: var(--text-heading);
+        text-align: center;
+        margin: 8px 0;
+    }
+
+    .player-slot {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid rgba(128,128,128,0.15);
+        border-radius: 10px;
+        margin-bottom: 8px;
+    }
+
+    .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--accent-blue);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+    .avatar.empty {
+        background: transparent;
+        border: 1px dashed rgba(128,128,128,0.3);
+        color: var(--text-main);
+    }
+
+    .player-name { font-size: 14px; color: var(--text-main); }
+    .bot-name { color: #f59e0b; }
+
+    .host-badge {
+        margin-left: auto;
+        font-size: 11px;
+        padding: 2px 10px;
+        border-radius: 99px;
+        background: rgba(79,70,229,0.12);
+        color: var(--accent-blue);
+        font-weight: 600;
+    }
+</style>
+
+<body>
+    <div class="content-wrapper">
+        <h1>Twenty One</h1>
+        <a class="link" href="https://tannerplayz.com/games">Back to Games</a>
+
+        <div id="game-root">
+
+            <!-- LOBBY SCREEN -->
+            <div class="screen active" id="screen-lobby">
+                <div class="divider"></div>
+                <div class="game-card">
+                    <p class="lobby-subtitle"><strong>Blackjack duel with killers &amp; trump cards &bull; 2 players</strong></p>
+                    <label class="form-label">Your username</label>
+                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
+
+                    <div class="divider-line"></div>
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Find a game</p>
+                    <button class="btn-primary" id="find-match-btn" style="margin-bottom:4px;">Find match</button>
+                    <p style="font-size:12px;color:var(--text-main);margin:4px 0 0;">Join any open public room instantly, or create a new one if none are available.</p>
+
+                    <div class="divider-line"></div>
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Join a private room</p>
+                    <div class="join-row" style="margin-top:0;">
+                        <input class="form-input" id="join-code-input" type="text" placeholder="Room code..." maxlength="4" />
+                        <button class="join-btn" id="join-btn">Join</button>
+                    </div>
+
+                    <div class="divider-line"></div>
+
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Create a room</p>
+
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                        <span style="font-size:13px;color:var(--text-main);">Enable Public Room</span>
+                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                            <input type="checkbox" id="public-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
+                            <span id="public-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
+                            <span id="public-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
+                        </label>
+                    </div>
+                    <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match</p>
+
+                    <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s; opacity: 0.5;">
+                        <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic 🧠</span>
+                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                            <input type="checkbox" id="perfect-bots-toggle" disabled style="opacity:0;width:0;height:0;position:absolute;" />
+                            <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
+                            <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
+                        </label>
+                    </div>
+                    <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots play with optimal strategy. (Private only)</p>
+
+                    <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
+                        <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer ⏳</span>
+                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                            <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
+                            <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
+                            <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
+                        </label>
+                    </div>
+
+                    <button class="btn-primary" id="create-btn" style="margin-top:12px;">Create room</button>
+
+                    <p class="error-msg" id="lobby-error"></p>
+                </div>
+            </div>
+
+            <!-- WAITING ROOM SCREEN -->
+            <div class="screen" id="screen-waiting">
+                <div class="divider"></div>
+                <div class="game-card">
+                    <div style="text-align:center;margin-bottom:1.25rem;">
+                        <p style="font-size:13px;color:var(--text-main);margin-bottom:4px;">Room code</p>
+                        <div class="room-code-display" id="display-room-code">----</div>
+                        <p style="font-size:12px;color:var(--text-main);">Share this code with a friend</p>
+                    </div>
+                    <div class="divider-line"></div>
+                    <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/2)</p>
+                    <div id="player-list"></div>
+                    <p class="error-msg" id="waiting-error"></p>
+                    <button class="btn-primary" id="start-btn" disabled style="margin-top:16px;">
+                        Start game (need 2 players)
+                    </button>
+                    <button class="btn-secondary" id="leave-lobby-btn" style="margin-top:8px;">
+                        Leave Lobby
+                    </button>
+                </div>
+            </div>
+
+            <!-- GAME SCREEN (placeholder) -->
+            <div class="screen" id="screen-game">
+                <div class="divider"></div>
+                <div class="game-card">
+                    <p style="text-align:center;color:var(--text-main);">Game screen coming next session.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>
