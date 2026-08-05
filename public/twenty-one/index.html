@@ -399,6 +399,38 @@
                     <div class="divider-line"></div>
                     <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/2)</p>
                     <div id="player-list"></div>
+
+                    <div class="divider-line"></div>
+                    <div id="host-settings" style="display:none;">
+                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Match settings</p>
+
+                        <label class="form-label">Killer</label>
+                        <select class="form-input" id="killer-select" style="margin-bottom:12px;">
+                            <option value="saw">The Saw</option>
+                            <option value="chair">The Chair</option>
+                            <option value="bomb">The Bomb</option>
+                        </select>
+
+                        <label class="form-label">Game modes</label>
+                        <div id="game-mode-checkboxes" style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px;">
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                                <input type="checkbox" class="game-mode-checkbox" value="quickdraw" /> Quickdraw
+                            </label>
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                                <input type="checkbox" class="game-mode-checkbox" value="cipher" /> Cipher
+                            </label>
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                                <input type="checkbox" class="game-mode-checkbox" value="mind_reader" /> Mind Reader
+                            </label>
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                                <input type="checkbox" class="game-mode-checkbox" value="mirror" /> Mirror
+                            </label>
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                                <input type="checkbox" class="game-mode-checkbox" value="blitz" /> Blitz
+                            </label>
+                        </div>
+                    </div>
+
                     <p class="error-msg" id="waiting-error"></p>
                     <button class="btn-primary" id="start-btn" disabled style="margin-top:16px;">
                         Start game (need 2 players)

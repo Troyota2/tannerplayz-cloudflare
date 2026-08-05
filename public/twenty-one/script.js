@@ -57,11 +57,14 @@ function renderWaitingPlayers(players) {
 
 function updateStartButton(players) {
     const startBtn = document.getElementById('start-btn');
+    const hostSettings = document.getElementById('host-settings');
     const isHost = myPlayerId === hostId;
     if (!isHost) {
         startBtn.style.display = 'none';
+        if (hostSettings) hostSettings.style.display = 'none';
         return;
     }
+    if (hostSettings) hostSettings.style.display = 'block';
     startBtn.style.display = 'block';
     if (players.length === 2) {
         startBtn.disabled = false;
@@ -87,6 +90,69 @@ function getPlayerName(id) {
     const p = currentPlayers.find(pl => pl.id === id);
     return p ? p.name : 'Unknown';
 }
+
+// --- TOGGLE LOGIC ---
+
+function updateToggleVisual(prefix, isChecked, isBlue = false) {
+    const track = document.getElementById(`${prefix}-track`);
+    const thumb = document.getElementById(`${prefix}-thumb`);
+    if (!track || !thumb) return;
+
+    if (isChecked) {
+        track.style.background = isBlue ? "var(--accent-blue)" : "#22c55e";
+        thumb.style.transform = "translateX(16px)";
+    } else {
+        track.style.background = "#ccc";
+        thumb.style.transform = "translateX(0)";
+    }
+}
+
+function updateLobbySettingsUI() {
+    const publicToggle = document.getElementById('public-toggle');
+    const perfectBotsToggle = document.getElementById('perfect-bots-toggle');
+    const timerToggle = document.getElementById('timer-toggle');
+
+    const botsContainer = document.getElementById('perfect-bots-container');
+    const botsDesc = document.getElementById('bots-desc');
+
+    if (!publicToggle) return;
+
+    const isPublic = publicToggle.checked;
+    updateToggleVisual('public', isPublic, true);
+
+    if (isPublic) {
+        perfectBotsToggle.disabled = true;
+        timerToggle.disabled = true;
+
+        [botsContainer, botsDesc].forEach(el => { if (el) el.style.opacity = "0.5"; });
+
+        perfectBotsToggle.checked = false;
+        updateToggleVisual('bots', false);
+
+        timerToggle.checked = true;
+        updateToggleVisual('timer', true, true);
+    } else {
+        perfectBotsToggle.disabled = false;
+        timerToggle.disabled = false;
+
+        [botsContainer, botsDesc].forEach(el => { if (el) el.style.opacity = "1"; });
+
+        updateToggleVisual('bots', perfectBotsToggle.checked);
+        updateToggleVisual('timer', timerToggle.checked, true);
+    }
+}
+
+window.addEventListener('load', () => {
+    const pub = document.getElementById('public-toggle');
+    const perf = document.getElementById('perfect-bots-toggle');
+    const timer = document.getElementById('timer-toggle');
+
+    if (pub) pub.addEventListener('change', updateLobbySettingsUI);
+    if (perf) perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
+    if (timer) timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked, true));
+
+    updateLobbySettingsUI();
+});
 
 // --- LOBBY EVENT LISTENERS ---
 
@@ -153,10 +219,14 @@ document.getElementById('join-btn').addEventListener('click', () => {
     });
 });
 
+function getSelectedGameModes() {
+    return Array.from(document.querySelectorAll('.game-mode-checkbox:checked')).map(cb => cb.value);
+}
+
 document.getElementById('start-btn').addEventListener('click', () => {
     const startBtn = document.getElementById('start-btn');
-    const gameModes = [];
-    const killerType = 'saw';
+    const gameModes = getSelectedGameModes();
+    const killerType = document.getElementById('killer-select').value;
     const initialBet = 1;
 
     if (startBtn.dataset.mode === 'fill') {
