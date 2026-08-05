@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Games - TannerPlayz.com</title>
-    <meta name="description" content="Browse games on TannerPlayz — play Tiến Lên online with friends, or try solo arcade games like Tetris and Twenty One.">
+    <meta name="description" content="Browse games on TannerPlayz — play Twenty One and Tiến Lên online with friends, or try Tetris.">
     <meta property="og:title" content="Games — TannerPlayz.com">
-    <meta property="og:description" content="Multiplayer Tiến Lên, Tetris, Twenty One, and more. Play free, no account needed.">
+    <meta property="og:description" content="Multiplayer Twenty One and Tiến Lên, plus Tetris. Play free, no account needed.">
     <meta property="og:url" content="https://tannerplayz.com/games">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
@@ -206,6 +206,25 @@
 
         <div class="game-card">
             <div class="game-card-header">
+                <span class="game-card-title">Twenty One</span>
+                <span class="game-badge badge-live">Multiplayer</span>
+            </div>
+            <p class="game-description">
+                A blackjack-style duel with a killer twist — win rounds to push your opponent toward death by saw, chair, or bomb, and use Trump cards to swing momentum your way. Play online with a friend, no account needed.
+            </p>
+            <div class="game-tags">
+                <span class="game-tag">2 Players</span>
+                <span class="game-tag">Card Game</span>
+                <span class="game-tag">No Account</span>
+                <span class="game-tag">Ad-Free</span>
+            </div>
+            <div class="game-card-footer">
+                <a class="link" href="https://tannerplayz.com/twenty-one/">Play now</a>
+            </div>
+        </div>
+
+        <div class="game-card">
+            <div class="game-card-header">
                 <span class="game-card-title">Tiến Lên</span>
                 <span class="game-badge badge-live">Multiplayer</span>
             </div>
@@ -225,64 +244,18 @@
         </div>
 
         <!-- EXTERNAL GAMES -->
-        <div class="section-label">External</div>
-
-        <div class="game-card">
-            <div class="game-card-header">
-                <span class="game-card-title">Tetris</span>
-                <span class="game-badge badge-external">CodeHS</span>
-            </div>
-            <p class="game-description">
-                Classic block-stacking action. Clear lines, survive as long as you can.
-            </p>
-            <div class="game-tags">
-                <span class="game-tag">Solo</span>
-                <span class="game-tag">Arcade</span>
-            </div>
-            <button class="controls-toggle" onclick="toggleControls('tetris-controls')">
-                ▸ Show controls
-            </button>
-            <div class="controls-panel" id="tetris-controls">
-                <ul class="controls-list">
-                    <li><strong>Move:</strong> ← →</li>
-                    <li><strong>Soft drop:</strong> X</li>
-                    <li><strong>Hard drop:</strong> ↑</li>
-                    <li><strong>Down:</strong> ↓</li>
-                    <li><strong>Rotate:</strong> Z / C</li>
-                    <li><strong>Hold:</strong> Spacebar</li>
-                </ul>
-            </div>
-            <div class="game-card-footer">
-                <a class="link" target="_blank" href="https://codehs.com/sandbox/id/tetris-oNv7RF/run">Play now</a>
-            </div>
-        </div>
-
-        <div class="game-card">
-            <div class="game-card-header">
-                <span class="game-card-title">Twenty One</span>
-                <span class="game-badge badge-external">CodeHS</span>
-            </div>
-            <p class="game-description">
-                Two-player Blackjack with a twist — win hands to push a saw toward your opponent, and use Trump cards to flip the game on its head. Pass the keyboard between turns.
-            </p>
-            <div class="game-tags">
-                <span class="game-tag">2 Players</span>
-                <span class="game-tag">Local</span>
-                <span class="game-tag">Card Game</span>
-            </div>
-            <div class="game-card-footer">
-                <a class="link" target="_blank" href="https://codehs.com/sandbox/id/21-WKxMXu/run">Play now</a>
-            </div>
-        </div>
+        <p style="font-size:12px;color:var(--text-main);opacity:0.55;margin-top:2rem;">
+            Also on the site: <a href="https://codehs.com/sandbox/id/tetris-oNv7RF/run" target="_blank" style="color:var(--text-main);text-decoration:underline;">Tetris</a> (external, hosted on CodeHS)
+        </p>
 
         <div class="divider-thin"></div>
 
         <h2>About These Games</h2>
         <p class="about-games-blurb">
-            Every original game on TannerPlayz is built entirely from scratch — no game engines, no pre-made templates, just hand-written code and a lot of testing. The flagship title, <a href="https://tannerplayz.com/tien-len/" style="color:var(--accent-blue);font-weight:600;">Tiến Lên</a>, is a real-time multiplayer card game that runs on a custom WebSocket server. Players can create private rooms and invite friends with a 4-letter code, or jump into a public match instantly.
+            Every original game on TannerPlayz is built entirely from scratch — no game engines, no pre-made templates, just hand-written code and a lot of testing. Both <a href="https://tannerplayz.com/twenty-one/" style="color:var(--accent-blue);font-weight:600;">Twenty One</a> and <a href="https://tannerplayz.com/tien-len/" style="color:var(--accent-blue);font-weight:600;">Tiến Lên</a> are real-time multiplayer games that run on a custom WebSocket server. Players can create private rooms and invite friends with a 4-letter code, or jump into a public match instantly.
         </p>
         <p class="about-games-blurb">
-            The external games (Tetris and Twenty One) were built as class projects in CodeHS and are hosted there, but they're included here as part of the full TannerPlayz game collection. More games are planned — check back as the library grows.
+            Tetris was built as a class project in CodeHS and is hosted there, but it's linked above as part of the full TannerPlayz game collection. More games are planned — check back as the library grows.
         </p>
         <p class="about-games-blurb">
             All games on this site are completely free and ad-free. There are no pop-ups, no tracking, and no account walls. Just games.

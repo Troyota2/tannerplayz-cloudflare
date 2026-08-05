@@ -93,13 +93,13 @@ function getPlayerName(id) {
 
 // --- TOGGLE LOGIC ---
 
-function updateToggleVisual(prefix, isChecked, isBlue = false) {
+function updateToggleVisual(prefix, isChecked) {
     const track = document.getElementById(`${prefix}-track`);
     const thumb = document.getElementById(`${prefix}-thumb`);
     if (!track || !thumb) return;
 
     if (isChecked) {
-        track.style.background = isBlue ? "var(--accent-blue)" : "#22c55e";
+        track.style.background = "var(--accent-blue)";
         thumb.style.transform = "translateX(16px)";
     } else {
         track.style.background = "#ccc";
@@ -115,30 +115,32 @@ function updateLobbySettingsUI() {
     const botsContainer = document.getElementById('perfect-bots-container');
     const botsDesc = document.getElementById('bots-desc');
 
+    const timerDesc = document.getElementById('timer-desc');
+
     if (!publicToggle) return;
 
     const isPublic = publicToggle.checked;
-    updateToggleVisual('public', isPublic, true);
+    updateToggleVisual('public', isPublic);
 
     if (isPublic) {
         perfectBotsToggle.disabled = true;
         timerToggle.disabled = true;
 
-        [botsContainer, botsDesc].forEach(el => { if (el) el.style.opacity = "0.5"; });
+        [botsContainer, botsDesc, timerDesc].forEach(el => { if (el) el.style.opacity = 0.5; });
 
         perfectBotsToggle.checked = false;
         updateToggleVisual('bots', false);
 
         timerToggle.checked = true;
-        updateToggleVisual('timer', true, true);
+        updateToggleVisual('timer', true);
     } else {
         perfectBotsToggle.disabled = false;
         timerToggle.disabled = false;
 
-        [botsContainer, botsDesc].forEach(el => { if (el) el.style.opacity = "1"; });
+        [botsContainer, botsDesc, timerDesc].forEach(el => { if (el) el.style.opacity = "1"; });
 
         updateToggleVisual('bots', perfectBotsToggle.checked);
-        updateToggleVisual('timer', timerToggle.checked, true);
+        updateToggleVisual('timer', timerToggle.checked);
     }
 }
 
@@ -149,7 +151,7 @@ window.addEventListener('load', () => {
 
     if (pub) pub.addEventListener('change', updateLobbySettingsUI);
     if (perf) perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
-    if (timer) timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked, true));
+    if (timer) timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked));
 
     updateLobbySettingsUI();
 });
@@ -298,6 +300,7 @@ function renderKillerBar(data, myId, oppId) {
         const oppCharges = data.killerState.charges[oppId];
         document.getElementById('chair-name-me').textContent = 'You';
         document.getElementById('chair-name-opp').textContent = getPlayerName(oppId);
+        document.getElementById('chair-name-opp').title = getPlayerName(oppId);
         document.getElementById('chair-fill-me').style.width = `${(myCharges / CHAIR_MAX_CHARGES) * 100}%`;
         document.getElementById('chair-fill-opp').style.width = `${(oppCharges / CHAIR_MAX_CHARGES) * 100}%`;
         document.getElementById('chair-count-me').textContent = `${myCharges}/${CHAIR_MAX_CHARGES}`;
@@ -306,6 +309,7 @@ function renderKillerBar(data, myId, oppId) {
         document.getElementById('killer-bomb').style.display = 'block';
         document.getElementById('bomb-name-me').textContent = 'You';
         document.getElementById('bomb-name-opp').textContent = getPlayerName(oppId);
+        document.getElementById('bomb-name-opp').title = getPlayerName(oppId);
         document.getElementById('bomb-wires-me').textContent = data.killerState.wiresRemaining[myId];
         document.getElementById('bomb-wires-opp').textContent = data.killerState.wiresRemaining[oppId];
         document.getElementById('bomb-strikes-me').textContent =

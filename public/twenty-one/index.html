@@ -244,8 +244,11 @@
     }
 
     .charge-row span:first-child, .bomb-row span:first-child {
-        width: 70px;
+        width: 90px;
         flex-shrink: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .charge-bar {
@@ -319,6 +322,42 @@
         background: rgba(34,197,94,0.15);
         color: #16a34a;
     }
+
+    #game-mode-checkboxes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .mode-chip {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 99px;
+        border: 1px solid rgba(128,128,128,0.25);
+        background: transparent;
+        color: var(--text-main);
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+        user-select: none;
+    }
+
+    .mode-chip input {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .mode-chip.selected {
+        background: rgba(79,70,229,0.12);
+        border-color: var(--accent-blue);
+        color: var(--accent-blue);
+    }
+
 </style>
 
 <body>
@@ -360,17 +399,17 @@
                             <span id="public-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
                         </label>
                     </div>
-                    <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match</p>
+                    <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match with default settings</p>
 
                     <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s; opacity: 0.5;">
-                        <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic 🧠</span>
+                        <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic</span>
                         <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
                             <input type="checkbox" id="perfect-bots-toggle" disabled style="opacity:0;width:0;height:0;position:absolute;" />
                             <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
                             <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
                         </label>
                     </div>
-                    <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots play with optimal strategy. (Private only)</p>
+                    <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots no longer have a chance to make a mistake. (Private only)</p>
 
                     <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
                         <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer ⏳</span>
@@ -380,6 +419,7 @@
                             <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
                         </label>
                     </div>
+                    <p id="timer-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Each turn is timed — run out and you'll lose the round. (Private only)</p>
 
                     <button class="btn-primary" id="create-btn" style="margin-top:12px;">Create room</button>
 
@@ -412,20 +452,20 @@
                         </select>
 
                         <label class="form-label">Game modes</label>
-                        <div id="game-mode-checkboxes" style="display:flex;flex-direction:column;gap:6px;margin-bottom:4px;">
-                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                        <div id="game-mode-checkboxes">
+                            <label class="mode-chip" title="All trump grants auto-play immediately">
                                 <input type="checkbox" class="game-mode-checkbox" value="quickdraw" /> Quickdraw
                             </label>
-                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                            <label class="mode-chip" title="Trump names are hidden as symbols until played">
                                 <input type="checkbox" class="game-mode-checkbox" value="cipher" /> Cipher
                             </label>
-                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                            <label class="mode-chip" title="Adds a third action: guess your opponent's hand total to either win or lose the round">
                                 <input type="checkbox" class="game-mode-checkbox" value="mind_reader" /> Mind Reader
                             </label>
-                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                            <label class="mode-chip" title="Trump grants are mirrored to your opponent">
                                 <input type="checkbox" class="game-mode-checkbox" value="mirror" /> Mirror
                             </label>
-                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-main);">
+                            <label class="mode-chip" title="Per-player time banks instead of a reseting timer">
                                 <input type="checkbox" class="game-mode-checkbox" value="blitz" /> Blitz
                             </label>
                         </div>
@@ -506,6 +546,28 @@
             </div>
 
         </div>
+
+        <div class="divider"></div>
+
+        <footer>
+            <hr>
+            <p>Navigation:</p>
+            <nav>
+                <a href="https://tannerplayz.com">Home</a> |
+                <a href="https://tannerplayz.com/about">About</a> |
+                <a href="https://tannerplayz.com/games">Games</a> |
+                <a href="https://servers.tannerplayz.com">Servers</a>
+            </nav>
+            <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
+            <div class="toggle-container">
+                <span>Dark Mode</span>
+                <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
+                    <div class="switch-handle"></div>
+                </button>
+            </div>
+            <p>&copy; 2026 TannerPlayz</p>
+        </footer>
+
     </div>
 </body>
 </html>
