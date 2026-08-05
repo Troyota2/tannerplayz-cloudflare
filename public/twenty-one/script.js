@@ -306,7 +306,7 @@ function renderWirePanel(containerId, wiresRemaining) {
     container.innerHTML = '';
     for (let i = 0; i < BOMB_TOTAL_WIRES; i++) {
         const strand = document.createElement('div');
-        strand.className = 'wire-stand' + (i < wiresRemaining ? '' : ' cut');
+        strand.className = 'wire-strand' + (i < wiresRemaining ? '' : ' cut');
         container.appendChild(strand);
     }
 }
@@ -316,7 +316,7 @@ function renderStrikeTrack(containerId, strikes) {
     container.innerHTML = '';
     for (let i = 0; i < BOMB_STRIKES_TO_LOSE; i++) {
         const slot = document.createElement('div');
-        slot.className = 'strike-slot' + (i < strike ? ' triggered' : '');
+        slot.className = 'strike-slot' + (i < strikes ? ' triggered' : '');
         container.appendChild(slot);
     }
 }
