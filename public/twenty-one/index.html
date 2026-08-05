@@ -399,7 +399,7 @@
                             <span id="public-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
                         </label>
                     </div>
-                    <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match with default settings</p>
+                    <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match with default settings. Game modes are disabled in Public.</p>
 
                     <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s; opacity: 0.5;">
                         <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic</span>
@@ -451,7 +451,7 @@
                             <option value="bomb">The Bomb</option>
                         </select>
 
-                        <label class="form-label">Game modes</label>
+                        <label class="form-label" id="game-modes-label">Game modes</label>
                         <div id="game-mode-checkboxes">
                             <label class="mode-chip" title="All trump grants auto-play immediately">
                                 <input type="checkbox" class="game-mode-checkbox" value="quickdraw" /> Quickdraw
@@ -465,7 +465,7 @@
                             <label class="mode-chip" title="Trump grants are mirrored to your opponent">
                                 <input type="checkbox" class="game-mode-checkbox" value="mirror" /> Mirror
                             </label>
-                            <label class="mode-chip" title="Per-player time banks instead of a reseting timer">
+                            <label class="mode-chip" title="Per-player time banks instead of a resetting timer">
                                 <input type="checkbox" class="game-mode-checkbox" value="blitz" /> Blitz
                             </label>
                         </div>

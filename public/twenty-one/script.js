@@ -107,6 +107,11 @@ function updateToggleVisual(prefix, isChecked) {
     }
 }
 
+function syncModeChipVisual(cb) {
+    const chip = cb.closest('.mode-chip');
+    if (chip) chip.classList.toggle('selected', cb.checked);
+}
+
 function updateLobbySettingsUI() {
     const publicToggle = document.getElementById('public-toggle');
     const perfectBotsToggle = document.getElementById('perfect-bots-toggle');
@@ -114,8 +119,12 @@ function updateLobbySettingsUI() {
 
     const botsContainer = document.getElementById('perfect-bots-container');
     const botsDesc = document.getElementById('bots-desc');
-
+    const timerContainer = document.getElementById('timer-toggle-container');
     const timerDesc = document.getElementById('timer-desc');
+
+    const gameModesWrapper = document.getElementById('game-mode-checkboxes');
+    const gameModesLabel = document.getElementById('game-modes-label');
+    const gameModeCheckboxes = document.querySelectorAll('.game-mode-checkbox');
 
     if (!publicToggle) return;
 
@@ -126,21 +135,31 @@ function updateLobbySettingsUI() {
         perfectBotsToggle.disabled = true;
         timerToggle.disabled = true;
 
-        [botsContainer, botsDesc, timerDesc].forEach(el => { if (el) el.style.opacity = 0.5; });
+        [botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => { if (el) el.style.opacity = "0.5"; });
 
         perfectBotsToggle.checked = false;
         updateToggleVisual('bots', false);
 
         timerToggle.checked = true;
         updateToggleVisual('timer', true);
+
+        gameModeCheckboxes.forEach(cb => {
+            cb.checked = false;
+            cb.disabled = true;
+            syncModeChipVisual(cb);
+        });
+        [gameModesWrapper, gameModesLabel].forEach(el => { if (el) el.style.opacity = "0.5"; });
     } else {
         perfectBotsToggle.disabled = false;
         timerToggle.disabled = false;
 
-        [botsContainer, botsDesc, timerDesc].forEach(el => { if (el) el.style.opacity = "1"; });
+        [botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => { if (el) el.style.opacity = "1"; });
 
         updateToggleVisual('bots', perfectBotsToggle.checked);
         updateToggleVisual('timer', timerToggle.checked);
+
+        gameModeCheckboxes.forEach(cb => { cb.disabled = false; });
+        [gameModesWrapper, gameModesLabel].forEach(el => { if (el) el.style.opacity = "1"; });
     }
 }
 
@@ -217,13 +236,17 @@ document.getElementById('join-btn').addEventListener('click', () => {
         code,
         playerName: username,
         token: reconnectToken,
-        deviceId: deviceId
+        deviceId: deviceId,
     });
 });
 
 function getSelectedGameModes() {
     return Array.from(document.querySelectorAll('.game-mode-checkbox:checked')).map(cb => cb.value);
 }
+
+document.querySelectorAll('.game-mode-checkbox').forEach(cb => {
+    cb.addEventListener('change', () => syncModeChipVisual(cb));
+});
 
 document.getElementById('start-btn').addEventListener('click', () => {
     const startBtn = document.getElementById('start-btn');
