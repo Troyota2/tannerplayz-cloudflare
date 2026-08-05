@@ -15,6 +15,7 @@ let hostId = null;
 
 const SAW_DISTANCE_TO_DEATH = 10;
 const CHAIR_MAX_CHARGES = 16;
+const BOMB_TOTAL_WIRES = 14;
 const BOMB_STRIKES_TO_LOSE = 2;
 
 let currentPlayers = [];
@@ -300,6 +301,26 @@ function renderHand(containerId, hand) {
     hand.forEach(card => container.appendChild(createCardElement(card)));
 }
 
+function renderWirePanel(containerId, wiresRemaining) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    for (let i = 0; i < BOMB_TOTAL_WIRES; i++) {
+        const strand = document.createElement('div');
+        strand.className = 'wire-stand' + (i < wiresRemaining ? '' : ' cut');
+        container.appendChild(strand);
+    }
+}
+
+function renderStrikeTrack(containerId, strikes) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    for (let i = 0; i < BOMB_STRIKES_TO_LOSE; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'strike-slot' + (i < strike ? ' triggered' : '');
+        container.appendChild(slot);
+    }
+}
+
 function renderKillerBar(data, myId, oppId) {
     document.getElementById('killer-saw').style.display = 'none';
     document.getElementById('killer-chair').style.display = 'none';
@@ -333,12 +354,22 @@ function renderKillerBar(data, myId, oppId) {
         document.getElementById('bomb-name-me').textContent = 'You';
         document.getElementById('bomb-name-opp').textContent = getPlayerName(oppId);
         document.getElementById('bomb-name-opp').title = getPlayerName(oppId);
-        document.getElementById('bomb-wires-me').textContent = data.killerState.wiresRemaining[myId];
-        document.getElementById('bomb-wires-opp').textContent = data.killerState.wiresRemaining[oppId];
-        document.getElementById('bomb-strikes-me').textContent =
-            '💥'.repeat(data.killerState.strikes[myId]) + '⬜'.repeat(BOMB_STRIKES_TO_LOSE - data.killerState.strikes[myId]);
-        document.getElementById('bomb-strikes-opp').textContent =
-            '💥'.repeat(data.killerState.strikes[oppId]) + '⬜'.repeat(BOMB_STRIKES_TO_LOSE - data.killerState.strikes[oppId]);
+
+        const wiresMe = data.killerState.wiresRemaining[myId];
+        const wiresOpp = data.killerState.wiresRemaining[oppId];
+
+        const wireLabelMe = document.getElementById('bomb-wires-me');
+        wireLabelMe.textContent = wiresMe > 0 ? `${wiresMe} wires left` : 'No wires left!';
+        wireLabelMe.classList.toggle('danger', wiresMe === 0);
+
+        const wireLabelOpp = document.getElementById('bomb-wires-opp');
+        wireLabelOpp.textContent = wiresOpp > 0 ? `${wiresOpp} wires left` : 'No wires left!';
+        wireLabelOpp.classList.toggle('danger', wiresOpp === 0);
+
+        renderWirePanel('bomb-wire-panel-me', wiresMe);
+        renderWirePanel('bomb-wire-panel-opp', wiresOpp);
+        renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
+        renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
 }
 
