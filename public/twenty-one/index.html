@@ -469,6 +469,12 @@
 
     .trump-card:hover { border-color: var(--accent-blue); }
 
+    .trump-card.table-trump {
+        cursor: default;
+        border-color: rgba(234,179,8,0.5);
+        background: rgba(234,179,8,0.08);
+    }
+
     .trump-card.disabled {
         opacity: 0.5;
         cursor: not-allowed;
@@ -512,6 +518,46 @@
         border-radius: 99px;
         background: rgba(34,197,94,0.15);
         color: #16a34a;
+    }
+
+    .standing-tag.at-risk {
+        background: rgba(249,115,22,0.15);
+        color: #ea580c;
+    }
+
+    .trump-toast {
+        display: none;
+        margin: 8px 0 0;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: rgba(79,70,229,0.15);
+        border: 1px solid var(--accent-blue);
+        color: var(--text-heading);
+        font-size: 13px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .trump-toast.visible {
+        display: block;
+        animation: toastFade 2.5s ease-out forwards;
+    }
+
+    @keyframes toastFade {
+        0% { opacity: 0; transform: translateY(-4px); }
+        10% { opacity: 1; transform: translateY(0); }
+        80% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+
+    @keyframes betFlash {
+        0% { color: #eab308; transform: scale(1.3); }
+        100% { color: var(--text-heading); transform: scale(1); }
+    }
+
+    #current-bet.flash {
+        display: inline-block;
+        animation: betFlash 0.6s ease-out;
     }
 
     #game-mode-checkboxes {
@@ -684,6 +730,8 @@
                     <p class="turn-indicator" id="turn-indicator"></p>
                 </div>
 
+                <div class="trump-toast" id="trump-toast"></div>
+
                 <div class="game-card" id="killer-status-bar">
                     <div class="killer-display" id="killer-saw">
                         <p class="killer-label">🪚 The Saw</p>
@@ -750,6 +798,11 @@
                 </div>
 
                 <div class="game-card">
+                    <p class="hand-owner-label">Opponent's Table Trumps</p>
+                    <div class="trump-row" id="opponent-table-trumps"></div>
+                </div>
+
+                <div class="game-card">
                     <p class="hand-owner-label">You</p>
                     <div class="hand-row" id="my-hand"></div>
                     <p class="hand-value" id="my-hand-value"></p>
@@ -759,6 +812,13 @@
                     <p class="hand-owner-label">Your Trumps</p>
                     <div class="trump-row" id="my-trumps"></div>
                 </div>
+
+                <div class="game-card">
+                    <p class="hand-owner-label">Your Table Trumps</p>
+                    <div class="trump-row" id="my-table-trumps"></div>
+                </div>
+
+                <div class="game-card action-bar">
 
                 <div class="game-card action-bar">
                     <button class="btn-primary" id="hit-btn">Hit</button>

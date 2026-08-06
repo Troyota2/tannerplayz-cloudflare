@@ -19,6 +19,9 @@ const BOMB_TOTAL_WIRES = 14;
 const BOMB_STRIKES_TO_LOSE = 2;
 
 let currentPlayers = [];
+let lastBet = null;
+let trumpToastQueue = [];
+let trumpToastActive = false;
 
 // --- SCREEN MANAGEMENT ---
 
@@ -320,6 +323,53 @@ function renderTrumpHand(containerId, trumps, canPlay) {
     });
 }
 
+function standingTagHtml(isStanding, isAtRisk) {
+    if (!isStanding) return '';
+    return isAtRisk
+        ? '<span class="standing-tag at-risk">Standing (stand again!)</span>'
+        : '<span class="standing-tag">Standing</span>';
+}
+
+function showTrumpToast(playerId, trump) {
+    const el = document.getElementById('trump-toast');
+    const name = trump.symbol ? trump.symbol : trump.name;
+    el.textContent = `${getPlayerName(playerId)} played ${name}`;
+    el.classList.remove('visible');
+    void el.offsetWidth;
+    el.classList.add('visible');
+}
+
+function queueTrumpToasts(plays) {
+    trumpToastQueue.push(...plays);
+    processTrumpToastQueue();
+}
+
+function processTrumpToastQueue() {
+    if (trumpToastActive || trumpToastQueue.length === 0) return;
+    trumpToastActive = true;
+    const { playerId, trump } = trumpToastQueue.shift();
+    showTrumpToast(playerId, trump);
+    setTimeout(() => {
+        trumpToastActive = false;
+        processTrumpToastQueue();
+    }, 2500);
+}
+
+function renderTableTrumps(containerId, trumps) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    trumps.forEach(trump => {
+        const div = document.createElement('div');
+        div.className = 'trump-card table-trump';
+        if (trump.symbol) {
+            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.symbol)}</span>`;
+        } else {
+            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.name)}</span><span class="trump-desc">${escapeHtml(trump.description)}</span>`;
+        }
+        container.appendChild(div);
+    });
+}
+
 function renderVoltagePanel(containerId, charges) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -427,10 +477,23 @@ function renderKillerBar(data, myId, oppId) {
 function renderGameState(data) {
     currentPlayers = data.players;
 
+    if (data.lastTrumpPlays && data.lastTrumpPlays.length > 0) {
+        const opponentPlays = data.lastTrumpPlays.filter(p => p.playerId !== myPlayerId);
+        if (opponentPlays.length > 0) queueTrumpToasts(opponentPlays);
+    }
+
     const oppId = data.turnOrder.find(id => id !== myPlayerId);
 
     document.getElementById('target-number').textContent = data.targetNumber;
-    document.getElementById('current-bet').textContent = data.bet;
+
+    const betEl = document.getElementById('current-bet');
+    if (lastBet !== null && data.bet !== lastBet) {
+        betEl.classList.remove('flash');
+        void betEl.offsetWidth;
+        betEl.classList.add('flash');
+    }
+    betEl.textContent = data.bet;
+    lastBet = data.bet;
 
     const activePlayerId = data.turnOrder[data.currentPlayerIndex];
     const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
@@ -442,19 +505,21 @@ function renderGameState(data) {
 
     renderKillerBar(data, myPlayerId, oppId);
     renderTrumpHand('my-trumps', data.trumps, isMyTurn);
+    renderTableTrumps('my-table-trumps', data.tableTrumps);
+    renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
 
     document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
     renderHand('my-hand', data.hand);
     renderHand('opponent-hand', data.opponentHand);
 
     document.getElementById('my-hand-value').innerHTML =
-        `Total: ${data.handValue}${data.standing ? '<span class="standing-tag">Standing</span>' : ''}`;
+        `Total: ${data.handValue}${standingTagHtml(data.standing, data.standing && isMyTurn)}`;
     
     const oppValueText = data.opponentHiddenCount > 0
         ? `${data.opponentVisibleValue} + ?`
         : `${data.opponentVisibleValue}`;
     document.getElementById('opponent-hand-value').innerHTML =
-        `Total: ${oppValueText}${data.opponentStanding ? '<span class="standing-tag">Standing</span>' : ''}`;
+        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, data.opponentStanding && !isMyTurn)}`;
 }
 
 document.getElementById('hit-btn').addEventListener('click', () => {
