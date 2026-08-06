@@ -304,21 +304,44 @@ function renderHand(containerId, hand) {
     hand.forEach(card => container.appendChild(createCardElement(card)));
 }
 
+function trumpCardInnerHtml(trump) {
+    const name = trump.symbol ? trump.symbol : trump.name;
+    const desc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
+    return `<span class="trump-name">${escapeHtml(name)}</span><span class="trump-desc">${escapeHtml(desc)}</span>`;
+}
+
+function attachExpandToggle(div) {
+    div.addEventListener('click', () => {
+        const wasExpanded = div.classList.contains('expanded');
+        document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
+        if (!wasExpanded) div.classList.add('expanded');
+    });
+}
+
 function renderTrumpHand(containerId, trumps, canPlay) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     trumps.forEach((trump, index) => {
         const div = document.createElement('div');
         div.className = 'trump-card' + (canPlay ? '' : ' disabled');
-        if (trump.symbol) {
-            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.symbol)}</span>`;
-        } else {
-            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.name)}</span><span class="trump-desc">${escapeHtml(trump.description)}</span>`;
-        }
-        div.addEventListener('click', () => {
+        div.innerHTML = trumpCardInnerHtml(trump);
+        attachExpandToggle(div);
+        div.addEventListener('dblclick', () => {
             if (!canPlay) return;
             socket.emit('play_trump', { code: roomCode, trumpIndex: index });
         });
+        container.appendChild(div);
+    });
+}
+
+function renderTableTrumps(containerId, trumps) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    trumps.forEach(trump => {
+        const div = document.createElement('div');
+        div.className = 'trump-card table-trump';
+        div.innerHTML = trumpCardInnerHtml(trump);
+        attachExpandToggle(div);
         container.appendChild(div);
     });
 }
@@ -353,21 +376,6 @@ function processTrumpToastQueue() {
         trumpToastActive = false;
         processTrumpToastQueue();
     }, 2500);
-}
-
-function renderTableTrumps(containerId, trumps) {
-    const container = document.getElementById(containerId);
-    container.innerHTML = '';
-    trumps.forEach(trump => {
-        const div = document.createElement('div');
-        div.className = 'trump-card table-trump';
-        if (trump.symbol) {
-            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.symbol)}</span>`;
-        } else {
-            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.name)}</span><span class="trump-desc">${escapeHtml(trump.description)}</span>`;
-        }
-        container.appendChild(div);
-    });
 }
 
 function renderVoltagePanel(containerId, charges) {
@@ -528,6 +536,17 @@ document.getElementById('hit-btn').addEventListener('click', () => {
 
 document.getElementById('stand-btn').addEventListener('click', () => {
     socket.emit('stand', roomCode);
+});
+
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.trump-card')) {
+        document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
+    }
+});
+
+document.getElementById('my-trumps-toggle').addEventListener('click', () => {
+    document.getElementById('my-trumps').classList.toggle('collapsed');
+    document.getElementById('my-trumps-icon').classList.toggle('collapsed');
 });
 
 // --- SOCKET EVENT ---

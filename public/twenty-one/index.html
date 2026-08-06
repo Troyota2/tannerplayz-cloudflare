@@ -182,9 +182,32 @@
     .match-info-row {
         display: flex;
         justify-content: space-around;
-        font-size: 14px;
-        color: var(--text-main);
+        gap: 8px;
         margin-bottom: 8px;
+    }
+
+    .match-info-stat {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        padding: 8px;
+        border-radius: 10px;
+        background: rgba(79,70,229,0.08);
+    }
+
+    .match-info-stat .stat-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-main);
+        opacity: 0.7;
+    }
+
+    .match-info-stat .stat-value {
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--text-heading);
     }
 
     .turn-indicator {
@@ -423,6 +446,24 @@
         margin: 0 0 10px;
     }
 
+    .trump-section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    .collapse-icon {
+        font-size: 12px;
+        color: var(--text-main);
+        opacity: 0.6;
+        transition: transform 0.2s ease;
+    }
+
+    .collapse-icon.collapsed { transform: rotate(-90deg); }
+
+    .trump-row.collapsed { display: none; }
+
     .hand-row {
         display: flex;
         gap: 8px;
@@ -457,23 +498,33 @@
         min-height: 50px;
     }
 
+    .table-trumps-columns {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .table-trumps-column {
+        flex: 1;
+        min-width: 130px;
+    }
+
     .trump-card {
-        padding: 8px 10px;
+        position: relative;
+        width: 46px;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px;
         border-radius: 8px;
         border: 1px solid rgba(128,128,128,0.3);
         background: var(--bg-main);
         cursor: pointer;
-        max-width: 140px;
         text-align: center;
     }
 
     .trump-card:hover { border-color: var(--accent-blue); }
-
-    .trump-card.table-trump {
-        cursor: default;
-        border-color: rgba(234,179,8,0.5);
-        background: rgba(234,179,8,0.08);
-    }
 
     .trump-card.disabled {
         opacity: 0.5;
@@ -481,18 +532,47 @@
         pointer-events: none;
     }
 
+    .trump-card.table-trump {
+        cursor: pointer;
+        border-color: rgba(234,179,8,0.5);
+        background: rgba(234,179,8,0.08);
+    }
+
     .trump-name {
-        display: block;
         font-weight: 700;
-        font-size: 13px;
+        font-size: 10px;
+        line-height: 1.1;
         color: var(--text-heading);
-        margin-bottom: 2px;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
 
     .trump-desc {
-        font-size: 11px;
+        display: none;
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        margin-bottom: 6px;
+        width: 160px;
+        max-width: 60vw;
+        padding: 8px;
+        border-radius: 6px;
+        background: var(--bg-main);
+        border: 1px solid var(--accent-blue);
         color: var(--text-main);
-        opacity: 0.7;
+        font-size: 11px;
+        font-weight: 400;
+        text-align: left;
+        z-index: 20;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+
+    .trump-card:hover .trump-desc,
+    .trump-card.expanded .trump-desc {
+        display: block;
     }
 
     .action-bar {
@@ -500,7 +580,12 @@
         gap: 10px;
     }
 
-    .action-bar button { flex: 1; }
+    .action-bar button {
+        flex: 1;
+        padding: 16px;
+        font-size: 17px;
+        min-height: 52px;
+    }
 
     .hand-value {
         font-size: 13px;
@@ -527,15 +612,20 @@
 
     .trump-toast {
         display: none;
-        margin: 8px 0 0;
-        padding: 8px 12px;
-        border-radius: 8px;
-        background: rgba(79,70,229,0.15);
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        z-index: 1000;
+        max-width: 90vw;
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: var(--bg-main);
         border: 1px solid var(--accent-blue);
         color: var(--text-heading);
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 600;
         text-align: center;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
     }
 
     .trump-toast.visible {
@@ -544,8 +634,8 @@
     }
 
     @keyframes toastFade {
-        0% { opacity: 0; transform: translateY(-4px); }
-        10% { opacity: 1; transform: translateY(0); }
+        0% { opacity: 0; transform: translate(-50%, -8px); }
+        10% { opacity: 1; transform: translate(-50%, 0); }
         80% { opacity: 1; }
         100% { opacity: 0; }
     }
@@ -724,8 +814,14 @@
 
                 <div class="game-card" id="match-info-bar">
                     <div class="match-info-row">
-                        <span>Target: <strong id="target-number">21</strong></span>
-                        <span>Bet: <strong id="current-bet">1</strong></span>
+                        <div class="match-info-stat">
+                            <span class="stat-label">Target</span>
+                            <span class="stat-value" id="target-number">21</span>
+                        </div>
+                        <div class="match-info-stat">
+                            <span class="stat-label">Bet</span>
+                            <span class="stat-value" id="current-bet">1</span>
+                        </div>
                     </div>
                     <p class="turn-indicator" id="turn-indicator"></p>
                 </div>
@@ -798,27 +894,31 @@
                 </div>
 
                 <div class="game-card">
-                    <p class="hand-owner-label">Opponent's Table Trumps</p>
-                    <div class="trump-row" id="opponent-table-trumps"></div>
-                </div>
-
-                <div class="game-card">
                     <p class="hand-owner-label">You</p>
                     <div class="hand-row" id="my-hand"></div>
                     <p class="hand-value" id="my-hand-value"></p>
                 </div>
 
                 <div class="game-card">
-                    <p class="hand-owner-label">Your Trumps</p>
+                    <div class="trump-section-header" id="my-trumps-toggle">
+                        <p class="hand-owner-label">Your Trumps</p>
+                        <span class="collapse-icon" id="my-trumps-icon">▾</span>
+                    </div>
                     <div class="trump-row" id="my-trumps"></div>
                 </div>
 
                 <div class="game-card">
-                    <p class="hand-owner-label">Your Table Trumps</p>
-                    <div class="trump-row" id="my-table-trumps"></div>
+                    <div class="table-trumps-columns">
+                        <div class="table-trumps-column">
+                            <p class="hand-owner-label">Your Table Trumps</p>
+                            <div class="trump-row" id="my-table-trumps"></div>
+                        </div>
+                        <div class="table-trumps-column">
+                            <p class="hand-owner-label">Opponent's Table Trumps</p>
+                            <div class="trump-row" id="opponent-table-trumps"></div>
+                        </div>
+                    </div>
                 </div>
-
-                <div class="game-card action-bar">
 
                 <div class="game-card action-bar">
                     <button class="btn-primary" id="hit-btn">Hit</button>
