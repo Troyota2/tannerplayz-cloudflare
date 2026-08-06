@@ -218,6 +218,45 @@
         margin: 0;
     }
 
+    .timer-bar-wrap {
+        width: 100%;
+        height: 6px;
+        border-radius: 4px;
+        background: rgba(128,128,128,0.2);
+        overflow: hidden;
+        margin-top: 6px;
+        display: none;
+    }
+
+    .timer-bar-fill {
+        height: 100%;
+        width: 100%;
+        background: var(--accent-blue);
+        border-radius: 4px;
+    }
+
+    .timer-bar-fill.low { background: #eab308; }
+    .timer-bar-fill.critical { background: #dc2626; }
+
+    .blitz-timer-row {
+        display: none;
+        gap: 12px;
+        margin-top: 6px;
+    }
+
+    .blitz-timer-block { flex: 1; }
+
+    .blitz-timer-label {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-main);
+        opacity: 0.6;
+        display: block;
+        margin-bottom: 2px;
+    }
+
     .killer-display { display: none; }
 
     .killer-label {
@@ -491,6 +530,49 @@
         background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
     }
 
+    .flip-card {
+        background: none;
+        border: none;
+        padding: 0;
+        perspective: 600px;
+    }
+
+    .flip-card-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .flip-card.revealing .flip-card-inner {
+        transform: rotateY(180deg);
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        font-weight: 800;
+    }
+
+    .flip-card-back {
+        background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
+    }
+
+    .flip-card-front {
+        background: var(--bg-main);
+        border: 1px solid rgba(128,128,128,0.3);
+        color: var(--text-heading);
+        transform: rotateY(180deg);
+    }
+
     @keyframes newCardPop {
         0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); transform: scale(1.12); }
         60% { box-shadow: 0 0 12px 4px rgba(34,197,94,0.35); transform: scale(1); }
@@ -539,6 +621,16 @@
     .trump-card.disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    @keyframes trumpPlayPulse {
+        0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(79,70,229,0.6); opacity: 1; }
+        40% { transform: scale(1.15); box-shadow: 0 0 16px 6px rgba(79,70,229,0.5); opacity: 1; }
+        100% { transform: scale(0.85); box-shadow: 0 0 0 0 rgba(79,70,229,0); opacity: 0; }
+    }
+
+    .trump-card.playing {
+        animation: trumpPlayPulse 0.5s ease-in forwards;
         pointer-events: none;
     }
 
@@ -883,6 +975,25 @@
                         </div>
                     </div>
                     <p class="turn-indicator" id="turn-indicator"></p>
+
+                    <div class="timer-bar-wrap" id="timer-bar-standard">
+                        <div class="timer-bar-fill" id="timer-bar-standard-fill"></div>
+                    </div>
+
+                    <div class="blitz-timer-row" id="timer-bar-blitz">
+                        <div class="blitz-timer-block">
+                            <span class="blitz-timer-label">You</span>
+                            <div class="timer-bar-wrap">
+                                <div class="timer-bar-fill" id="timer-bar-blitz-me"></div>
+                            </div>
+                        </div>
+                        <div class="blitz-timer-block">
+                            <span class="blitz-timer-label" id="blitz-timer-label-opp">Opponent</span>
+                            <div class="timer-bar-wrap">
+                                <div class="timer-bar-fill" id="timer-bar-blitz-opp"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="trump-toast" id="trump-toast"></div>
