@@ -325,6 +325,23 @@ function createFlipCardElement(card) {
     return outer;
 }
 
+function createLoserCardElement() {
+    const outer = document.createElement('div');
+    outer.className = 'card flip-card';
+    outer.innerHTML = `
+        <div class="flip-card-inner">
+            <div class="flip-card-back"></div>
+            <div class="flip-card-front loser-card-front">L</div>
+        </div>
+    `;
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            outer.classList.add('revealing');
+        });
+    });
+    return outer;
+}
+
 function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -397,41 +414,52 @@ function renderTrumpHand(containerId, trumps, canPlay) {
 }
 
 function animateDealSequence(data, isMyTurn) {
-    document.getElementById('my-hand').innerHTML = '';
-    document.getElementById('opponent-hand').innerHTML = '';
-    document.getElementById('my-trumps').innerHTML = '';
-
-    const steps = data.dealSequence;
+    const myHandEl = document.getElementById('my-hand');
+    const oppHandEl = document.getElementById('opponent-hand');
+    const myTrumpsEl = document.getElementById('my-trumps');
     const myToken = dealAnimationToken;
-    let i = 0;
 
-    function playNextStep() {
+    const existingCards = [...myHandEl.children, ...oppHandEl.children];
+    existingCards.forEach(el => el.classList.add('card-exit'));
+    const exitDelay = existingCards.length ? 300 : 0;
+
+    setTimeout(() => {
         if (myToken !== dealAnimationToken) return;
-        if (i >= steps.length) {
-            lastMyHandLength = data.hand.length;
-            lastOpponentHandLength = data.opponentHand.length;
-            return;
+        myHandEl.innerHTML = '';
+        oppHandEl.innerHTML = '';
+        myTrumpsEl.innerHTML = '';
+
+        const steps = data.dealSequence;
+        let i = 0;
+
+        function playNextStep() {
+            if (myToken !== dealAnimationToken) return;
+            if (i >= steps.length) {
+                lastMyHandLength = data.hand.length;
+                lastOpponentHandLength = data.opponentHand.length;
+                return;
+            }
+            const step = steps[i];
+            i++;
+
+            const isMe = step.playerId === myPlayerId;
+            const handContainerId = isMe ? 'my-hand' : 'opponent-hand';
+
+            if (step.type === 'hidden' || step.type === 'shown') {
+                const sourceHand = isMe ? data.hand : data.opponentHand;
+                const card = step.type === 'hidden' ? sourceHand[0] : sourceHand[1];
+                const el = createCardElement(card);
+                el.classList.add('new-card');
+                document.getElementById(handContainerId).appendChild(el);
+            } else if (step.type === 'trump' && isMe) {
+                renderTrumpHand('my-trumps', data.trumps, isMyTurn);
+            }
+
+            setTimeout(playNextStep, DEAL_STEP_DELAY_MS);
         }
-        const step = steps[i];
-        i++;
 
-        const isMe = step.playerId === myPlayerId;
-        const handContainerId = isMe ? 'my-hand' : 'opponent-hand';
-
-        if (step.type === 'hidden' || step.type === 'shown') {
-            const sourceHand = isMe ? data.hand : data.opponentHand;
-            const card = step.type === 'hidden' ? sourceHand[0] : sourceHand[1];
-            const el = createCardElement(card);
-            el.classList.add('new-card');
-            document.getElementById(handContainerId).appendChild(el);
-        } else if (step.type === 'trump' && isMe) {
-            renderTrumpHand('my-trumps', data.trumps, isMyTurn);
-        }
-
-        setTimeout(playNextStep, DEAL_STEP_DELAY_MS);
-    }
-
-    playNextStep();
+        playNextStep();
+    }, exitDelay);
 }
 
 function renderTableTrumps(containerId, trumps) {
@@ -713,9 +741,18 @@ function renderGameState(data) {
         renderHand('opponent-hand', isRoundEnd ? data.opponentHandRevealed : data.opponentHand, oppNewCount, isRoundEnd);
         lastMyHandLength = data.hand.length;
         lastOpponentHandLength = data.opponentHand.length;
+
+        if (isRoundEnd) {
+            if (data.hasLoserCard) {
+                document.getElementById('my-hand').appendChild(createLoserCardElement());
+            }
+            if (data.opponentHasLoserCard) {
+                document.getElementById('opponent-hand').appendChild(createLoserCardElement());
+            }
+        }
     }
 
-    const bothStood = data.standing && data.opponentStanding;
+    const bothStood = data.consecutiveStands >= 2;
 
     document.getElementById('my-hand-value').innerHTML =
         `Total: ${data.handValue}${standingTagHtml(data.standing, data.standing && isMyTurn, bothStood)}`;
