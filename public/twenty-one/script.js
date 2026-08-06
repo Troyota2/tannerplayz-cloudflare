@@ -346,8 +346,9 @@ function renderTableTrumps(containerId, trumps) {
     });
 }
 
-function standingTagHtml(isStanding, isAtRisk) {
+function standingTagHtml(isStanding, isAtRisk, bothStood) {
     if (!isStanding) return '';
+    if (bothStood) return '<span class="standing-tag both-stood">Round Over</span>';
     return isAtRisk
         ? '<span class="standing-tag at-risk">Standing (stand again!)</span>'
         : '<span class="standing-tag">Standing</span>';
@@ -360,6 +361,30 @@ function showTrumpToast(playerId, trump) {
     el.classList.remove('visible');
     void el.offsetWidth;
     el.classList.add('visible');
+}
+
+function showRoundBanner(roundEndInfo) {
+    const el = document.getElementById('round-banner');
+    let text, cls;
+    if (roundEndInfo.tie) {
+        text = `Round ${roundEndInfo.roundNumber} — Tied!`;
+        cls = 'tie';
+    } else if (roundEndInfo.loserId === myPlayerId) {
+        text = `Round ${roundEndInfo.roundNumber} — You Lost`;
+        cls = 'lose';
+    } else {
+        text = `Round ${roundEndInfo.roundNumber} — You Won`;
+        cls = 'win';
+    }
+    el.textContent = text;
+    el.className = 'round-banner';
+    void el.offsetWidth;
+    el.classList.add('visible', cls);
+
+    const killerBar = document.getElementById('killer-status-bar');
+    killerBar.classList.remove('pulse');
+    void killerBar.offsetWidth;
+    killerBar.classList.add('pulse');
 }
 
 function queueTrumpToasts(plays) {
@@ -490,6 +515,10 @@ function renderGameState(data) {
         if (opponentPlays.length > 0) queueTrumpToasts(opponentPlays);
     }
 
+    if (data.roundEndInfo) {
+        showRoundBanner(data.roundEndInfo);
+    }
+
     const oppId = data.turnOrder.find(id => id !== myPlayerId);
 
     document.getElementById('target-number').textContent = data.targetNumber;
@@ -520,14 +549,16 @@ function renderGameState(data) {
     renderHand('my-hand', data.hand);
     renderHand('opponent-hand', data.opponentHand);
 
+    const bothStood = data.standing && data.opponentStanding;
+
     document.getElementById('my-hand-value').innerHTML =
-        `Total: ${data.handValue}${standingTagHtml(data.standing, data.standing && isMyTurn)}`;
+        `Total: ${data.handValue}${standingTagHtml(data.standing, data.standing && isMyTurn, bothStood)}`;
     
     const oppValueText = data.opponentHiddenCount > 0
         ? `${data.opponentVisibleValue} + ?`
         : `${data.opponentVisibleValue}`;
     document.getElementById('opponent-hand-value').innerHTML =
-        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, data.opponentStanding && !isMyTurn)}`;
+        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, data.opponentStanding && !isMyTurn, bothStood)}`;
 }
 
 document.getElementById('hit-btn').addEventListener('click', () => {

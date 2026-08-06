@@ -610,6 +610,11 @@
         color: #ea580c;
     }
 
+    .standing-tag.both-stood {
+        background: rgba(59,130,246,0.15);
+        color: #2563eb;
+    }
+
     .trump-toast {
         display: none;
         position: fixed;
@@ -638,6 +643,48 @@
         10% { opacity: 1; transform: translate(-50%, 0); }
         80% { opacity: 1; }
         100% { opacity: 0; }
+    }
+
+    .round-banner {
+        display: none;
+        position: fixed;
+        top: 80px;
+        left: 50%;
+        z-index: 999;
+        max-width: 90vw;
+        padding: 14px 24px;
+        border-radius: 12px;
+        font-size: 18px;
+        font-weight: 800;
+        text-align: center;
+        color: white;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    .round-banner.visible {
+        display: block;
+        animation: roundBannerFade 4s ease-in-out forwards;
+    }
+
+    .round-banner.win { background: #16a34a; }
+    .round-banner.lose { background: #dc2626; }
+    .round-banner.tie { background: #64748b; }
+
+    @keyframes roundBannerFade {
+        0% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+        8% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        85% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+
+    @keyframes killerPulse {
+        0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.4); }
+        50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); }
+        100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+    }
+
+    #killer-status-bar.pulse {
+        animation: killerPulse 1.2s ease-out;
     }
 
     @keyframes betFlash {
@@ -828,6 +875,8 @@
 
                 <div class="trump-toast" id="trump-toast"></div>
 
+                <div class="round-banner" id="round-banner"></div>
+
                 <div class="game-card" id="killer-status-bar">
                     <div class="killer-display" id="killer-saw">
                         <p class="killer-label">🪚 The Saw</p>
@@ -894,6 +943,19 @@
                 </div>
 
                 <div class="game-card">
+                    <div class="table-trumps-columns">
+                        <div class="table-trumps-column">
+                            <p class="hand-owner-label">Your Table Trumps</p>
+                            <div class="trump-row" id="my-table-trumps"></div>
+                        </div>
+                        <div class="table-trumps-column">
+                            <p class="hand-owner-label">Opponent's Table Trumps</p>
+                            <div class="trump-row" id="opponent-table-trumps"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="game-card">
                     <p class="hand-owner-label">You</p>
                     <div class="hand-row" id="my-hand"></div>
                     <p class="hand-value" id="my-hand-value"></p>
@@ -905,19 +967,6 @@
                         <span class="collapse-icon" id="my-trumps-icon">▾</span>
                     </div>
                     <div class="trump-row" id="my-trumps"></div>
-                </div>
-
-                <div class="game-card">
-                    <div class="table-trumps-columns">
-                        <div class="table-trumps-column">
-                            <p class="hand-owner-label">Your Table Trumps</p>
-                            <div class="trump-row" id="my-table-trumps"></div>
-                        </div>
-                        <div class="table-trumps-column">
-                            <p class="hand-owner-label">Opponent's Table Trumps</p>
-                            <div class="trump-row" id="opponent-table-trumps"></div>
-                        </div>
-                    </div>
                 </div>
 
                 <div class="game-card action-bar">
