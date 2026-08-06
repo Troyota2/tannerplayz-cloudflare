@@ -491,6 +491,16 @@
         background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
     }
 
+    @keyframes newCardPop {
+        0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); transform: scale(1.12); }
+        60% { box-shadow: 0 0 12px 4px rgba(34,197,94,0.35); transform: scale(1); }
+        100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); transform: scale(1); }
+    }
+
+    .card.new-card {
+        animation: newCardPop 1.6s ease-out;
+    }
+
     .trump-row {
         display: flex;
         gap: 8px;
@@ -798,6 +808,8 @@
                     <button class="btn-primary" id="create-btn" style="margin-top:12px;">Create room</button>
 
                     <p class="error-msg" id="lobby-error"></p>
+
+                    <a target="_blank" class="link" href="https://servers.tannerplayz.com/twenty-one" style="display:block;text-align:center;margin-top:8px;">Server Status</a>
                 </div>
             </div>
 

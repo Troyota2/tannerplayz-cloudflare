@@ -22,6 +22,8 @@ let currentPlayers = [];
 let lastBet = null;
 let trumpToastQueue = [];
 let trumpToastActive = false;
+let lastMyHandLength = 0;
+let lastOpponentHandLength = 0;
 
 // --- SCREEN MANAGEMENT ---
 
@@ -298,10 +300,16 @@ function createCardElement(card) {
     return div;
 }
 
-function renderHand(containerId, hand) {
+function renderHand(containerId, hand, newCount = 0) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    hand.forEach(card => container.appendChild(createCardElement(card)));
+    hand.forEach((card, index) => {
+        const el = createCardElement(card);
+        if (index >= hand.length - newCount) {
+            el.classList.add('new-card');
+        }
+        container.appendChild(el);
+    });
 }
 
 function trumpCardInnerHtml(trump) {
@@ -546,8 +554,12 @@ function renderGameState(data) {
     renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
 
     document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
-    renderHand('my-hand', data.hand);
-    renderHand('opponent-hand', data.opponentHand);
+    const myNewCount = Math.max(0, data.hand.length - lastMyHandLength);
+    const oppNewCount = Math.max(0, data.opponentHand.length - lastOpponentHandLength);
+    renderHand('my-hand', data.hand, myNewCount);
+    renderHand('opponent-hand', data.opponentHand, oppNewCount);
+    lastMyHandLength = data.hand.length;
+    lastOpponentHandLength = data.opponentHand.length;
 
     const bothStood = data.standing && data.opponentStanding;
 
