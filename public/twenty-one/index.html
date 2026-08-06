@@ -205,25 +205,50 @@
         color: var(--text-heading);
     }
 
+    .saw-danger-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 700;
+        margin: 0 4px;
+    }
+
+    .saw-danger-left, .saw-danger-right {
+        color: var(--text-main);
+        opacity: 0.6;
+        transition: color 0.3s, opacity 0.3s;
+    }
+
+    .saw-danger-left.critical, .saw-danger-right.critical {
+        color: #dc2626;
+        opacity: 1;
+    }
+
     .saw-track {
         position: relative;
-        height: 10px;
-        border-radius: 6px;
-        background: linear-gradient(to right, #dc2626, rgba(128,128,128,0.15) 45%, rgba(128,128,128,0.15) 55%, #dc2626);
-        margin: 14px 4px 0;
+        height: 14px;
+        border-radius: 7px;
+        background: linear-gradient(to right, #dc2626, rgba(128,128,128,0.15) 42%, rgba(128,128,128,0.15) 58%, #dc2626);
+        margin: 6px 10px 0;
+        box-shadow: inset 0 0 0 1px rgba(128,128,128,0.15);
     }
 
     .saw-marker {
         position: absolute;
-        top: -5px;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background: var(--accent-blue);
-        border: 2px solid var(--bg-main);
+        top: 50%;
         left: 50%;
-        transform: translateX(-50%);
-        transition: left 0.4s ease;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--bg-main);
+        border: 2px solid var(--accent-blue);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        transform: translate(-50%, -50%);
+        transition: left 0.5s ease;
+        box-shadow: 0 0 8px rgba(79,70,229,0.5);
     }
 
     .saw-labels {
@@ -264,6 +289,59 @@
         background: #dc2626;
         width: 0%;
         transition: width 0.4s ease;
+    }
+
+    .chair-player-block { margin-bottom: 16px; }
+    .chair-player-block:last-child { margin-bottom: 0; }
+
+    .chair-player-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 13px;
+        color: var(--text-main);
+        margin-bottom: 6px;
+    }
+
+    .chair-player-header span:first-child {
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 65%;
+    }
+
+    .chair-charge-count {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main);
+        opacity: 0.7;
+        transition: color 0.2s, opacity 0.2s;
+    }
+
+    .chair-charge-count.danger { color: #dc2626; opacity: 1; }
+
+    .voltage-panel {
+        display: flex;
+        gap: 2px;
+    }
+
+    .voltage-segment {
+        flex: 1;
+        height: 14px;
+        border-radius: 2px;
+        background: rgba(128,128,128,0.15);
+        transition: background 0.3s, box-shadow 0.3s;
+    }
+
+    .voltage-segment.charged-low {
+        background: linear-gradient(180deg, #fbbf24, #d97706);
+        box-shadow: 0 0 4px rgba(251,191,36,0.5);
+    }
+
+    .voltage-segment.charged-high {
+        background: linear-gradient(180deg, #f87171, #dc2626);
+        box-shadow: 0 0 6px rgba(220,38,38,0.6);
     }
 
     .bomb-player-block { margin-bottom: 16px; }
@@ -563,7 +641,13 @@
                 <div class="game-card" id="killer-status-bar">
                     <div class="killer-display" id="killer-saw">
                         <p class="killer-label">🪚 The Saw</p>
-                        <div class="saw-track"><div class="saw-marker" id="saw-marker"></div></div>
+                        <div class="saw-danger-labels">
+                            <span class="saw-danger-left" id="saw-danger-left"></span>
+                            <span class="saw-danger-right" id="saw-danger-right"></span>
+                        </div>
+                        <div class="saw-track">
+                            <div class="saw-marker" id="saw-marker">🪚</div>
+                        </div>
                         <div class="saw-labels">
                             <span id="saw-label-left"></span>
                             <span id="saw-label-right"></span>
@@ -572,15 +656,21 @@
 
                     <div class="killer-display" id="killer-chair">
                         <p class="killer-label">🪑 The Chair</p>
-                        <div class="charge-row">
-                            <span id="chair-name-me"></span>
-                            <div class="charge-bar"><div class="charge-fill" id="chair-fill-me"></div></div>
-                            <span id="chair-count-me"></span>
+
+                        <div class="chair-player-block">
+                            <div class="chair-player-header">
+                                <span id="chair-name-me"></span>
+                                <span class="chair-charge-count" id="chair-count-me"></span>
+                            </div>
+                            <div class="voltage-panel" id="chair-voltage-panel-me"></div>
                         </div>
-                        <div class="charge-row">
-                            <span id="chair-name-opp"></span>
-                            <div class="charge-bar"><div class="charge-fill" id="chair-fill-opp"></div></div>
-                            <span id="chair-count-opp"></span>
+
+                        <div class="chair-player-block">
+                            <div class="chair-player-header">
+                                <span id="chair-name-opp"></span>
+                                <span class="chair-charge-count" id="chair-count-opp"></span>
+                            </div>
+                            <div class="voltage-panel" id="chair-voltage-panel-opp"></div>
                         </div>
                     </div>
 

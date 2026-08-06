@@ -301,6 +301,19 @@ function renderHand(containerId, hand) {
     hand.forEach(card => container.appendChild(createCardElement(card)));
 }
 
+function renderVoltagePanel(containerId, charges) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    const highThreshold = CHAIR_MAX_CHARGES * 0.7;
+    for (let i = 0; i < CHAIR_MAX_CHARGES; i++) {
+        const segment = document.createElement('div');
+        segment.className = i < charges
+            ? 'voltage-segment ' + (i < highThreshold ? 'charged-low' : 'charged-high')
+            : 'voltage-segment';
+        container.appendChild(segment);
+    }
+}
+
 function renderWirePanel(containerId, wiresRemaining) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -334,6 +347,17 @@ function renderKillerBar(data, myId, oppId) {
         const position = data.killerState.position;
         const percent = ((position + SAW_DISTANCE_TO_DEATH) / (SAW_DISTANCE_TO_DEATH * 2)) * 100;
         document.getElementById('saw-marker').style.left = `${percent}%`;
+
+        const distLeft = position + SAW_DISTANCE_TO_DEATH;
+        const distRight = SAW_DISTANCE_TO_DEATH - position;
+
+        const dangerLeftEl = document.getElementById('saw-danger-left');
+        const dangerRightEl = document.getElementById('saw-danger-right');
+        dangerLeftEl.textContent = `${distLeft} to death`;
+        dangerRightEl.textContent = `${distRight} to death`;
+        dangerLeftEl.classList.toggle('critical', distLeft <= 3);
+        dangerRightEl.classList.toggle('critical', distRight <= 3);
+
         document.getElementById('saw-label-left').textContent =
             `${getPlayerName(p0)}${p0 === myId ? ' (You)' : ''}`;
         document.getElementById('saw-label-right').textContent =
@@ -342,13 +366,21 @@ function renderKillerBar(data, myId, oppId) {
         document.getElementById('killer-chair').style.display = 'block';
         const myCharges = data.killerState.charges[myId];
         const oppCharges = data.killerState.charges[oppId];
+
         document.getElementById('chair-name-me').textContent = 'You';
         document.getElementById('chair-name-opp').textContent = getPlayerName(oppId);
         document.getElementById('chair-name-opp').title = getPlayerName(oppId);
-        document.getElementById('chair-fill-me').style.width = `${(myCharges / CHAIR_MAX_CHARGES) * 100}%`;
-        document.getElementById('chair-fill-opp').style.width = `${(oppCharges / CHAIR_MAX_CHARGES) * 100}%`;
-        document.getElementById('chair-count-me').textContent = `${myCharges}/${CHAIR_MAX_CHARGES}`;
-        document.getElementById('chair-count-opp').textContent = `${oppCharges}/${CHAIR_MAX_CHARGES}`;
+
+        const countMeEl = document.getElementById('chair-count-me');
+        countMeEl.textContent = `${myCharges}/${CHAIR_MAX_CHARGES}`;
+        countMeEl.classList.toggle('danger', myCharges >= CHAIR_MAX_CHARGES * 0.7);
+
+        const countOppEl = document.getElementById('chair-count-opp');
+        countOppEl.textContent = `${oppCharges}/${CHAIR_MAX_CHARGES}`;
+        countOppEl.classList.toggle('danger', oppCharges >= CHAIR_MAX_CHARGES * 0.7);
+
+        renderVoltagePanel('chair-voltage-panel-me', myCharges);
+        renderVoltagePanel('chair-voltage-panel-opp', oppCharges);
     } else if (killerType === 'bomb') {
         document.getElementById('killer-bomb').style.display = 'block';
         document.getElementById('bomb-name-me').textContent = 'You';
