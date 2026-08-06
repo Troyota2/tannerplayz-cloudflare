@@ -706,17 +706,22 @@ function renderGameState(data) {
         myFill.parentElement.style.display = 'block';
         oppFill.parentElement.style.display = 'block';
 
+        const activePlayerObj = data.players.find(p => p.id === activePlayerId);
+        const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
+
         if (activePlayerId === myPlayerId) {
             updateTimerBar(myFill, data.turnRemainingSeconds, BLITZ_BASE_TIME_MS / 1000, true);
             updateTimerBar(oppFill, oppBankMs / 1000, BLITZ_BASE_TIME_MS / 1000, false);
         } else {
-            updateTimerBar(oppFill, data.turnRemainingSeconds, BLITZ_BASE_TIME_MS / 1000, true);
+            updateTimerBar(oppFill, data.turnRemainingSeconds, BLITZ_BASE_TIME_MS / 1000, !isBotTurn);
             updateTimerBar(myFill, myBankMs / 1000, BLITZ_BASE_TIME_MS / 1000, false);
         }
     } else {
         timerBlitzEl.style.display = 'none';
         timerStandardEl.style.display = 'block';
-        updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, STANDARD_BASE_TIME_MS / 1000, true);
+        const activePlayerObj = data.players.find(p => p.id === activePlayerId);
+        const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
+        updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, STANDARD_BASE_TIME_MS / 1000, !isBotTurn);
     }
 
     document.getElementById('hit-btn').disabled = !isMyTurn;
