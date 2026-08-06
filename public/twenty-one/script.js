@@ -474,11 +474,11 @@ function renderTableTrumps(containerId, trumps) {
     });
 }
 
-function standingTagHtml(isStanding, isAtRisk, bothStood) {
+function standingTagHtml(isStanding, showStandAgain, bothStood) {
     if (!isStanding) return '';
     if (bothStood) return '<span class="standing-tag both-stood">Round Over</span>';
-    return isAtRisk
-        ? '<span class="standing-tag at-risk">Standing (stand again!)</span>'
+    return showStandAgain
+        ? '<span class="standing-tag at-risk">Trump played — stand again!</span>'
         : '<span class="standing-tag">Standing</span>';
 }
 
@@ -760,13 +760,13 @@ function renderGameState(data) {
     const bothStood = data.consecutiveStands >= 2;
 
     document.getElementById('my-hand-value').innerHTML =
-        `Total: ${data.handValue}${standingTagHtml(data.standing, data.standing && isMyTurn, bothStood)}`;
+        `Total: ${data.handValue}${standingTagHtml(data.standing, data.standAgainNotice === myPlayerId, bothStood)}`;
     
     const oppValueText = isRoundEnd
         ? `${data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0)}`
         : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
     document.getElementById('opponent-hand-value').innerHTML =
-        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, data.opponentStanding && !isMyTurn, bothStood)}`;
+        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, data.standAgainNotice === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
         if (isRoundEnd) {
