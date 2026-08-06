@@ -301,6 +301,25 @@ function renderHand(containerId, hand) {
     hand.forEach(card => container.appendChild(createCardElement(card)));
 }
 
+function renderTrumpHand(containerId, trumps, canPlay) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    trumps.forEach((trump, index) => {
+        const div = document.createElement('div');
+        div.className = 'trump-card' + (canPlay ? '' : ' disabled');
+        if (trump.symbol) {
+            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.symbol)}</span>`;
+        } else {
+            div.innerHTML = `<span class="trump-name">${escapeHtml(trump.name)}</span><span class="trump-desc">${escapeHtml(trump.description)}</span>`;
+        }
+        div.addEventListener('click', () => {
+            if (!canPlay) return;
+            socket.emit('play_trump', { code: roomCode, trumpIndex: index });
+        });
+        container.appendChild(div);
+    });
+}
+
 function renderVoltagePanel(containerId, charges) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -414,10 +433,15 @@ function renderGameState(data) {
     document.getElementById('current-bet').textContent = data.bet;
 
     const activePlayerId = data.turnOrder[data.currentPlayerIndex];
+    const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
     document.getElementById('turn-indicator').textContent =
         activePlayerId === myPlayerId ? "Your turn" : `${getPlayerName(activePlayerId)}'s turn`;
 
+    document.getElementById('hit-btn').disabled = !isMyTurn;
+    document.getElementById('stand-btn').disabled = !isMyTurn;
+
     renderKillerBar(data, myPlayerId, oppId);
+    renderTrumpHand('my-trumps', data.trumps, isMyTurn);
 
     document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
     renderHand('my-hand', data.hand);
@@ -432,6 +456,14 @@ function renderGameState(data) {
     document.getElementById('opponent-hand-value').innerHTML =
         `Total: ${oppValueText}${data.opponentStanding ? '<span class="standing-tag">Standing</span>' : ''}`;
 }
+
+document.getElementById('hit-btn').addEventListener('click', () => {
+    socket.emit('hit', roomCode);
+});
+
+document.getElementById('stand-btn').addEventListener('click', () => {
+    socket.emit('stand', roomCode);
+});
 
 // --- SOCKET EVENT ---
 

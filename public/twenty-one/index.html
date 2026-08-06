@@ -450,6 +450,52 @@
         background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
     }
 
+    .trump-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-height: 50px;
+    }
+
+    .trump-card {
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(128,128,128,0.3);
+        background: var(--bg-main);
+        cursor: pointer;
+        max-width: 140px;
+        text-align: center;
+    }
+
+    .trump-card:hover { border-color: var(--accent-blue); }
+
+    .trump-card.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    .trump-name {
+        display: block;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--text-heading);
+        margin-bottom: 2px;
+    }
+
+    .trump-desc {
+        font-size: 11px;
+        color: var(--text-main);
+        opacity: 0.7;
+    }
+
+    .action-bar {
+        display: flex;
+        gap: 10px;
+    }
+
+    .action-bar button { flex: 1; }
+
     .hand-value {
         font-size: 13px;
         color: var(--text-main);
@@ -707,6 +753,16 @@
                     <p class="hand-owner-label">You</p>
                     <div class="hand-row" id="my-hand"></div>
                     <p class="hand-value" id="my-hand-value"></p>
+                </div>
+
+                <div class="game-card">
+                    <p class="hand-owner-label">Your Trumps</p>
+                    <div class="trump-row" id="my-trumps"></div>
+                </div>
+
+                <div class="game-card action-bar">
+                    <button class="btn-primary" id="hit-btn">Hit</button>
+                    <button class="btn-secondary" id="stand-btn">Stand</button>
                 </div>
             </div>
 
