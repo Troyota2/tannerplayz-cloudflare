@@ -30,6 +30,8 @@ let lastOpponentHandLength = 0;
 let pendingRoundReset = false;
 let dealAnimationToken = 0;
 let trumpPlayLocked = false;
+let lastMyHandSnapshot = '';
+let lastOpponentHandSnapshot = '';
 
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -342,6 +344,28 @@ function createLoserCardElement() {
     return outer;
 }
 
+function animateHandRefresh(containerId, hand, highlightIndex = null) {
+    const container = document.getElementById(containerId);
+    const existingCards = [...container.children];
+    const delay = existingCards.length ? 300 : 0;
+    existingCards.forEach(el => el.classList.add('card-exit'));
+    setTimeout(() => {
+        renderHand(containerId, hand, hand.length); // hand.length as newCount = every card flips in
+        if (highlightIndex !== null && container.children[highlightIndex]) {
+            container.children[highlightIndex].classList.add('trump-highlight');
+        }
+    }, delay);
+}
+
+function showMyLoserCardIfMissing(afterRefresh) {
+    const apply = () => {
+        if (!document.querySelector('#my-hand .loser-card-front')) {
+            document.getElementById('my-hand').appendChild(createLoserCardElement());
+        }
+    };
+    afterRefresh ? setTimeout(apply, 350) : apply();
+}
+
 function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -474,12 +498,11 @@ function renderTableTrumps(containerId, trumps) {
     });
 }
 
-function standingTagHtml(isStanding, showStandAgain, bothStood) {
+function standingTagHtml(isStanding, isTurn, bothStood) {
     if (!isStanding) return '';
     if (bothStood) return '<span class="standing-tag both-stood">Round Over</span>';
-    return showStandAgain
-        ? '<span class="standing-tag at-risk">Trump played — stand again!</span>'
-        : '<span class="standing-tag">Standing</span>';
+    if (isTurn) return '';
+    return '<span class="standing-tag">Standing</span>';
 }
 
 function showTrumpToast(playerId, trump) {
@@ -724,7 +747,7 @@ function renderGameState(data) {
         updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, STANDARD_BASE_TIME_MS / 1000, !isBotTurn);
     }
 
-    document.getElementById('hit-btn').disabled = !isMyTurn;
+    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard;
     document.getElementById('stand-btn').disabled = !isMyTurn;
 
     renderKillerBar(data, myPlayerId, oppId);
@@ -736,37 +759,43 @@ function renderGameState(data) {
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         animateDealSequence(data, isMyTurn);
     } else {
-        renderTrumpHand('my-trumps', data.trumps, isMyTurn);
-        renderTableTrumps('my-table-trumps', data.tableTrumps);
-        renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
-
-        const myNewCount = Math.max(0, data.hand.length - lastMyHandLength);
-        const oppNewCount = Math.max(0, data.opponentHand.length - lastOpponentHandLength);
-        renderHand('my-hand', data.hand, myNewCount);
-        renderHand('opponent-hand', isRoundEnd ? data.opponentHandRevealed : data.opponentHand, oppNewCount, isRoundEnd);
-        lastMyHandLength = data.hand.length;
-        lastOpponentHandLength = data.opponentHand.length;
+        const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
+        const myHandKey = JSON.stringify(data.hand);
+        const oppHandKey = JSON.stringify(oppHandForRender);
 
         if (isRoundEnd) {
-            if (data.hasLoserCard) {
-                document.getElementById('my-hand').appendChild(createLoserCardElement());
-            }
+            renderHand('opponent-hand', oppHandForRender, 0, true); // unchanged reveal-flip path
             if (data.opponentHasLoserCard) {
                 document.getElementById('opponent-hand').appendChild(createLoserCardElement());
             }
+        } else if (oppHandKey !== lastOpponentHandSnapshot) {
+            animateHandRefresh('opponent-hand', oppHandForRender, data.opponentHighlightIndex ?? null);
         }
+
+        const myChanged = myHandKey !== lastMyHandSnapshot;
+        if (myChanged) {
+            animateHandRefresh('my-hand', data.hand, data.myHighlightIndex ?? null);
+        }
+        if (data.hasLoserCard) {
+            showMyLoserCardIfMissing(myChanged);
+        }
+
+        lastMyHandSnapshot = myHandKey;
+        lastOpponentHandSnapshot = oppHandKey;
+        lastMyHandLength = data.hand.length;
+        lastOpponentHandLength = data.opponentHand.length;
     }
 
     const bothStood = data.consecutiveStands >= 2;
 
     document.getElementById('my-hand-value').innerHTML =
-        `Total: ${data.handValue}${standingTagHtml(data.standing, data.standAgainNotice === myPlayerId, bothStood)}`;
+        `Total: ${data.handValue}${standingTagHtml(data.standing, isMyTurn, bothStood)}`;
     
     const oppValueText = isRoundEnd
         ? `${data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0)}`
         : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
     document.getElementById('opponent-hand-value').innerHTML =
-        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, data.standAgainNotice === oppId, bothStood)}`;
+        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
         if (isRoundEnd) {
