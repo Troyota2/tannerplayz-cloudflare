@@ -30,8 +30,8 @@ let lastOpponentHandLength = 0;
 let pendingRoundReset = false;
 let dealAnimationToken = 0;
 let trumpPlayLocked = false;
-let lastMyHandSnapshot = '';
-let lastOpponentHandSnapshot = '';
+let lastMyHand = [];
+let lastOpponentHand = [];
 
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -344,17 +344,57 @@ function createLoserCardElement() {
     return outer;
 }
 
-function animateHandRefresh(containerId, hand, highlightIndex = null) {
+function cardsEqual(a, b) {
+    if (!a || !b) return false;
+    return a.value === b.value && !!a.hidden === !!b.hidden;
+}
+
+function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
     const container = document.getElementById(containerId);
-    const existingCards = [...container.children];
-    const delay = existingCards.length ? 300 : 0;
-    existingCards.forEach(el => el.classList.add('card-exit'));
-    setTimeout(() => {
-        renderHand(containerId, hand, hand.length); // hand.length as newCount = every card flips in
-        if (highlightIndex !== null && container.children[highlightIndex]) {
-            container.children[highlightIndex].classList.add('trump-highlight');
+    const token = dealAnimationToken;
+    const oldLen = oldHand.length;
+    const newLen = newHand.length;
+    const existingEls = [...container.children];
+
+    // Cards removed off the end (Return / Remove trumps)
+    for (let i = oldLen - 1; i >= newLen; i--) {
+        const el = existingEls[i];
+        if (!el) continue;
+        el.classList.add('card-exit');
+        setTimeout(() => {
+            if (dealAnimationToken !== token) return;
+            el.remove();
+        }, 300);
+    }
+
+    // Cards that changed value in place (Exchange / Mulligan)
+    for (let i = 0; i < Math.min(oldLen, newLen); i++) {
+        if (!cardsEqual(oldHand[i], newHand[i])) {
+            const oldEl = existingEls[i];
+            if (oldEl) oldEl.classList.add('card-exit');
+            setTimeout(() => {
+                if (dealAnimationToken !== token) return;
+                const newEl = createCardElement(newHand[i]);
+                newEl.classList.add('new-card');
+                if (i === highlightIndex) newEl.classList.add('trump-highlight');
+                if (oldEl && oldEl.parentElement === container) {
+                    container.replaceChild(newEl, oldEl);
+                } else {
+                    container.appendChild(newEl);
+                }
+            }, 300);
+        } else if (i === highlightIndex && existingEls[i]) {
+            existingEls[i].classList.add('trump-highlight');
         }
-    }, delay);
+    }
+
+    // Brand new cards appended at the end (Hit)
+    for (let i = oldLen; i < newLen; i++) {
+        const el = createCardElement(newHand[i]);
+        el.classList.add('new-card');
+        if (i === highlightIndex) el.classList.add('trump-highlight');
+        container.appendChild(el);
+    }
 }
 
 function showMyLoserCardIfMissing(afterRefresh) {
@@ -682,6 +722,8 @@ function renderGameState(data) {
     if (pendingRoundReset) {
         lastMyHandLength = 0;
         lastOpponentHandLength = 0;
+        lastMyHand = [];
+        lastOpponentHand = [];
         pendingRoundReset = false;
     }
     const isRoundEnd = !!(data.roundEndInfo && data.opponentHandRevealed);
@@ -759,29 +801,30 @@ function renderGameState(data) {
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         animateDealSequence(data, isMyTurn);
     } else {
+        renderTrumpHand('my-trumps', data.trumps, isMyTurn);
+        renderTableTrumps('my-table-trumps', data.tableTrumps);
+        renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
-        const myHandKey = JSON.stringify(data.hand);
-        const oppHandKey = JSON.stringify(oppHandForRender);
 
         if (isRoundEnd) {
             renderHand('opponent-hand', oppHandForRender, 0, true); // unchanged reveal-flip path
             if (data.opponentHasLoserCard) {
                 document.getElementById('opponent-hand').appendChild(createLoserCardElement());
             }
-        } else if (oppHandKey !== lastOpponentHandSnapshot) {
-            animateHandRefresh('opponent-hand', oppHandForRender, data.opponentHighlightIndex ?? null);
+        } else if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) {
+            renderHandDiff('opponent-hand', lastOpponentHand, oppHandForRender, data.opponentHighlightIndex ?? null);
         }
 
-        const myChanged = myHandKey !== lastMyHandSnapshot;
+        const myChanged = JSON.stringify(data.hand) !== JSON.stringify(lastMyHand);
         if (myChanged) {
-            animateHandRefresh('my-hand', data.hand, data.myHighlightIndex ?? null);
+            renderHandDiff('my-hand', lastMyHand, data.hand, data.myHighlightIndex ?? null);
         }
         if (data.hasLoserCard) {
             showMyLoserCardIfMissing(myChanged);
         }
 
-        lastMyHandSnapshot = myHandKey;
-        lastOpponentHandSnapshot = oppHandKey;
+        lastMyHand = data.hand;
+        lastOpponentHand = oppHandForRender;
         lastMyHandLength = data.hand.length;
         lastOpponentHandLength = data.opponentHand.length;
     }
