@@ -35,6 +35,16 @@ let lastOpponentHand = [];
 let isDealingCards = false;
 let killerBarPinnedOpen = false;
 let killerBarAutoCollapseTimer = null;
+let lastMyTrumpCount = 0;
+
+function syncGameWidth() {
+    const root = document.getElementById('game-root');
+    if (!root) return;
+    document.documentElement.style.setProperty('--game-width', `${root.getBoundingClientRect().width}px`);
+}
+window.addEventListener('resize', syncGameWidth);
+window.addEventListener('load', syncGameWidth);
+syncGameWidth();
 
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -468,15 +478,22 @@ function attachTrumpInteraction(div, index, canPlay) {
     }
 }
 
-function renderTrumpHand(containerId, trumps, canPlay) {
+function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
     const container = document.getElementById(containerId);
     if (containerId === 'my-trumps') {
         document.getElementById('trumps-fab-count').textContent = trumps.length ? `(${trumps.length})` : '';
     }
     container.innerHTML = '';
+    if (trumps.length === 0) {
+        container.innerHTML = '<p class="trump-empty-text">No Trump Cards</p>';
+        return;
+    }
     trumps.forEach((trump, index) => {
         const div = document.createElement('div');
         div.className = 'trump-card' + (canPlay ? '' : ' disabled');
+        if (index >= trumps.length - newCount) {
+            div.classList.add('trump-new');
+        }
         div.innerHTML = trumpCardInnerHtml(trump);
         attachTrumpInteraction(div, index, canPlay);
         container.appendChild(div);
@@ -526,7 +543,8 @@ function animateDealSequence(data, isMyTurn) {
                 el.classList.add('new-card');
                 document.getElementById(handContainerId).appendChild(el);
             } else if (step.type === 'trump' && isMe) {
-                renderTrumpHand('my-trumps', data.trumps, isMyTurn);
+                renderTrumpHand('my-trumps', data.trumps, isMyTurn, data.trumps.length);
+                lastMyTrumpCount = data.trumps.length;
             }
 
             setTimeout(playNextStep, DEAL_STEP_DELAY_MS);
@@ -726,7 +744,6 @@ function renderKillerBar(data, myId, oppId) {
 
 function renderGameState(data) {
     currentPlayers = data.players;
-    dealAnimationToken++;
     trumpPlayLocked = false;
 
     if (pendingRoundReset) {
@@ -808,6 +825,7 @@ function renderGameState(data) {
     document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
 
     if (data.dealSequence) {
+        dealAnimationToken++;
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         animateDealSequence(data, isMyTurn);
@@ -816,7 +834,9 @@ function renderGameState(data) {
         lastMyHandLength = data.hand.length;
         lastOpponentHandLength = data.opponentHand.length;
     } else {
-        renderTrumpHand('my-trumps', data.trumps, isMyTurn);
+        const myTrumpNewCount = Math.max(0, data.trumps.length - lastMyTrumpCount);
+        renderTrumpHand('my-trumps', data.trumps, isMyTurn, myTrumpNewCount);
+        lastMyTrumpCount = data.trumps.length;
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
