@@ -26,37 +26,6 @@
     .screen { display: none; }
     .screen.active { display: block; }
 
-    @media (min-width: 900px) {
-        #screen-game.active {
-            display: grid;
-            grid-template-columns: 1fr 300px;
-            gap: 1rem;
-            align-items: start;
-        }
-        #screen-game.active > .divider {
-            grid-column: 1 / -1;
-        }
-        #match-info-bar,
-        #killer-status-bar,
-        #opponent-hand-card,
-        #my-hand-card,
-        .action-bar {
-            grid-column: 1;
-        }
-        #table-trumps-card,
-        #my-trumps-card {
-            grid-column: 2;
-            position: sticky;
-            top: 12px;
-            align-self: start;
-            margin-bottom: 0;
-        }
-        .action-bar {
-            position: sticky;
-            bottom: 0;
-        }
-    }
-
     .game-card {
         background: var(--footer-bg);
         border: 1px solid rgba(128,128,128,0.08);
@@ -752,6 +721,67 @@
         display: block;
     }
 
+    .trumps-fab {
+        position: fixed;
+        right: 16px;
+        bottom: 90px;
+        z-index: 60;
+        background: var(--accent-blue);
+        color: white;
+        border: none;
+        border-radius: 999px;
+        padding: 12px 18px;
+        font-size: 14px;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .trumps-drawer-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 70;
+    }
+    .trumps-drawer-backdrop.open { display: block; }
+
+    .trumps-drawer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 75vh;
+        background: var(--bg-main);
+        border-radius: 20px 20px 0 0;
+        z-index: 80;
+        padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+        box-shadow: 0 -6px 24px rgba(0,0,0,0.3);
+        transform: translateY(100%);
+        transition: transform 0.3s ease;
+        overflow-y: auto;
+    }
+    .trumps-drawer.open {
+        transform: translateY(0);
+    }
+    .trumps-drawer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+    .trumps-drawer-close {
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: var(--text-main);
+        cursor: pointer;
+        padding: 4px 8px;
+    }
+
     .action-bar {
         display: flex;
         gap: 10px;
@@ -1174,10 +1204,13 @@
                     <p class="hand-value" id="my-hand-value"></p>
                 </div>
 
-                <div class="game-card" id="my-trumps-card">
-                    <div class="trump-section-header" id="my-trumps-toggle">
-                        <p class="hand-owner-label">Your Trumps</p>
-                        <span class="collapse-icon" id="my-trumps-icon">▾</span>
+                <button class="trumps-fab" id="trumps-fab" type="button">🎴 Trumps <span id="trumps-fab-count"></span></button>
+
+                <div class="trumps-drawer-backdrop" id="trumps-drawer-backdrop"></div>
+                <div class="trumps-drawer" id="trumps-drawer">
+                    <div class="trumps-drawer-header">
+                        <p class="hand-owner-label" style="margin:0;">Your Trumps</p>
+                        <button class="trumps-drawer-close" id="trumps-drawer-close" type="button">✕</button>
                     </div>
                     <div class="trump-row" id="my-trumps"></div>
                 </div>

@@ -470,6 +470,9 @@ function attachTrumpInteraction(div, index, canPlay) {
 
 function renderTrumpHand(containerId, trumps, canPlay) {
     const container = document.getElementById(containerId);
+    if (containerId === 'my-trumps') {
+        document.getElementById('trumps-fab-count').textContent = trumps.length ? `(${trumps.length})` : '';
+    }
     container.innerHTML = '';
     trumps.forEach((trump, index) => {
         const div = document.createElement('div');
@@ -888,10 +891,18 @@ document.addEventListener('click', (e) => {
     }
 });
 
-document.getElementById('my-trumps-toggle').addEventListener('click', () => {
-    document.getElementById('my-trumps').classList.toggle('collapsed');
-    document.getElementById('my-trumps-icon').classList.toggle('collapsed');
+document.getElementById('trumps-fab').addEventListener('click', () => {
+    document.getElementById('trumps-drawer').classList.add('open');
+    document.getElementById('trumps-drawer-backdrop').classList.add('open');
 });
+
+function closeTrumpsDrawer() {
+    document.getElementById('trumps-drawer').classList.remove('open');
+    document.getElementById('trumps-drawer-backdrop').classList.remove('open');
+}
+
+document.getElementById('trumps-drawer-close').addEventListener('click', closeTrumpsDrawer);
+document.getElementById('trumps-drawer-backdrop').addEventListener('click', closeTrumpsDrawer);
 
 document.getElementById('killer-bar-toggle').addEventListener('click', () => {
     document.getElementById('killer-bar-content').classList.toggle('collapsed');
