@@ -800,6 +800,10 @@ function renderGameState(data) {
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         animateDealSequence(data, isMyTurn);
+        lastMyHand = data.hand;
+        lastOpponentHand = data.opponentHand;
+        lastMyHandLength = data.hand.length;
+        lastOpponentHandLength = data.opponentHand.length;
     } else {
         renderTrumpHand('my-trumps', data.trumps, isMyTurn);
         renderTableTrumps('my-table-trumps', data.tableTrumps);
