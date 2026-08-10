@@ -26,6 +26,37 @@
     .screen { display: none; }
     .screen.active { display: block; }
 
+    @media (min-width: 900px) {
+        #screen-game.active {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 1rem;
+            align-items: start;
+        }
+        #screen-game.active > .divider {
+            grid-column: 1 / -1;
+        }
+        #match-info-bar,
+        #killer-status-bar,
+        #opponent-hand-card,
+        #my-hand-card,
+        .action-bar {
+            grid-column: 1;
+        }
+        #table-trumps-card,
+        #my-trumps-card {
+            grid-column: 2;
+            position: sticky;
+            top: 12px;
+            align-self: start;
+            margin-bottom: 0;
+        }
+        .action-bar {
+            position: sticky;
+            bottom: 0;
+        }
+    }
+
     .game-card {
         background: var(--footer-bg);
         border: 1px solid rgba(128,128,128,0.08);
@@ -510,6 +541,8 @@
 
     .trump-row.collapsed { display: none; }
 
+    #killer-bar-content.collapsed { display: none; }
+
     .hand-row {
         display: flex;
         gap: 8px;
@@ -529,6 +562,18 @@
         background: var(--bg-main);
         border: 1px solid rgba(128,128,128,0.3);
         color: var(--text-heading);
+    }
+
+    @media (max-width: 400px) {
+        .card {
+            width: 40px;
+            height: 58px;
+            font-size: 16px;
+        }
+        .trump-card {
+            width: 40px;
+            height: 40px;
+        }
     }
 
     .card.own-hidden { border: 2px dashed var(--accent-blue); }
@@ -1040,71 +1085,77 @@
                 <div class="round-banner" id="round-banner"></div>
 
                 <div class="game-card" id="killer-status-bar">
-                    <div class="killer-display" id="killer-saw">
-                        <p class="killer-label">🪚 The Saw</p>
-                        <div class="saw-danger-labels">
-                            <span class="saw-danger-left" id="saw-danger-left"></span>
-                            <span class="saw-danger-right" id="saw-danger-right"></span>
-                        </div>
-                        <div class="saw-track">
-                            <div class="saw-marker" id="saw-marker">🪚</div>
-                        </div>
-                        <div class="saw-labels">
-                            <span id="saw-label-left"></span>
-                            <span id="saw-label-right"></span>
-                        </div>
+                    <div class="trump-section-header" id="killer-bar-toggle">
+                        <p class="hand-owner-label" style="margin:0;">Killer Status</p>
+                        <span class="collapse-icon collapsed" id="killer-bar-icon">▾</span>
                     </div>
-
-                    <div class="killer-display" id="killer-chair">
-                        <p class="killer-label">🪑 The Chair</p>
-
-                        <div class="chair-player-block">
-                            <div class="chair-player-header">
-                                <span id="chair-name-me"></span>
-                                <span class="chair-charge-count" id="chair-count-me"></span>
+                    <div id="killer-bar-content" class="collapsed">
+                        <div class="killer-display" id="killer-saw">
+                            <p class="killer-label">🪚 The Saw</p>
+                            <div class="saw-danger-labels">
+                                <span class="saw-danger-left" id="saw-danger-left"></span>
+                                <span class="saw-danger-right" id="saw-danger-right"></span>
                             </div>
-                            <div class="voltage-panel" id="chair-voltage-panel-me"></div>
+                            <div class="saw-track">
+                                <div class="saw-marker" id="saw-marker">🪚</div>
+                            </div>
+                            <div class="saw-labels">
+                                <span id="saw-label-left"></span>
+                                <span id="saw-label-right"></span>
+                            </div>
                         </div>
 
-                        <div class="chair-player-block">
-                            <div class="chair-player-header">
-                                <span id="chair-name-opp"></span>
-                                <span class="chair-charge-count" id="chair-count-opp"></span>
+                        <div class="killer-display" id="killer-chair">
+                            <p class="killer-label">🪑 The Chair</p>
+
+                            <div class="chair-player-block">
+                                <div class="chair-player-header">
+                                    <span id="chair-name-me"></span>
+                                    <span class="chair-charge-count" id="chair-count-me"></span>
+                                </div>
+                                <div class="voltage-panel" id="chair-voltage-panel-me"></div>
                             </div>
-                            <div class="voltage-panel" id="chair-voltage-panel-opp"></div>
+
+                            <div class="chair-player-block">
+                                <div class="chair-player-header">
+                                    <span id="chair-name-opp"></span>
+                                    <span class="chair-charge-count" id="chair-count-opp"></span>
+                                </div>
+                                <div class="voltage-panel" id="chair-voltage-panel-opp"></div>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="killer-display" id="killer-bomb">
-                        <p class="killer-label">💣 The Bomb</p>
+                        <div class="killer-display" id="killer-bomb">
+                            <p class="killer-label">💣 The Bomb</p>
 
-                        <div class="bomb-player-block">
-                            <div class="bomb-player-header">
-                                <span id="bomb-name-me"></span>
-                                <span class="bomb-wire-count" id="bomb-wires-me"></span>
+                            <div class="bomb-player-block">
+                                <div class="bomb-player-header">
+                                    <span id="bomb-name-me"></span>
+                                    <span class="bomb-wire-count" id="bomb-wires-me"></span>
+                                </div>
+                                <div class="wire-panel" id="bomb-wire-panel-me"></div>
+                                <div class="strike-track" id="bomb-strike-track-me"></div>
                             </div>
-                            <div class="wire-panel" id="bomb-wire-panel-me"></div>
-                            <div class="strike-track" id="bomb-strike-track-me"></div>
-                        </div>
 
-                        <div class="bomb-player-block">
-                            <div class="bomb-player-header">
-                                <span id="bomb-name-opp"></span>
-                                <span class="bomb-wire-count" id="bomb-wires-opp"></span>
+                            <div class="bomb-player-block">
+                                <div class="bomb-player-header">
+                                    <span id="bomb-name-opp"></span>
+                                    <span class="bomb-wire-count" id="bomb-wires-opp"></span>
+                                </div>
+                                <div class="wire-panel" id="bomb-wire-panel-opp"></div>
+                                <div class="strike-track" id="bomb-strike-track-opp"></div>
                             </div>
-                            <div class="wire-panel" id="bomb-wire-panel-opp"></div>
-                            <div class="strike-track" id="bomb-strike-track-opp"></div>
                         </div>
                     </div>
                 </div>
 
-                <div class="game-card">
+                <div class="game-card" id="opponent-hand-card">
                     <p class="hand-owner-label" id="opponent-hand-label">Opponent</p>
                     <div class="hand-row" id="opponent-hand"></div>
                     <p class="hand-value" id="opponent-hand-value"></p>
                 </div>
 
-                <div class="game-card">
+                <div class="game-card" id="table-trumps-card">
                     <div class="table-trumps-columns">
                         <div class="table-trumps-column">
                             <p class="hand-owner-label">Your Table Trumps</p>
@@ -1117,13 +1168,13 @@
                     </div>
                 </div>
 
-                <div class="game-card">
+                <div class="game-card" id="my-hand-card">
                     <p class="hand-owner-label">You</p>
                     <div class="hand-row" id="my-hand"></div>
                     <p class="hand-value" id="my-hand-value"></p>
                 </div>
 
-                <div class="game-card">
+                <div class="game-card" id="my-trumps-card">
                     <div class="trump-section-header" id="my-trumps-toggle">
                         <p class="hand-owner-label">Your Trumps</p>
                         <span class="collapse-icon" id="my-trumps-icon">▾</span>

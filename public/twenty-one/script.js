@@ -32,6 +32,9 @@ let dealAnimationToken = 0;
 let trumpPlayLocked = false;
 let lastMyHand = [];
 let lastOpponentHand = [];
+let isDealingCards = false;
+let killerBarPinnedOpen = false;
+let killerBarAutoCollapseTimer = null;
 
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -482,6 +485,7 @@ function animateDealSequence(data, isMyTurn) {
     const oppHandEl = document.getElementById('opponent-hand');
     const myTrumpsEl = document.getElementById('my-trumps');
     const myToken = dealAnimationToken;
+    isDealingCards = true;
 
     const existingCards = [...myHandEl.children, ...oppHandEl.children];
     existingCards.forEach(el => el.classList.add('card-exit'));
@@ -501,6 +505,9 @@ function animateDealSequence(data, isMyTurn) {
             if (i >= steps.length) {
                 lastMyHandLength = data.hand.length;
                 lastOpponentHandLength = data.opponentHand.length;
+                isDealingCards = false;
+                document.getElementById('hit-btn').disabled = !isMyTurn;
+                document.getElementById('stand-btn').disabled = !isMyTurn;
                 return;
             }
             const step = steps[i];
@@ -789,8 +796,9 @@ function renderGameState(data) {
         updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, STANDARD_BASE_TIME_MS / 1000, !isBotTurn);
     }
 
-    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard;
-    document.getElementById('stand-btn').disabled = !isMyTurn;
+    const isTransitioning = !!data.dealSequence || isDealingCards || isRoundEnd;
+    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning;
+    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning;
 
     renderKillerBar(data, myPlayerId, oppId);
 
@@ -850,6 +858,19 @@ function renderGameState(data) {
         } else {
             showRoundBanner(data.roundEndInfo);
         }
+
+        const killerContent = document.getElementById('killer-bar-content');
+        const killerIcon = document.getElementById('killer-bar-icon');
+        killerContent.classList.remove('collapsed');
+        killerIcon.classList.remove('collapsed');
+
+        if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
+        killerBarAutoCollapseTimer = setTimeout(() => {
+            if (killerBarPinnedOpen) return;
+            killerContent.classList.add('collapsed');
+            killerIcon.classList.add('collapsed');
+            killerBarAutoCollapseTimer = null;
+        }, 5000);
     }
 }
 
@@ -870,6 +891,16 @@ document.addEventListener('click', (e) => {
 document.getElementById('my-trumps-toggle').addEventListener('click', () => {
     document.getElementById('my-trumps').classList.toggle('collapsed');
     document.getElementById('my-trumps-icon').classList.toggle('collapsed');
+});
+
+document.getElementById('killer-bar-toggle').addEventListener('click', () => {
+    document.getElementById('killer-bar-content').classList.toggle('collapsed');
+    document.getElementById('killer-bar-icon').classList.toggle('collapsed');
+    killerBarPinnedOpen = !document.getElementById('killer-bar-content').classList.contains('collapsed');
+    if (killerBarAutoCollapseTimer) {
+        clearTimeout(killerBarAutoCollapseTimer);
+        killerBarAutoCollapseTimer = null;
+    }
 });
 
 // --- SOCKET EVENT ---
