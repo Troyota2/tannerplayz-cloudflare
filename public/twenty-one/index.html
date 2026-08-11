@@ -468,22 +468,31 @@
     }
 
     .wire-strand.cut {
-        background: rgba(128,128,128,0.2);
-        box-shadow: none;
         transform: scaleY(0.4);
-        opacity: 0.5;
     }
 
-    @keyframes wireCutGood {
-        0%, 100% { box-shadow: 0 0 4px rgba(34,197,94,0.6); }
-        50% { box-shadow: 0 0 14px 4px rgba(34,197,94,0.9); }
+    .wire-strand.wire-bad {
+        background: linear-gradient(180deg, #f87171, #b91c1c);
+        box-shadow: 0 0 4px rgba(220,38,38,0.5);
+        opacity: 0.85;
     }
-    @keyframes wireCutBad {
-        0%, 100% { box-shadow: 0 0 4px rgba(220,38,38,0.6); background: rgba(220,38,38,0.3); }
-        50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); background: rgba(220,38,38,0.6); }
+
+    .wire-strand.wire-good {
+        background: linear-gradient(180deg, #4ade80, #16a34a);
+        box-shadow: 0 0 4px rgba(34,197,94,0.5);
+        opacity: 0.85;
     }
-    .wire-strand.cut-good { animation: wireCutGood 0.5s ease-in-out 3; }
-    .wire-strand.cut-bad { animation: wireCutBad 0.4s ease-in-out 4; }
+
+    @keyframes wireBlinkBad {
+        0%, 100% { box-shadow: 0 0 4px rgba(220,38,38,0.5); opacity: 0.85; }
+        50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); opacity: 1; }
+    }
+    @keyframes wireBlinkGood {
+        0%, 100% { box-shadow: 0 0 4px rgba(34,197,94,0.5); opacity: 0.85; }
+        50% { box-shadow: 0 0 16px 6px rgba(34,197,94,1); opacity: 1; }
+    }
+    .wire-strand.blink-bad { animation: wireBlinkBad 0.4s ease-in-out 3; }
+    .wire-strand.blink-good { animation: wireBlinkGood 0.4s ease-in-out 3; }
 
     .strike-track {
         display: flex;

@@ -652,17 +652,17 @@ function renderVoltagePanel(containerId, charges) {
     }
 }
 
-function renderWirePanel(containerId, wiresRemaining, cutInfo = null) {
+function renderWirePanel(containerId, wires, justCut = false) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    for (let i = 0; i < BOMB_TOTAL_WIRES; i++) {
+    wires.forEach((status) => {
         const strand = document.createElement('div');
-        strand.className = 'wire-strand' + (i < wiresRemaining ? '' : ' cut');
-        if (cutInfo && i === cutInfo.index) {
-            strand.classList.add(cutInfo.isBad ? 'cut-bad' : 'cut-good');
-        }
+        let cls = 'wire-strand';
+        if (status === 'bad') cls += ' cut wire-bad' + (justCut ? ' blink-bad' : '');
+        else if (status === 'good') cls += ' cut wire-good' + (justCut ? ' blink-good' : '');
+        strand.className = cls;
         container.appendChild(strand);
-    }
+    });
 }
 
 function renderStrikeTrack(containerId, strikes) {
@@ -728,8 +728,10 @@ function renderKillerBar(data, myId, oppId) {
         document.getElementById('bomb-name-opp').textContent = getPlayerName(oppId);
         document.getElementById('bomb-name-opp').title = getPlayerName(oppId);
 
-        const wiresMe = data.killerState.wiresRemaining[myId];
-        const wiresOpp = data.killerState.wiresRemaining[oppId];
+        const wiresArrMe = data.killerState.wires[myId];
+        const wiresArrOpp = data.killerState.wires[oppId];
+        const wiresMe = wiresArrMe.filter(w => w === null).length;
+        const wiresOpp = wiresArrOpp.filter(w => w === null).length;
 
         const wireLabelMe = document.getElementById('bomb-wires-me');
         wireLabelMe.textContent = wiresMe > 0 ? `${wiresMe} wires left` : 'No wires left!';
@@ -739,20 +741,12 @@ function renderKillerBar(data, myId, oppId) {
         wireLabelOpp.textContent = wiresOpp > 0 ? `${wiresOpp} wires left` : 'No wires left!';
         wireLabelOpp.classList.toggle('danger', wiresOpp === 0);
 
-        let cutInfoMe = null;
-        let cutInfoOpp = null;
         const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        if (kr && data.roundEndInfo.loserId === myId && lastWiresRemaining[myId] !== undefined && wiresMe < lastWiresRemaining[myId]) {
-            cutInfoMe = { index: wiresMe, isBad: kr.wasBad };
-        }
-        if (kr && data.roundEndInfo.loserId === oppId && lastWiresRemaining[oppId] !== undefined && wiresOpp < lastWiresRemaining[oppId]) {
-            cutInfoOpp = { index: wiresOpp, isBad: kr.wasBad };
-        }
+        const justCutMe = !!(kr && kr.cutIndex !== null && kr.cutIndex !== undefined && data.roundEndInfo.loserId === myId);
+        const justCutOpp = !!(kr && kr.cutIndex !== null && kr.cutIndex !== undefined && data.roundEndInfo.loserId === oppId);
 
-        renderWirePanel('bomb-wire-panel-me', wiresMe, cutInfoMe);
-        renderWirePanel('bomb-wire-panel-opp', wiresOpp, cutInfoOpp);
-        lastWiresRemaining[myId] = wiresMe;
-        lastWiresRemaining[oppId] = wiresOpp;
+        renderWirePanel('bomb-wire-panel-me', wiresArrMe, justCutMe);
+        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, justCutOpp);
         renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
