@@ -702,6 +702,14 @@ function renderVoltagePanel(containerId, charges) {
     }
 }
 
+function triggerChairShock(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.classList.remove('shock');
+    void el.offsetWidth;
+    el.classList.add('shock');
+}
+
 function renderStrikeTrack(containerId, strikes) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -759,6 +767,10 @@ function renderKillerBar(data, myId, oppId) {
 
         renderVoltagePanel('chair-voltage-panel-me', myCharges);
         renderVoltagePanel('chair-voltage-panel-opp', oppCharges);
+
+        const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
+        if (kr && data.roundEndInfo.loserId === myId) triggerChairShock('chair-voltage-panel-me');
+        if (kr && data.roundEndInfo.loserId === oppId) triggerChairShock('chair-voltage-panel-opp');
     } else if (killerType === 'bomb') {
         document.getElementById('killer-bomb').style.display = 'block';
         document.getElementById('bomb-name-me').textContent = 'You';
@@ -870,7 +882,9 @@ function renderGameState(data) {
     document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning;
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning;
 
-    renderKillerBar(data, myPlayerId, oppId);
+    if (!isRoundEnd) {
+        renderKillerBar(data, myPlayerId, oppId);
+    }
 
     document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
 
@@ -927,9 +941,13 @@ function renderGameState(data) {
     if (data.roundEndInfo) {
         pendingRoundReset = true;
         if (isRoundEnd) {
-            setTimeout(() => showRoundBanner(data.roundEndInfo), 2500);
+            setTimeout(() => {
+                showRoundBanner(data.roundEndInfo);
+                renderKillerBar(data, myPlayerId, oppId);
+            }, 2500);
         } else {
             showRoundBanner(data.roundEndInfo);
+            renderKillerBar(data, myPlayerId, oppId);
         }
 
         const killerContent = document.getElementById('killer-bar-content');

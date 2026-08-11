@@ -415,13 +415,23 @@
         animation: chairFlicker 0.8s infinite ease-in-out;
     }
 
-@keyframes chairFlicker {
-    0%, 100% { opacity: 1; }
-    45% { opacity: 0.65; }
-    50% { opacity: 1; }
-    53% { opacity: 0.4; }
-    57% { opacity: 1; }
-}
+    @keyframes chairFlicker {
+        0%, 100% { opacity: 1; }
+        45% { opacity: 0.65; }
+        50% { opacity: 1; }
+        53% { opacity: 0.4; }
+        57% { opacity: 1; }
+    }
+
+    @keyframes chairShock {
+        0%, 100% { filter: brightness(1); transform: scale(1); }
+        25% { filter: brightness(2.5); transform: scale(1.03); }
+        50% { filter: brightness(1); transform: scale(1); }
+        75% { filter: brightness(2.5); transform: scale(1.03); }
+    }
+    .voltage-panel.shock {
+        animation: chairShock 0.5s ease-in-out 2;
+    }
 
     .bomb-player-block { margin-bottom: 16px; }
     .bomb-player-block:last-child { margin-bottom: 0; }
