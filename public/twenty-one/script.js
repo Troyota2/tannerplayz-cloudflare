@@ -48,19 +48,6 @@ window.addEventListener('resize', syncGameWidth);
 window.addEventListener('load', syncGameWidth);
 syncGameWidth();
 
-function syncTrumpsFabVisibility() {
-    const root = document.getElementById('game-root');
-    const fab = document.getElementById('trumps-fab');
-    if (!root || !fab) return;
-    const rect = root.getBoundingClientRect();
-    const pastGameArea = rect.bottom < window.innerHeight * 0.3;
-    fab.classList.toggle('faded', pastGameArea);
-}
-window.addEventListener('scroll', syncTrumpsFabVisibility, { passive: true });
-window.addEventListener('resize', syncTrumpsFabVisibility);
-window.addEventListener('load', syncTrumpsFabVisibility);
-syncTrumpsFabVisibility();
-
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 // --- SCREEN MANAGEMENT ---
