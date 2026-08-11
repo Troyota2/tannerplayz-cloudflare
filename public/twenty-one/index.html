@@ -863,13 +863,9 @@
         margin-bottom: 4px;
     }
 
-    .trump-desc {
+    .trump-desc-popover {
         display: none;
-        position: absolute;
-        bottom: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-        margin-bottom: 6px;
+        position: fixed;
         width: 160px;
         max-width: 60vw;
         padding: 8px;
@@ -880,12 +876,11 @@
         font-size: 11px;
         font-weight: 400;
         text-align: left;
-        z-index: 20;
+        z-index: 500;
         box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        pointer-events: none;
     }
-
-    .trump-card:hover .trump-desc,
-    .trump-card.expanded .trump-desc {
+    .trump-desc-popover.visible {
         display: block;
     }
 
@@ -1396,6 +1391,7 @@
                     </div>
                     <div class="trump-row" id="my-trumps"></div>
                 </div>
+                <div class="trump-desc-popover" id="trump-desc-popover"></div>
 
                 <div class="game-card action-bar">
                     <div class="trumps-fab-row">

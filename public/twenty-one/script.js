@@ -452,36 +452,51 @@ function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
 
 function trumpCardInnerHtml(trump) {
     if (trump.symbol) {
-        return `<span class="trump-icon">${escapeHtml(trump.symbol)}</span><span class="trump-desc">Hidden (Cipher mode) — revealed once someone plays it.</span>`;
+        return `<span class="trump-icon">${escapeHtml(trump.symbol)}</span>`;
     }
-    return `<span class="trump-icon">${escapeHtml(trump.icon)}</span><span class="trump-desc"><span class="trump-desc-title">${escapeHtml(trump.name)}</span>${escapeHtml(trump.description)}</span>`;
+    return `<span class="trump-icon">${escapeHtml(trump.icon)}</span>`;
 }
 
+const trumpDescPopover = document.getElementById('trump-desc-popover');
+
 function positionTrumpDesc(div) {
-    const desc = div.querySelector('.trump-desc');
-    if (!desc) return;
-    desc.style.transform = 'translateX(-50%)';
-    const rect = desc.getBoundingClientRect();
+    const desc = div.dataset.trumpDesc;
+    if (desc === undefined) return;
+    const title = div.dataset.trumpTitle;
+    trumpDescPopover.innerHTML = title
+        ? `<span class="trump-desc-title">${escapeHtml(title)}</span>${escapeHtml(desc)}`
+        : escapeHtml(desc);
+    trumpDescPopover.classList.add('visible');
+
+    const cardRect = div.getBoundingClientRect();
+    const popRect = trumpDescPopover.getBoundingClientRect();
     const margin = 8;
-    let shift = 0;
-    if (rect.left < margin) {
-        shift = margin - rect.left;
-    } else if (rect.right > window.innerWidth - margin) {
-        shift = (window.innerWidth - margin) - rect.right;
-    }
-    if (shift !== 0) {
-        desc.style.transform = `translateX(calc(-50% + ${shift}px))`;
-    }
+
+    let left = cardRect.left + cardRect.width / 2 - popRect.width / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - popRect.width - margin));
+
+    let top = cardRect.top - popRect.height - 6;
+    if (top < margin) top = cardRect.bottom + 6;
+
+    trumpDescPopover.style.left = `${left}px`;
+    trumpDescPopover.style.top = `${top}px`;
+}
+
+function hideTrumpDesc() {
+    trumpDescPopover.classList.remove('visible');
 }
 
 function attachExpandToggle(div) {
     div.addEventListener('mouseenter', () => positionTrumpDesc(div));
+    div.addEventListener('mouseleave', () => hideTrumpDesc());
     div.addEventListener('click', () => {
         const wasExpanded = div.classList.contains('expanded');
         document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
         if (!wasExpanded) {
             div.classList.add('expanded');
             positionTrumpDesc(div);
+        } else {
+            hideTrumpDesc();
         }
     });
 }
@@ -504,6 +519,7 @@ function attachTrumpInteraction(div, index, canPlay) {
         });
     } else {
         div.addEventListener('mouseenter', () => positionTrumpDesc(div));
+        div.addEventListener('mouseleave', () => hideTrumpDesc());
         div.addEventListener('click', () => {
             if (div.classList.contains('expanded')) {
                 if (!canPlay) return;
@@ -534,6 +550,8 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
             div.classList.add('trump-new');
         }
         div.innerHTML = trumpCardInnerHtml(trump);
+        div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
+        div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
         attachTrumpInteraction(div, index, canPlay);
         container.appendChild(div);
     });
@@ -543,6 +561,8 @@ function createTableTrumpElement(trump) {
     const div = document.createElement('div');
     div.className = 'trump-card table-trump mini';
     div.innerHTML = trumpCardInnerHtml(trump);
+    div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
+    div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
     attachExpandToggle(div);
     return div;
 }
@@ -628,6 +648,7 @@ function animateDealSequence(data, isMyTurn) {
                 isDealingCards = false;
                 document.getElementById('hit-btn').disabled = !isMyTurn;
                 document.getElementById('stand-btn').disabled = !isMyTurn;
+                renderTrumpHand('my-trumps', data.trumps, isMyTurn, 0);
                 return;
             }
             const step = steps[i];
@@ -662,7 +683,7 @@ function forceFinishDeal() {
 
     renderHand('my-hand', data.hand, 0);
     renderHand('opponent-hand', data.opponentHand, 0);
-    renderTrumpHand('my-trumps', data.trumps, false, 0);
+    renderTrumpHand('my-trumps', data.trumps, isMyTurn, 0);
     lastMyHand = data.hand;
     lastOpponentHand = data.opponentHand;
     lastMyHandLength = data.hand.length;
@@ -1092,6 +1113,7 @@ document.getElementById('stand-btn').addEventListener('click', () => {
 document.addEventListener('click', (e) => {
     if (!e.target.closest('.trump-card')) {
         document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
+        hideTrumpDesc();
     }
 });
 
