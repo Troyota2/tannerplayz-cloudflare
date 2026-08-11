@@ -699,19 +699,6 @@ function renderVoltagePanel(containerId, charges) {
     }
 }
 
-function renderWirePanel(containerId, wires, justCut = false) {
-    const container = document.getElementById(containerId);
-    container.innerHTML = '';
-    wires.forEach((status) => {
-        const strand = document.createElement('div');
-        let cls = 'wire-strand';
-        if (status === 'bad') cls += ' cut wire-bad' + (justCut ? ' blink-bad' : '');
-        else if (status === 'good') cls += ' cut wire-good' + (justCut ? ' blink-good' : '');
-        strand.className = cls;
-        container.appendChild(strand);
-    });
-}
-
 function renderStrikeTrack(containerId, strikes) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
