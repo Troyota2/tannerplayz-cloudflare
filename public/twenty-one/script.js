@@ -48,6 +48,15 @@ window.addEventListener('resize', syncGameWidth);
 window.addEventListener('load', syncGameWidth);
 syncGameWidth();
 
+function syncActionBarOffset() {
+    const bar = document.querySelector('.action-bar');
+    if (!bar) return;
+    document.documentElement.style.setProperty('--action-bar-height', `${bar.getBoundingClientRect().height}px`);
+}
+window.addEventListener('resize', syncActionBarOffset);
+window.addEventListener('load', syncActionBarOffset);
+syncActionBarOffset();
+
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 // --- SCREEN MANAGEMENT ---
@@ -595,18 +604,22 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-function renderWirePanel(containerId, wires, justCut = false) {
+function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = []) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    wires.forEach((status) => {
+    const badSet = new Set(badSetIndices);
+
+    wires.forEach((status, i) => {
         const strand = document.createElement('div');
         let cls = 'wire-strand';
         if (status === 'bad') {
-            cls += ' cut wire-bad' + (justCut ? ' blink-bad' : '');
+            cls += ' cut wire-bad' + (i === cutIndex ? ' blink-bad' : '');
         } else if (status === 'good') {
-            cls += ' cut wire-good' + (justCut ? ' blink-good' : '');
-        } else if (justCut) {
-            cls += Math.random() < 0.5 ? ' tease-bad' : ' tease-good';
+            cls += ' cut wire-good' + (i === cutIndex ? ' blink-good' : '');
+        } else if (badSet.has(i)) {
+            cls += ' tease-bad';
+        } else if (cutIndex !== null) {
+            cls += ' tease-good';
         }
         strand.className = cls;
         container.appendChild(strand);
@@ -775,11 +788,13 @@ function renderKillerBar(data, myId, oppId) {
         wireLabelOpp.classList.toggle('danger', wiresOpp === 0);
 
         const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        const justCutMe = !!(kr && kr.cutIndex !== null && kr.cutIndex !== undefined && data.roundEndInfo.loserId === myId);
-        const justCutOpp = !!(kr && kr.cutIndex !== null && kr.cutIndex !== undefined && data.roundEndInfo.loserId === oppId);
+        const cutIndexMe = (kr && data.roundEndInfo.loserId === myId) ? kr.cutIndex : null;
+        const cutIndexOpp = (kr && data.roundEndInfo.loserId === oppId) ? kr.cutIndex : null;
+        const badSetMe = (kr && data.roundEndInfo.loserId === myId) ? (kr.badSetIndices || []) : [];
+        const badSetOpp = (kr && data.roundEndInfo.loserId === oppId) ? (kr.badSetIndices || []) : [];
 
-        renderWirePanel('bomb-wire-panel-me', wiresArrMe, justCutMe);
-        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, justCutOpp);
+        renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe);
+        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp);
         renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }

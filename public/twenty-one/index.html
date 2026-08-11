@@ -484,26 +484,26 @@
     }
 
     @keyframes wireTeaseBad {
-        0%, 100% { box-shadow: 0 0 4px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
-        50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); background: rgba(220,38,38,0.5); }
+        0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
+        50% { box-shadow: 0 0 8px 2px rgba(220,38,38,0.7); background: rgba(220,38,38,0.35); }
     }
     @keyframes wireTeaseGood {
-        0%, 100% { box-shadow: 0 0 4px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
-        50% { box-shadow: 0 0 16px 6px rgba(34,197,94,1); background: rgba(34,197,94,0.5); }
+        0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
+        50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.7); background: rgba(34,197,94,0.35); }
     }
-    .wire-strand.tease-bad { animation: wireTeaseBad 0.4s ease-in-out 3; }
-    .wire-strand.tease-good { animation: wireTeaseGood 0.4s ease-in-out 3; }
+    .wire-strand.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
+    .wire-strand.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
 
     @keyframes wireBlinkBad {
-        0%, 100% { box-shadow: 0 0 4px rgba(220,38,38,0.5); opacity: 0.85; }
-        50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); opacity: 1; }
+        0%, 100% { box-shadow: 0 0 3px rgba(220,38,38,0.5); opacity: 0.9; }
+        50% { box-shadow: 0 0 8px 2px rgba(220,38,38,0.8); opacity: 1; }
     }
     @keyframes wireBlinkGood {
-        0%, 100% { box-shadow: 0 0 4px rgba(34,197,94,0.5); opacity: 0.85; }
-        50% { box-shadow: 0 0 16px 6px rgba(34,197,94,1); opacity: 1; }
+        0%, 100% { box-shadow: 0 0 3px rgba(34,197,94,0.5); opacity: 0.9; }
+        50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.8); opacity: 1; }
     }
-    .wire-strand.blink-bad { animation: wireBlinkBad 0.4s ease-in-out 3; }
-    .wire-strand.blink-good { animation: wireBlinkGood 0.4s ease-in-out 3; }
+    .wire-strand.blink-bad { animation: wireBlinkBad 1s ease-in-out 2; }
+    .wire-strand.blink-good { animation: wireBlinkGood 1s ease-in-out 2; }
 
     .strike-track {
         display: flex;
@@ -782,7 +782,7 @@
     .trumps-fab {
         position: fixed;
         left: 50%;
-        bottom: 90px;
+        bottom: calc(var(--action-bar-height, 90px) + 12px);
         transform: translateX(-50%);
         z-index: 60;
         background: var(--accent-blue);
