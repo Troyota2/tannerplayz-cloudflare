@@ -36,6 +36,7 @@ let isDealingCards = false;
 let killerBarPinnedOpen = false;
 let killerBarAutoCollapseTimer = null;
 let lastMyTrumpCount = 0;
+let lastWiresRemaining = {};
 
 function syncGameWidth() {
     const root = document.getElementById('game-root');
@@ -543,7 +544,7 @@ function animateDealSequence(data, isMyTurn) {
                 el.classList.add('new-card');
                 document.getElementById(handContainerId).appendChild(el);
             } else if (step.type === 'trump' && isMe) {
-                renderTrumpHand('my-trumps', data.trumps, isMyTurn, data.trumps.length);
+                renderTrumpHand('my-trumps', data.trumps, false, data.trumps.length);
                 lastMyTrumpCount = data.trumps.length;
             }
 
@@ -651,12 +652,15 @@ function renderVoltagePanel(containerId, charges) {
     }
 }
 
-function renderWirePanel(containerId, wiresRemaining) {
+function renderWirePanel(containerId, wiresRemaining, cutInfo = null) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     for (let i = 0; i < BOMB_TOTAL_WIRES; i++) {
         const strand = document.createElement('div');
         strand.className = 'wire-strand' + (i < wiresRemaining ? '' : ' cut');
+        if (cutInfo && i === cutInfo.index) {
+            strand.classList.add(cutInfo.isBad ? 'cut-bad' : 'cut-good');
+        }
         container.appendChild(strand);
     }
 }
@@ -735,8 +739,20 @@ function renderKillerBar(data, myId, oppId) {
         wireLabelOpp.textContent = wiresOpp > 0 ? `${wiresOpp} wires left` : 'No wires left!';
         wireLabelOpp.classList.toggle('danger', wiresOpp === 0);
 
-        renderWirePanel('bomb-wire-panel-me', wiresMe);
-        renderWirePanel('bomb-wire-panel-opp', wiresOpp);
+        let cutInfoMe = null;
+        let cutInfoOpp = null;
+        const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
+        if (kr && data.roundEndInfo.loserId === myId && lastWiresRemaining[myId] !== undefined && wiresMe < lastWiresRemaining[myId]) {
+            cutInfoMe = { index: wiresMe, isBad: kr.wasBad };
+        }
+        if (kr && data.roundEndInfo.loserId === oppId && lastWiresRemaining[oppId] !== undefined && wiresOpp < lastWiresRemaining[oppId]) {
+            cutInfoOpp = { index: wiresOpp, isBad: kr.wasBad };
+        }
+
+        renderWirePanel('bomb-wire-panel-me', wiresMe, cutInfoMe);
+        renderWirePanel('bomb-wire-panel-opp', wiresOpp, cutInfoOpp);
+        lastWiresRemaining[myId] = wiresMe;
+        lastWiresRemaining[oppId] = wiresOpp;
         renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
@@ -835,7 +851,7 @@ function renderGameState(data) {
         lastOpponentHandLength = data.opponentHand.length;
     } else {
         const myTrumpNewCount = Math.max(0, data.trumps.length - lastMyTrumpCount);
-        renderTrumpHand('my-trumps', data.trumps, isMyTurn, myTrumpNewCount);
+        renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);
         lastMyTrumpCount = data.trumps.length;
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);

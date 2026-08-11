@@ -404,14 +404,24 @@
     }
 
     .voltage-segment.charged-low {
-        background: linear-gradient(180deg, #fbbf24, #d97706);
-        box-shadow: 0 0 4px rgba(251,191,36,0.5);
+        background: linear-gradient(180deg, #38bdf8, #0284c7);
+        box-shadow: 0 0 6px rgba(56,189,248,0.6);
+        animation: chairFlicker 1.6s infinite ease-in-out;
     }
 
     .voltage-segment.charged-high {
-        background: linear-gradient(180deg, #f87171, #dc2626);
-        box-shadow: 0 0 6px rgba(220,38,38,0.6);
+        background: linear-gradient(180deg, #bae6fd, #0ea5e9);
+        box-shadow: 0 0 10px rgba(186,230,253,0.85);
+        animation: chairFlicker 0.8s infinite ease-in-out;
     }
+
+@keyframes chairFlicker {
+    0%, 100% { opacity: 1; }
+    45% { opacity: 0.65; }
+    50% { opacity: 1; }
+    53% { opacity: 0.4; }
+    57% { opacity: 1; }
+}
 
     .bomb-player-block { margin-bottom: 16px; }
     .bomb-player-block:last-child { margin-bottom: 0; }
@@ -464,6 +474,17 @@
         opacity: 0.5;
     }
 
+    @keyframes wireCutGood {
+        0%, 100% { box-shadow: 0 0 4px rgba(34,197,94,0.6); }
+        50% { box-shadow: 0 0 14px 4px rgba(34,197,94,0.9); }
+    }
+    @keyframes wireCutBad {
+        0%, 100% { box-shadow: 0 0 4px rgba(220,38,38,0.6); background: rgba(220,38,38,0.3); }
+        50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); background: rgba(220,38,38,0.6); }
+    }
+    .wire-strand.cut-good { animation: wireCutGood 0.5s ease-in-out 3; }
+    .wire-strand.cut-bad { animation: wireCutBad 0.4s ease-in-out 4; }
+
     .strike-track {
         display: flex;
         gap: 6px;
@@ -510,7 +531,16 @@
 
     .trump-row.collapsed { display: none; }
 
-    #killer-bar-content.collapsed { display: none; }
+    #killer-bar-content {
+        overflow: hidden;
+        max-height: 600px;
+        opacity: 1;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
+    }
+    #killer-bar-content.collapsed {
+        max-height: 0;
+        opacity: 0;
+    }
 
     .hand-row {
         display: flex;
