@@ -507,7 +507,7 @@ function renderTableTrumps(containerId, trumps) {
     container.innerHTML = '';
     trumps.forEach(trump => {
         const div = document.createElement('div');
-        div.className = 'trump-card table-trump';
+        div.className = 'trump-card table-trump mini';
         div.innerHTML = trumpCardInnerHtml(trump);
         attachExpandToggle(div);
         container.appendChild(div);

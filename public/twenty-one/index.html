@@ -572,6 +572,13 @@
         opacity: 0;
     }
 
+    .hand-section {
+        margin-bottom: 12px;
+    }
+    .hand-section:last-child {
+        margin-bottom: 0;
+    }
+
     .hand-row {
         display: flex;
         gap: 8px;
@@ -691,6 +698,30 @@
         gap: 8px;
         flex-wrap: wrap;
         min-height: 50px;
+    }
+
+    .mini-table-trumps-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 2px;
+    }
+
+    .trump-row-mini {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+
+    .trump-card.mini {
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border-radius: 5px;
+    }
+
+    .trump-card.mini .trump-name {
+        display: none;
     }
 
     .table-trumps-columns {
@@ -1274,29 +1305,18 @@
                     </div>
                 </div>
 
-                <div class="game-card" id="opponent-hand-card">
-                    <p class="hand-owner-label" id="opponent-hand-label">Opponent</p>
-                    <div class="hand-row" id="opponent-hand"></div>
-                    <p class="hand-value" id="opponent-hand-value"></p>
-                </div>
-
-                <div class="game-card" id="table-trumps-card">
-                    <div class="table-trumps-columns">
-                        <div class="table-trumps-column">
-                            <p class="hand-owner-label">Your Table Trumps</p>
-                            <div class="trump-row" id="my-table-trumps"></div>
-                        </div>
-                        <div class="table-trumps-column">
-                            <p class="hand-owner-label">Opponent's Table Trumps</p>
-                            <div class="trump-row" id="opponent-table-trumps"></div>
-                        </div>
+                <div class="game-card" id="hands-card">
+                    <div class="hand-section" id="opponent-hand-section">
+                        <p class="hand-owner-label" id="opponent-hand-label">Opponent</p>
+                        <div class="hand-row" id="opponent-hand"></div>
+                        <p class="hand-value" id="opponent-hand-value"></p>
                     </div>
-                </div>
-
-                <div class="game-card" id="my-hand-card">
-                    <p class="hand-owner-label">You</p>
-                    <div class="hand-row" id="my-hand"></div>
-                    <p class="hand-value" id="my-hand-value"></p>
+                    <div class="divider-line"></div>
+                    <div class="hand-section" id="my-hand-section">
+                        <p class="hand-owner-label">You</p>
+                        <div class="hand-row" id="my-hand"></div>
+                        <p class="hand-value" id="my-hand-value"></p>
+                    </div>
                 </div>
 
                 <div class="trumps-drawer-backdrop" id="trumps-drawer-backdrop"></div>
@@ -1311,6 +1331,19 @@
                 <div class="game-card action-bar">
                     <div class="trumps-fab-row">
                         <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                    </div>
+                    <div class="game-card action-bar">
+                        <div class="trumps-fab-row">
+                            <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                        </div>
+                        <div class="mini-table-trumps-row">
+                            <div class="trump-row-mini" id="my-table-trumps"></div>
+                            <div class="trump-row-mini" id="opponent-table-trumps"></div>
+                        </div>
+                        <div class="action-bar-row">
+                            <button class="btn-primary" id="hit-btn">Hit</button>
+                            <button class="btn-secondary" id="stand-btn">Stand</button>
+                        </div>
                     </div>
                     <div class="action-bar-row">
                         <button class="btn-primary" id="hit-btn">Hit</button>
