@@ -126,6 +126,18 @@
     }
     .join-btn:hover { background: var(--accent-hover); }
 
+    .guess-row {
+        display: flex;
+        gap: 8px;
+    }
+    .guess-row .form-input {
+        flex: 1;
+    }
+    .guess-row .btn-primary {
+        width: auto;
+        padding: 11px 20px;
+    }
+
     .error-msg {
         font-size: 13px;
         color: #dc2626;
@@ -424,10 +436,10 @@
     }
 
     @keyframes chairShock {
-        0%, 100% { filter: brightness(1); transform: scale(1); }
-        25% { filter: brightness(2.5); transform: scale(1.03); }
-        50% { filter: brightness(1); transform: scale(1); }
-        75% { filter: brightness(2.5); transform: scale(1.03); }
+        0%, 100% { filter: brightness(1); box-shadow: none; }
+        25% { filter: brightness(2.5); box-shadow: 0 0 10px 2px rgba(56,189,248,0.8); }
+        50% { filter: brightness(1); box-shadow: none; }
+        75% { filter: brightness(2.5); box-shadow: 0 0 10px 2px rgba(56,189,248,0.8); }
     }
     .voltage-panel.shock {
         animation: chairShock 0.5s ease-in-out 2;
@@ -618,6 +630,24 @@
         background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
     }
 
+    @keyframes spotlightGlow {
+        0%, 100% { box-shadow: 0 0 8px 2px rgba(234,179,8,0.6); }
+        50% { box-shadow: 0 0 14px 4px rgba(234,179,8,0.9); }
+    }
+    .card.spotlight-highlight {
+        border-color: #eab308;
+        animation: spotlightGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes lowlightGlow {
+        0%, 100% { box-shadow: 0 0 8px 2px rgba(56,189,248,0.6); }
+        50% { box-shadow: 0 0 14px 4px rgba(56,189,248,0.9); }
+    }
+    .card.lowlight-highlight {
+        border-color: #38bdf8;
+        animation: lowlightGlow 2s ease-in-out infinite;
+    }
+
     .flip-card {
         background: none;
         border: none;
@@ -693,6 +723,24 @@
         animation: cardFlipOut 0.3s ease-in forwards;
     }
 
+    @keyframes cardDrawGlow {
+        0% { box-shadow: 0 0 0 0 rgba(236,72,153,0); }
+        30% { box-shadow: 0 0 14px 4px rgba(236,72,153,0.8); }
+        100% { box-shadow: 0 0 0 0 rgba(236,72,153,0); }
+    }
+    .card.new-card.card-drawn-glow {
+        animation: cardFlipIn 0.35s ease-out, cardDrawGlow 1s ease-out;
+    }
+
+    @keyframes cardRevealGlow {
+        0% { box-shadow: 0 0 0 0 rgba(168,85,247,0); }
+        40% { box-shadow: 0 0 16px 5px rgba(168,85,247,0.85); }
+        100% { box-shadow: 0 0 0 0 rgba(168,85,247,0); }
+    }
+    .flip-card.revealing {
+        animation: cardRevealGlow 1.4s ease-out;
+    }
+
     .trump-row {
         display: flex;
         gap: 8px;
@@ -720,8 +768,8 @@
         border-radius: 5px;
     }
 
-    .trump-card.mini .trump-name {
-        display: none;
+    .trump-card.mini .trump-icon {
+        font-size: 11px;
     }
 
     .table-trumps-columns {
@@ -768,8 +816,25 @@
         15% { box-shadow: 0 0 12px 4px rgba(34,197,94,0.7); background: rgba(34,197,94,0.25); }
         100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); background: var(--bg-main); }
     }
-    .card.trump-highlight {
-        animation: trumpMoveHighlight 1.8s ease-out;
+    .card.new-card.trump-highlight {
+        animation: cardFlipIn 0.35s ease-out, trumpMoveHighlight 1.8s ease-out;
+    }
+
+    @keyframes trumpExit {
+        0% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(0.5); opacity: 0; }
+    }
+    .trump-card.trump-exit {
+        animation: trumpExit 0.3s ease-in forwards;
+    }
+
+    @keyframes trumpLandedGlow {
+        0% { box-shadow: 0 0 0 0 rgba(79,70,229,0); }
+        30% { box-shadow: 0 0 14px 4px rgba(79,70,229,0.8); }
+        100% { box-shadow: 0 0 0 0 rgba(79,70,229,0); }
+    }
+    .trump-card.trump-new.trump-landed-glow {
+        animation: trumpFlipIn 0.35s ease-out, trumpLandedGlow 1s ease-out;
     }
 
     .trump-card.playing {
@@ -783,15 +848,19 @@
         background: rgba(234,179,8,0.08);
     }
 
-    .trump-name {
+    .trump-icon {
         font-weight: 700;
-        font-size: 10px;
-        line-height: 1.1;
+        font-size: 20px;
+        line-height: 1;
         color: var(--text-heading);
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
+    }
+
+    .trump-desc-title {
+        display: block;
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--text-heading);
+        margin-bottom: 4px;
     }
 
     .trump-desc {
@@ -1335,6 +1404,10 @@
                     <div class="mini-table-trumps-row">
                         <div class="trump-row-mini" id="my-table-trumps"></div>
                         <div class="trump-row-mini" id="opponent-table-trumps"></div>
+                    </div>
+                    <div class="guess-row" id="guess-row" style="display:none;">
+                        <input class="form-input" id="guess-input" type="number" min="1" placeholder="Guess opponent's total..." />
+                        <button class="btn-primary" id="guess-btn" type="button">Guess</button>
                     </div>
                     <div class="action-bar-row">
                         <button class="btn-primary" id="hit-btn">Hit</button>

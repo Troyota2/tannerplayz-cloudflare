@@ -38,6 +38,8 @@ let killerBarAutoCollapseTimer = null;
 let lastMyTrumpCount = 0;
 let lastWiresRemaining = {};
 let lastGameStateData = null;
+let lastMyTableTrumps = [];
+let lastOpponentTableTrumps = [];
 
 function syncGameWidth() {
     const root = document.getElementById('game-root');
@@ -311,6 +313,13 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
 
 // --- GAME SCREEN RENDERING ---
 
+function syncCardHighlight(el, card) {
+    el.classList.remove('spotlight-highlight', 'lowlight-highlight');
+    if (card.highlightedBy) {
+        el.classList.add(card.highlightType === 'lowlight' ? 'lowlight-highlight' : 'spotlight-highlight');
+    }
+}
+
 function createCardElement(card) {
     const div = document.createElement('div');
     if (card.value === undefined) {
@@ -322,6 +331,7 @@ function createCardElement(card) {
         div.className = 'card';
         div.textContent = card.value;
     }
+    syncCardHighlight(div, card);
     return div;
 }
 
@@ -334,6 +344,7 @@ function createFlipCardElement(card) {
             <div class="flip-card-front">${card.value}</div>
         </div>
     `;
+    syncCardHighlight(outer, card);
     requestAnimationFrame(() => {
         requestAnimationFrame(() => {
             outer.classList.add('revealing');
@@ -398,8 +409,9 @@ function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
                     container.appendChild(newEl);
                 }
             }, 300);
-        } else if (i === highlightIndex && existingEls[i]) {
-            existingEls[i].classList.add('trump-highlight');
+        } else {
+            if (i === highlightIndex && existingEls[i]) existingEls[i].classList.add('trump-highlight');
+            if (existingEls[i]) syncCardHighlight(existingEls[i], newHand[i]);
         }
     }
 
@@ -407,6 +419,7 @@ function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
     for (let i = oldLen; i < newLen; i++) {
         const el = createCardElement(newHand[i]);
         el.classList.add('new-card');
+        el.classList.add('card-drawn-glow');
         if (i === highlightIndex) el.classList.add('trump-highlight');
         container.appendChild(el);
     }
@@ -438,16 +451,38 @@ function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
 }
 
 function trumpCardInnerHtml(trump) {
-    const name = trump.symbol ? trump.symbol : trump.name;
-    const desc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
-    return `<span class="trump-name">${escapeHtml(name)}</span><span class="trump-desc">${escapeHtml(desc)}</span>`;
+    if (trump.symbol) {
+        return `<span class="trump-icon">${escapeHtml(trump.symbol)}</span><span class="trump-desc">Hidden (Cipher mode) — revealed once someone plays it.</span>`;
+    }
+    return `<span class="trump-icon">${escapeHtml(trump.icon)}</span><span class="trump-desc"><span class="trump-desc-title">${escapeHtml(trump.name)}</span>${escapeHtml(trump.description)}</span>`;
+}
+
+function positionTrumpDesc(div) {
+    const desc = div.querySelector('.trump-desc');
+    if (!desc) return;
+    desc.style.transform = 'translateX(-50%)';
+    const rect = desc.getBoundingClientRect();
+    const margin = 8;
+    let shift = 0;
+    if (rect.left < margin) {
+        shift = margin - rect.left;
+    } else if (rect.right > window.innerWidth - margin) {
+        shift = (window.innerWidth - margin) - rect.right;
+    }
+    if (shift !== 0) {
+        desc.style.transform = `translateX(calc(-50% + ${shift}px))`;
+    }
 }
 
 function attachExpandToggle(div) {
+    div.addEventListener('mouseenter', () => positionTrumpDesc(div));
     div.addEventListener('click', () => {
         const wasExpanded = div.classList.contains('expanded');
         document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
-        if (!wasExpanded) div.classList.add('expanded');
+        if (!wasExpanded) {
+            div.classList.add('expanded');
+            positionTrumpDesc(div);
+        }
     });
 }
 
@@ -468,6 +503,7 @@ function attachTrumpInteraction(div, index, canPlay) {
             playTrumpCard(div, index);
         });
     } else {
+        div.addEventListener('mouseenter', () => positionTrumpDesc(div));
         div.addEventListener('click', () => {
             if (div.classList.contains('expanded')) {
                 if (!canPlay) return;
@@ -475,6 +511,7 @@ function attachTrumpInteraction(div, index, canPlay) {
             } else {
                 document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
                 div.classList.add('expanded');
+                positionTrumpDesc(div);
             }
         });
     }
@@ -502,16 +539,65 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
     });
 }
 
+function createTableTrumpElement(trump) {
+    const div = document.createElement('div');
+    div.className = 'trump-card table-trump mini';
+    div.innerHTML = trumpCardInnerHtml(trump);
+    attachExpandToggle(div);
+    return div;
+}
+
 function renderTableTrumps(containerId, trumps) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     trumps.forEach(trump => {
-        const div = document.createElement('div');
-        div.className = 'trump-card table-trump mini';
-        div.innerHTML = trumpCardInnerHtml(trump);
-        attachExpandToggle(div);
-        container.appendChild(div);
+        container.appendChild(createTableTrumpElement(trump));
     });
+}
+
+function tableTrumpsEqual(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function renderTableTrumpsDiff(containerId, oldTrumps, newTrumps) {
+    const container = document.getElementById(containerId);
+    const token = dealAnimationToken;
+    const oldLen = oldTrumps.length;
+    const newLen = newTrumps.length;
+    const existingEls = [...container.children];
+
+    for (let i = oldLen - 1; i >= newLen; i--) {
+        const el = existingEls[i];
+        if (!el) continue;
+        el.classList.add('trump-exit');
+        setTimeout(() => {
+            if (dealAnimationToken !== token) return;
+            el.remove();
+        }, 300);
+    }
+
+    for (let i = 0; i < Math.min(oldLen, newLen); i++) {
+        if (!tableTrumpsEqual(oldTrumps[i], newTrumps[i])) {
+            const oldEl = existingEls[i];
+            if (oldEl) oldEl.classList.add('trump-exit');
+            setTimeout(() => {
+                if (dealAnimationToken !== token) return;
+                const newEl = createTableTrumpElement(newTrumps[i]);
+                newEl.classList.add('trump-new', 'trump-landed-glow');
+                if (oldEl && oldEl.parentElement === container) {
+                    container.replaceChild(newEl, oldEl);
+                } else {
+                    container.appendChild(newEl);
+                }
+            }, 300);
+        }
+    }
+
+    for (let i = oldLen; i < newLen; i++) {
+        const el = createTableTrumpElement(newTrumps[i]);
+        el.classList.add('trump-new', 'trump-landed-glow');
+        container.appendChild(el);
+    }
 }
 
 function animateDealSequence(data, isMyTurn) {
@@ -813,6 +899,8 @@ function renderGameState(data) {
         lastOpponentHandLength = 0;
         lastMyHand = [];
         lastOpponentHand = [];
+        lastMyTableTrumps = [];
+        lastOpponentTableTrumps = [];
         pendingRoundReset = false;
     }
     const isRoundEnd = !!(data.roundEndInfo && data.opponentHandRevealed);
@@ -882,6 +970,13 @@ function renderGameState(data) {
     document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning;
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning;
 
+    const isMindReader = data.matchConfig.gameModes.includes('mind_reader');
+    const guessRow = document.getElementById('guess-row');
+    guessRow.style.display = isMindReader ? 'flex' : 'none';
+    document.getElementById('guess-input').disabled = !isMyTurn || isTransitioning;
+    document.getElementById('guess-btn').disabled = !isMyTurn || isTransitioning;
+    document.getElementById('guess-input').max = data.targetNumber - 1;
+
     if (!isRoundEnd) {
         renderKillerBar(data, myPlayerId, oppId);
     }
@@ -892,6 +987,8 @@ function renderGameState(data) {
         dealAnimationToken++;
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
+        lastMyTableTrumps = data.tableTrumps;
+        lastOpponentTableTrumps = data.opponentTableTrumps;
         animateDealSequence(data, isMyTurn);
         lastMyHand = data.hand;
         lastOpponentHand = data.opponentHand;
@@ -901,8 +998,14 @@ function renderGameState(data) {
         const myTrumpNewCount = Math.max(0, data.trumps.length - lastMyTrumpCount);
         renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);
         lastMyTrumpCount = data.trumps.length;
-        renderTableTrumps('my-table-trumps', data.tableTrumps);
-        renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
+        if (JSON.stringify(data.tableTrumps) !== JSON.stringify(lastMyTableTrumps)) {
+            renderTableTrumpsDiff('my-table-trumps', lastMyTableTrumps, data.tableTrumps);
+        }
+        if (JSON.stringify(data.opponentTableTrumps) !== JSON.stringify(lastOpponentTableTrumps)) {
+            renderTableTrumpsDiff('opponent-table-trumps', lastOpponentTableTrumps, data.opponentTableTrumps);
+        }
+        lastMyTableTrumps = data.tableTrumps;
+        lastOpponentTableTrumps = data.opponentTableTrumps;
         const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
 
         if (isRoundEnd) {
@@ -964,6 +1067,19 @@ function renderGameState(data) {
         }, 5000);
     }
 }
+
+function submitGuess() {
+    const input = document.getElementById('guess-input');
+    const guess = parseInt(input.value, 10);
+    if (!Number.isFinite(guess) || guess <= 0 || guess >= (lastGameStateData?.targetNumber ?? 21)) return;
+    socket.emit('guess_total', { code: roomCode, guess });
+    input.value = '';
+}
+
+document.getElementById('guess-btn').addEventListener('click', submitGuess);
+document.getElementById('guess-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitGuess();
+});
 
 document.getElementById('hit-btn').addEventListener('click', () => {
     socket.emit('hit', roomCode);
