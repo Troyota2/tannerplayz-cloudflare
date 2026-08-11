@@ -37,6 +37,7 @@ let killerBarPinnedOpen = false;
 let killerBarAutoCollapseTimer = null;
 let lastMyTrumpCount = 0;
 let lastWiresRemaining = {};
+let lastGameStateData = null;
 
 function syncGameWidth() {
     const root = document.getElementById('game-root');
@@ -555,15 +556,48 @@ function animateDealSequence(data, isMyTurn) {
     }, exitDelay);
 }
 
-function renderTableTrumps(containerId, trumps) {
+function forceFinishDeal() {
+    if (!isDealingCards || !lastGameStateData) return;
+    const data = lastGameStateData;
+    const activePlayerId = data.turnOrder[data.currentPlayerIndex];
+    const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
+
+    renderHand('my-hand', data.hand, 0);
+    renderHand('opponent-hand', data.opponentHand, 0);
+    renderTrumpHand('my-trumps', data.trumps, false, 0);
+    lastMyHand = data.hand;
+    lastOpponentHand = data.opponentHand;
+    lastMyHandLength = data.hand.length;
+    lastOpponentHandLength = data.opponentHand.length;
+    lastMyTrumpCount = data.trumps.length;
+
+    dealAnimationToken++;
+    isDealingCards = false;
+    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard;
+    document.getElementById('stand-btn').disabled = !isMyTurn;
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        forceFinishDeal();
+    }
+});
+
+function renderWirePanel(containerId, wires, justCut = false) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    trumps.forEach(trump => {
-        const div = document.createElement('div');
-        div.className = 'trump-card table-trump';
-        div.innerHTML = trumpCardInnerHtml(trump);
-        attachExpandToggle(div);
-        container.appendChild(div);
+    wires.forEach((status) => {
+        const strand = document.createElement('div');
+        let cls = 'wire-strand';
+        if (status === 'bad') {
+            cls += ' cut wire-bad' + (justCut ? ' blink-bad' : '');
+        } else if (status === 'good') {
+            cls += ' cut wire-good' + (justCut ? ' blink-good' : '');
+        } else if (justCut) {
+            cls += Math.random() < 0.5 ? ' tease-bad' : ' tease-good';
+        }
+        strand.className = cls;
+        container.appendChild(strand);
     });
 }
 
@@ -754,6 +788,7 @@ function renderKillerBar(data, myId, oppId) {
 
 function renderGameState(data) {
     currentPlayers = data.players;
+    lastGameStateData = data;
     trumpPlayLocked = false;
 
     if (pendingRoundReset) {

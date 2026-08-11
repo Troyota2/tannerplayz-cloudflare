@@ -483,6 +483,17 @@
         opacity: 0.85;
     }
 
+    @keyframes wireTeaseBad {
+        0%, 100% { box-shadow: 0 0 4px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
+        50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); background: rgba(220,38,38,0.5); }
+    }
+    @keyframes wireTeaseGood {
+        0%, 100% { box-shadow: 0 0 4px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
+        50% { box-shadow: 0 0 16px 6px rgba(34,197,94,1); background: rgba(34,197,94,0.5); }
+    }
+    .wire-strand.tease-bad { animation: wireTeaseBad 0.4s ease-in-out 3; }
+    .wire-strand.tease-good { animation: wireTeaseGood 0.4s ease-in-out 3; }
+
     @keyframes wireBlinkBad {
         0%, 100% { box-shadow: 0 0 4px rgba(220,38,38,0.5); opacity: 0.85; }
         50% { box-shadow: 0 0 16px 6px rgba(220,38,38,1); opacity: 1; }
