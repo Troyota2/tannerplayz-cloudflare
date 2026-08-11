@@ -48,15 +48,6 @@ window.addEventListener('resize', syncGameWidth);
 window.addEventListener('load', syncGameWidth);
 syncGameWidth();
 
-function syncActionBarOffset() {
-    const bar = document.querySelector('.action-bar');
-    if (!bar) return;
-    document.documentElement.style.setProperty('--action-bar-height', `${bar.getBoundingClientRect().height}px`);
-}
-window.addEventListener('resize', syncActionBarOffset);
-window.addEventListener('load', syncActionBarOffset);
-syncActionBarOffset();
-
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 // --- SCREEN MANAGEMENT ---
