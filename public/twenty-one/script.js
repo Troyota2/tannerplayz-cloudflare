@@ -53,7 +53,7 @@ function syncTrumpsFabVisibility() {
     const fab = document.getElementById('trumps-fab');
     if (!root || !fab) return;
     const rect = root.getBoundingClientRect();
-    const pastGameArea = rect.bottom < 100; // fades once the game area has scrolled mostly out of view
+    const pastGameArea = rect.bottom < window.innerHeight * 0.3;
     fab.classList.toggle('faded', pastGameArea);
 }
 window.addEventListener('scroll', syncTrumpsFabVisibility, { passive: true });
@@ -511,6 +511,18 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
         }
         div.innerHTML = trumpCardInnerHtml(trump);
         attachTrumpInteraction(div, index, canPlay);
+        container.appendChild(div);
+    });
+}
+
+function renderTableTrumps(containerId, trumps) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    trumps.forEach(trump => {
+        const div = document.createElement('div');
+        div.className = 'trump-card table-trump';
+        div.innerHTML = trumpCardInnerHtml(trump);
+        attachExpandToggle(div);
         container.appendChild(div);
     });
 }
