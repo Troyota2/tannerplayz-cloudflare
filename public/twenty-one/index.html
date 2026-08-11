@@ -779,21 +779,35 @@
         display: block;
     }
 
+    .action-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        position: sticky;
+        bottom: 0;
+        z-index: 40;
+        margin-bottom: 0;
+        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    }
+
+    .trumps-fab-row {
+        display: flex;
+        justify-content: center;
+    }
+
     .trumps-fab {
-        background: var(--accent-blue);
-        color: white;
-        border: none;
-        border-radius: 10px;
-        padding: 11px;
-        font-size: 14px;
+        background: transparent;
+        color: var(--accent-blue);
+        border: 1px solid var(--accent-blue);
+        border-radius: 999px;
+        padding: 8px 20px;
+        font-size: 13px;
         font-weight: 600;
-        box-sizing: border-box;
         cursor: pointer;
         display: flex;
         align-items: center;
-        justify-content: center;
         gap: 6px;
-        flex: 1;
     }
     .trumps-fab span:empty {
         display: none;
@@ -1285,7 +1299,9 @@
                 </div>
 
                 <div class="game-card action-bar">
-                    <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                    <div class="trumps-fab-row">
+                        <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                    </div>
                     <div class="action-bar-row">
                         <button class="btn-primary" id="hit-btn">Hit</button>
                         <button class="btn-secondary" id="stand-btn">Stand</button>
