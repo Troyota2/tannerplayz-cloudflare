@@ -852,10 +852,8 @@
 
     .action-bar {
         display: flex;
+        flex-direction: column;
         gap: 10px;
-    }
-
-    .action-bar {
         position: sticky;
         bottom: 0;
         z-index: 40;
@@ -864,7 +862,12 @@
         box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
     }
 
-    .action-bar button {
+    .action-bar-row {
+        display: flex;
+        gap: 10px;
+    }
+
+    .action-bar-row button {
         flex: 1;
         padding: 16px;
         font-size: 17px;
@@ -1282,9 +1285,11 @@
                 </div>
 
                 <div class="game-card action-bar">
-                    <button class="btn-primary" id="hit-btn">Hit</button>
-                    <button class="btn-secondary" id="stand-btn">Stand</button>
                     <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                    <div class="action-bar-row">
+                        <button class="btn-primary" id="hit-btn">Hit</button>
+                        <button class="btn-secondary" id="stand-btn">Stand</button>
+                    </div>
                 </div>
             </div>
 
