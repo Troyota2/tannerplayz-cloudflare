@@ -23,6 +23,7 @@ const BLITZ_BASE_TIME_MS = 45000;
 
 let currentPlayers = [];
 let lastBet = null;
+let lastTargetNumber = null;
 let trumpToastQueue = [];
 let trumpToastActive = false;
 let lastMyHandLength = 0;
@@ -881,7 +882,7 @@ function renderKillerBar(data, myId, oppId) {
         document.getElementById('killer-saw').style.display = 'block';
         const position = data.killerState.position;
         const percent = ((position + SAW_DISTANCE_TO_DEATH) / (SAW_DISTANCE_TO_DEATH * 2)) * 100;
-        document.getElementById('saw-marker').style.left = `${percent}%`;
+        document.getElementById('saw-marker').style.left = `calc(${percent}% - ${percent * 0.26}px + 13px)`;
 
         const distLeft = position + SAW_DISTANCE_TO_DEATH;
         const distRight = SAW_DISTANCE_TO_DEATH - position;
@@ -975,7 +976,15 @@ function renderGameState(data) {
 
     const oppId = data.turnOrder.find(id => id !== myPlayerId);
 
-    document.getElementById('target-number').textContent = data.targetNumber;
+    const targetChanged = lastTargetNumber !== null && data.targetNumber !== lastTargetNumber;
+    const targetEl = document.getElementById('target-number');
+    if (targetChanged) {
+        targetEl.classList.remove('flash');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('flash');
+    }
+    targetEl.textContent = data.targetNumber;
+    lastTargetNumber = data.targetNumber;
 
     const betEl = document.getElementById('current-bet');
     if (lastBet !== null && data.bet !== lastBet) {
@@ -1094,14 +1103,16 @@ function renderGameState(data) {
 
     const bothStood = data.consecutiveStands >= 2;
 
+    const targetFrac = `<span class="target-frac"> / <span class="target-num${targetChanged ? ' target-flash' : ''}">${data.targetNumber}</span></span>`;
+
     document.getElementById('my-hand-value').innerHTML =
-        `Total: ${data.handValue}${standingTagHtml(data.standing, isMyTurn, bothStood)}`;
-    
+        `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`;
+
     const oppValueText = isRoundEnd
         ? `${data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0)}`
         : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
     document.getElementById('opponent-hand-value').innerHTML =
-        `Total: ${oppValueText}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
+        `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
         if (isRoundEnd) {

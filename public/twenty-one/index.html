@@ -1032,6 +1032,27 @@
         margin: 10px 0 0;
     }
 
+    .hand-value-num {
+        font-weight: 800;
+        color: var(--text-heading);
+    }
+
+    .target-frac {
+        color: var(--text-main);
+        opacity: 0.55;
+        font-weight: 600;
+    }
+
+    @keyframes targetPulse {
+        0% { color: #eab308; transform: scale(1.4); text-shadow: 0 0 10px rgba(234,179,8,0.7); }
+        100% { color: var(--text-main); transform: scale(1); text-shadow: none; }
+    }
+
+    .target-num.target-flash {
+        display: inline-block;
+        animation: targetPulse 0.7s ease-out;
+    }
+
     .standing-tag {
         display: inline-block;
         margin-left: 8px;
@@ -1132,6 +1153,11 @@
     }
 
     #current-bet.flash {
+        display: inline-block;
+        animation: betFlash 0.6s ease-out;
+    }
+
+    #target-number.flash {
         display: inline-block;
         animation: betFlash 0.6s ease-out;
     }
