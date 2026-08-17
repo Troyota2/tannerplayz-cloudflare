@@ -251,7 +251,6 @@
         height: 100%;
         width: 100%;
         background: var(--accent-blue);
-        border-radius: 4px;
     }
 
     .timer-bar-fill.low { background: #eab308; }
@@ -285,6 +284,15 @@
         margin: 0 0 10px;
         color: var(--text-heading);
     }
+
+    .killer-label-icon {
+        display: inline-flex;
+        width: 14px;
+        height: 14px;
+        vertical-align: -2px;
+        margin-right: 4px;
+    }
+    .killer-label-icon svg { width: 100%; height: 100%; }
 
     .saw-danger-labels {
         display: flex;
@@ -326,10 +334,15 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 14px;
         transform: translate(-50%, -50%);
         transition: left 0.5s ease;
         box-shadow: 0 0 8px rgba(79,70,229,0.5);
+    }
+
+    .saw-marker svg {
+        width: 16px;
+        height: 16px;
+        color: var(--accent-blue);
     }
 
     .saw-labels {
@@ -1331,13 +1344,13 @@
                     </div>
                     <div id="killer-bar-content" class="collapsed">
                         <div class="killer-display" id="killer-saw">
-                            <p class="killer-label">🪚 The Saw</p>
+                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg></span> The Saw</p>
                             <div class="saw-danger-labels">
                                 <span class="saw-danger-left" id="saw-danger-left"></span>
                                 <span class="saw-danger-right" id="saw-danger-right"></span>
                             </div>
                             <div class="saw-track">
-                                <div class="saw-marker" id="saw-marker">🪚</div>
+                                <div class="saw-marker" id="saw-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg></div>
                             </div>
                             <div class="saw-labels">
                                 <span id="saw-label-left"></span>
@@ -1346,7 +1359,7 @@
                         </div>
 
                         <div class="killer-display" id="killer-chair">
-                            <p class="killer-label">🪑 The Chair</p>
+                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="7" y="3" width="9" height="8" rx="1.2"/><rect x="4.5" y="11" width="14" height="3" rx="1"/><path d="M6 14v7M17 14v7"/><path d="M17.5 1.5l-3 5h2.6l-3 5" stroke-width="1.4"/></svg></span> The Chair</p>
 
                             <div class="chair-player-block">
                                 <div class="chair-player-header">
@@ -1366,7 +1379,7 @@
                         </div>
 
                         <div class="killer-display" id="killer-bomb">
-                            <p class="killer-label">💣 The Bomb</p>
+                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="10.5" cy="14.5" r="7"/><path d="M10.5 7.5c1.5-3 4-4.5 7-4.5"/><path d="M17 1.3v3M15.5 2.8h3" stroke-width="1.5"/></svg></span> The Bomb</p>
 
                             <div class="bomb-player-block">
                                 <div class="bomb-player-header">
