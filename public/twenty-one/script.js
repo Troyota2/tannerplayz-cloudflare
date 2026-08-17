@@ -450,11 +450,53 @@ function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
     });
 }
 
+const TRUMP_ICONS = {
+    two_card:   `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">2</text>`,
+    three_card: `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">3</text>`,
+    four_card:  `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">4</text>`,
+    five_card:  `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">5</text>`,
+    six_card:   `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">6</text>`,
+    seven_card: `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">7</text>`,
+
+    one_up: `<path d="M6 15l6-6 6 6"/>`,
+    two_up: `<path d="M6 15l6-6 6 6"/><path d="M6 9l6-6 6 6"/>`,
+    shield: `<path d="M12 3 19 6V11C19 16 15.5 19.5 12 21C8.5 19.5 5 16 5 11V6L12 3Z"/><path d="M9 10l3 3 3-3"/>`,
+    shield_plus: `<path d="M12 3 19 6V11C19 16 15.5 19.5 12 21C8.5 19.5 5 16 5 11V6L12 3Z"/><path d="M9 11l3 3 3-3"/><path d="M12 6.5v3M10.5 8h3" stroke-width="1.4"/>`,
+    bloodshed: `<path d="M12 3c4 5 6 8.5 6 11.5A6 6 0 1 1 6 14.5C6 11.5 8 8 12 3z"/>`,
+
+    go_for_seventeen:    `<circle cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="3.2"/><circle cx="12" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="22.3" font-size="6.5" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">17</text>`,
+    go_for_twenty_four:  `<circle cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="3.2"/><circle cx="12" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="22.3" font-size="6.5" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">24</text>`,
+    go_for_twenty_seven: `<circle cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="3.2"/><circle cx="12" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="22.3" font-size="6.5" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">27</text>`,
+
+    return: `<path d="M4 12a8 8 0 1 0 3-6.3"/><path d="M4 4v5h5"/>`,
+    remove: `<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/>`,
+    exchange: `<path d="M4 8h12"/><path d="M13 4l4 4-4 4"/><path d="M20 16H8"/><path d="M11 12l-4 4 4 4"/>`,
+    hush: `<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16" stroke-width="2"/>`,
+    perfect_draw: `<path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.2l7.1-.6z"/>`,
+    refresh: `<g transform="translate(1.5,1.5) scale(0.875)"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></g>`,
+    disservice: `<rect x="3" y="4" width="10" height="14" rx="2"/><path d="M15 11h6M18 8l3 3-3 3"/>`,
+    misdeal: `<rect x="3" y="5" width="10" height="14" rx="2" transform="rotate(-12 8 12)"/><rect x="11" y="5" width="10" height="14" rx="2" transform="rotate(12 16 12)"/>`,
+    mulligan: `<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"/>`,
+
+    destroy: `<path d="M12 2l1.8 5.3L19 6l-3 4.5L21 13l-5.5.7L17 19l-5-3-5 3 1.5-5.3L3 13l5-2.5L5 6l5.2 1.3z"/>`,
+    snatch: `<path d="M12 3v11"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/>`,
+    reincarnation: `<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>`,
+
+    charity: `<path d="M12 19c-2.8-2-7.5-5.6-7.5-9.6C4.5 6.4 6.6 4.5 9.1 4.5c1.3 0 2.4.6 2.9 1.5.5-.9 1.6-1.5 2.9-1.5 2.5 0 4.6 1.9 4.6 4.9 0 4-4.7 7.6-7.5 9.6z"/>`,
+    friendship: `<circle cx="9" cy="8" r="2.6"/><path d="M4 19c0-3 2-5 5-5s5 2 5 5"/><circle cx="16.2" cy="9" r="2.2"/><path d="M12.6 19c.3-2.6 2-4.4 4.5-4.4s4.2 1.8 4.5 4.4"/>`,
+    spotlight: `<path d="M9.3 3h5.4l1.8 3.2H7.5z"/><path d="M10.4 6.2h3.2l2.6 11.8H7.8z"/><path d="M12 1v1.2"/><path d="M8.3 2.6l.9 1.2"/><path d="M15.7 2.6l-.9 1.2"/>`,
+    lowlight: `<path d="M9.3 3h5.4l1.8 3.2H7.5z" stroke-dasharray="2 1.4" opacity="0.65"/><path d="M10.4 6.2h3.2l2.6 11.8H7.8z" stroke-dasharray="2.5 2" opacity="0.55"/>`,
+    underhand: `<path d="M4 15h16"/><path d="M12 15V6"/><path d="M8 10l4-4 4 4"/>`,
+    second_chance: `<path d="M12 3 18.5 5.7V10.2C18.5 14.7 15.5 17.8 12 19C8.5 17.8 5.5 14.7 5.5 10.2V5.7L12 3Z"/><path d="M14.6 9.2a3 3 0 1 0 .5 3.4"/><path d="M14.4 8v1.4h-1.4"/>`,
+    bless: `<path d="M12 2l1.6 5.6L19 9l-5.4 1.4L12 16l-1.6-5.6L5 9l5.4-1.4z"/>`,
+};
+
 function trumpCardInnerHtml(trump) {
     if (trump.symbol) {
-        return `<span class="trump-icon">${escapeHtml(trump.symbol)}</span>`;
+        return `<span class="trump-icon trump-icon-text">${escapeHtml(trump.symbol)}</span>`;
     }
-    return `<span class="trump-icon">${escapeHtml(trump.icon)}</span>`;
+    const icon = TRUMP_ICONS[trump.id] || '';
+    return `<span class="trump-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></span>`;
 }
 
 const trumpDescPopover = document.getElementById('trump-desc-popover');

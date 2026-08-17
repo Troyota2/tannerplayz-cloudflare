@@ -769,7 +769,11 @@
     }
 
     .trump-card.mini .trump-icon {
-        font-size: 11px;
+        width: 15px;
+        height: 15px;
+    }
+    .trump-card.mini .trump-icon.trump-icon-text {
+        font-size: 10px;
     }
 
     .table-trumps-columns {
@@ -849,10 +853,22 @@
     }
 
     .trump-icon {
-        font-weight: 700;
-        font-size: 20px;
-        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
         color: var(--text-heading);
+    }
+    .trump-icon svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+    }
+    .trump-icon.trump-icon-text {
+        font-weight: 700;
+        font-size: 16px;
+        line-height: 1;
     }
 
     .trump-desc-title {
