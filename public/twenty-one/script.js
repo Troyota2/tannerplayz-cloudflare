@@ -790,15 +790,16 @@ function showTrumpToast(playerId, trump) {
 
 function showRoundBanner(roundEndInfo) {
     const el = document.getElementById('round-banner');
+    const displayRoundNumber = Math.max(1, roundEndInfo.roundNumber - 1);
     let text, cls;
     if (roundEndInfo.tie) {
-        text = `Round ${roundEndInfo.roundNumber} — Tied!`;
+        text = `Round ${displayRoundNumber} — Tied!`;
         cls = 'tie';
     } else if (roundEndInfo.loserId === myPlayerId) {
-        text = `Round ${roundEndInfo.roundNumber} — You Lost`;
+        text = `Round ${displayRoundNumber} — You Lost`;
         cls = 'lose';
     } else {
-        text = `Round ${roundEndInfo.roundNumber} — You Won`;
+        text = `Round ${displayRoundNumber} — You Won`;
         cls = 'win';
     }
     el.textContent = text;
