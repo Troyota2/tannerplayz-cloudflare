@@ -788,6 +788,29 @@ function showTrumpToast(playerId, trump) {
     el.classList.add('visible');
 }
 
+const ERROR_MESSAGES = {
+    not_your_turn: "It's not your turn.",
+    has_loser_card: "You already have a losing card this round — you can only stand.",
+    busted: "You've already busted — you can only stand.",
+    no_cards_left: "No cards left in the deck.",
+    round_transitioning: "Hang on — the next round is starting.",
+    invalid_guess: "Enter a valid guess.",
+    invalid_trump_index: "That trump card isn't available.",
+};
+
+function friendlyErrorMessage(raw) {
+    return ERROR_MESSAGES[raw] || raw;
+}
+
+function showGameError(message) {
+    const el = document.getElementById('game-error-toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.remove('visible');
+    void el.offsetWidth;
+    el.classList.add('visible');
+}
+
 function showRoundBanner(roundEndInfo) {
     const el = document.getElementById('round-banner');
     const displayRoundNumber = Math.max(1, roundEndInfo.roundNumber - 1);
@@ -1213,7 +1236,6 @@ function renderGameState(data) {
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
-        console.log('[ROUNDEND]', { roundNumber: data.roundEndInfo.roundNumber, gameOver: data.gameOver, killerType: data.matchConfig.killerType, ts: performance.now() });
         if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
         if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
 
@@ -1358,7 +1380,6 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', (data) => {
-    console.log('[GAMESTARTED]', { killerType: data.matchConfig.killerType, ts: performance.now() });
     const banner = document.getElementById('round-banner');
     banner.classList.remove('visible', 'win', 'lose', 'tie');
     banner.textContent = '';
@@ -1399,5 +1420,9 @@ function getVisibleErrorId() {
 
 socket.on('error', (message) => {
     trumpPlayLocked = false;
-    showError(getVisibleErrorId(), message);
+    if (document.getElementById('screen-game').classList.contains('active')) {
+        showGameError(friendlyErrorMessage(message));
+    } else {
+        showError(getVisibleErrorId(), friendlyErrorMessage(message));
+    }
 });
