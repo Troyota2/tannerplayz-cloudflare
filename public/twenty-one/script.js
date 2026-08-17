@@ -42,7 +42,10 @@ let lastGameStateData = null;
 let lastMyTableTrumps = [];
 let lastOpponentTableTrumps = [];
 let matchRoundsPlayed = 0;
-let closestCallPct = 0;
+let closestCallFraction = 0;
+let closestCallLabel = 'N/A';
+let roundEndBannerTimer = null;
+let gameOverScreenTimer = null;
 
 function syncGameWidth() {
     const root = document.getElementById('game-root');
@@ -893,9 +896,33 @@ function computeMyDangerFraction(data, myId) {
     return 0;
 }
 
-function updateDangerVignette(data, myId) {
+function getDangerDetail(data, myId) {
     const fraction = computeMyDangerFraction(data, myId);
-    closestCallPct = Math.max(closestCallPct, Math.round(fraction * 100));
+    const killerType = data.matchConfig.killerType;
+    let label;
+    if (killerType === 'saw') {
+        const isFirst = data.turnOrder[0] === myId;
+        const position = data.killerState.position;
+        const myDistance = isFirst ? position + SAW_DISTANCE_TO_DEATH : SAW_DISTANCE_TO_DEATH - position;
+        label = `${myDistance} space${myDistance === 1 ? '' : 's'} from the saw`;
+    } else if (killerType === 'chair') {
+        const charges = data.killerState.charges[myId];
+        label = `${charges}/${CHAIR_MAX_CHARGES} charges`;
+    } else if (killerType === 'bomb') {
+        const wiresLeft = data.killerState.wires[myId].filter(w => w === null).length;
+        label = wiresLeft > 0 ? `${wiresLeft} wire${wiresLeft === 1 ? '' : 's'} left` : 'No wires left';
+    } else {
+        label = 'N/A';
+    }
+    return { fraction, label };
+}
+
+function updateDangerVignette(data, myId) {
+    const { fraction, label } = getDangerDetail(data, myId);
+    if (fraction >= closestCallFraction) {
+        closestCallFraction = fraction;
+        closestCallLabel = label;
+    }
 
     const vignette = document.getElementById('danger-vignette');
     if (!vignette) return;
@@ -1005,7 +1032,7 @@ function showGameOverScreen(data) {
     document.getElementById('gameover-stats').innerHTML = `
         <div class="gameover-stat-row"><span>Rounds Played</span><span>${matchRoundsPlayed}</span></div>
         <div class="gameover-stat-row"><span>Killer</span><span>${killerLabel}</span></div>
-        <div class="gameover-stat-row"><span>Closest Call</span><span>${closestCallPct}% danger</span></div>
+        <div class="gameover-stat-row"><span>Closest Call</span><span>${closestCallLabel}</span></div>
     `;
 
     document.getElementById('gameover-rematch-btn').style.display = (myPlayerId === hostId) ? 'block' : 'none';
@@ -1185,17 +1212,26 @@ function renderGameState(data) {
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
+        if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
+        if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
+
         const finishRound = () => {
             showRoundBanner(data.roundEndInfo);
             renderKillerBar(data, myPlayerId, oppId);
             matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
             if (data.gameOver) {
-                setTimeout(() => showGameOverScreen(data), 2000);
+                gameOverScreenTimer = setTimeout(() => {
+                    gameOverScreenTimer = null;
+                    showGameOverScreen(data);
+                }, 2000);
             }
         };
 
         if (isRoundEnd) {
-            setTimeout(finishRound, 2500);
+            roundEndBannerTimer = setTimeout(() => {
+                roundEndBannerTimer = null;
+                finishRound();
+            }, 2500);
         } else {
             finishRound();
         }
@@ -1320,8 +1356,11 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', (data) => {
+    if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
+    if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
     matchRoundsPlayed = 0;
-    closestCallPct = 0;
+    closestCallFraction = 0;
+    closestCallLabel = 'N/A';
     showScreen('game');
 });
 
