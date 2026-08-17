@@ -1213,6 +1213,7 @@ function renderGameState(data) {
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
+        console.log('[ROUNDEND]', { roundNumber: data.roundEndInfo.roundNumber, gameOver: data.gameOver, killerType: data.matchConfig.killerType, ts: performance.now() });
         if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
         if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
 
@@ -1357,6 +1358,10 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', (data) => {
+    console.log('[GAMESTARTED]', { killerType: data.matchConfig.killerType, ts: performance.now() });
+    const banner = document.getElementById('round-banner');
+    banner.classList.remove('visible', 'win', 'lose', 'tie');
+    banner.textContent = '';
     if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
     if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
     matchRoundsPlayed = 0;
