@@ -41,6 +41,9 @@ let lastWiresRemaining = {};
 let lastGameStateData = null;
 let lastMyTableTrumps = [];
 let lastOpponentTableTrumps = [];
+let previousKillerState = null;
+let uiSequenceBusy = false;
+let pendingGameUpdate = null;
 
 function syncGameWidth() {
     const root = document.getElementById('game-root');
@@ -953,6 +956,237 @@ function renderKillerBar(data, myId, oppId) {
     }
 }
 
+function openKillerBarAfterRound(data, myPlayerId, oppId) {
+    showRoundBanner(data.roundEndInfo);
+    renderKillerBar(data, myPlayerId, oppId);
+
+    const killerContent = document.getElementById('killer-bar-content');
+    const killerIcon = document.getElementById('killer-bar-icon');
+    killerContent.classList.remove('collapsed');
+    killerIcon.classList.remove('collapsed');
+
+    if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
+    killerBarAutoCollapseTimer = setTimeout(() => {
+        if (killerBarPinnedOpen) return;
+        killerContent.classList.add('collapsed');
+        killerIcon.classList.add('collapsed');
+        killerBarAutoCollapseTimer = null;
+    }, 5000);
+}
+
+function finishUiSequence(data) {
+    if (data.gameOver) {
+        setTimeout(() => showGameOverScreen(data), 1200);
+        return; // stay "busy" forever — server won't send another round anyway
+    }
+    uiSequenceBusy = false;
+    if (pendingGameUpdate) {
+        const next = pendingGameUpdate;
+        pendingGameUpdate = null;
+        previousKillerState = lastGameStateData ? lastGameStateData.killerState : null;
+        renderGameState(next);
+    }
+}
+
+function showGameOverScreen(data) {
+    const won = data.winner && data.winner.id === myPlayerId;
+    const headline = document.getElementById('gameover-headline');
+    const sub = document.getElementById('gameover-sub');
+    headline.textContent = won ? 'You Survived' : 'You Died';
+    headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
+    sub.textContent = data.winner
+        ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
+        : 'The match has ended.';
+    showScreen('gameover');
+}
+
+document.getElementById('gameover-lobby-btn').addEventListener('click', () => {
+    roomCode = null;
+    myPlayerId = null;
+    showScreen('lobby');
+});
+
+function playKillerEndOfRoundSequence(data, myPlayerId, oppId, prevKillerState, onDone) {
+    const killerResult = data.roundEndInfo.killerResult;
+    const loserId = data.roundEndInfo.loserId;
+
+    if (data.roundEndInfo.tie || loserId === null || !killerResult) {
+        onDone();
+        return;
+    }
+
+    const builders = { saw: buildSawVariant, chair: buildChairVariant, bomb: buildBombVariant };
+    const build = builders[data.matchConfig.killerType];
+    if (!build) { onDone(); return; }
+
+    const config = build(data, myPlayerId, loserId, killerResult, prevKillerState);
+    showKillerPopup(config, onDone);
+}
+
+function showKillerPopup(config, onDone) {
+    const overlay = document.getElementById('killer-popup-overlay');
+    const scene = document.getElementById('killer-popup-scene');
+    const caption = document.getElementById('killer-popup-caption');
+    const shieldFlash = document.getElementById('killer-popup-shield-flash');
+    const deathFlash = document.getElementById('killer-popup-death-flash');
+    const skipBtn = document.getElementById('killer-popup-skip');
+
+    scene.innerHTML = config.html;
+    caption.textContent = '';
+    caption.classList.remove('visible');
+    shieldFlash.classList.remove('flash');
+    deathFlash.classList.remove('flash');
+    overlay.classList.add('visible');
+
+    let finished = false;
+    let autoCloseTimer = null;
+    const finish = () => {
+        if (finished) return;
+        finished = true;
+        clearTimeout(autoCloseTimer);
+        overlay.classList.remove('visible');
+        skipBtn.removeEventListener('click', finish);
+        onDone();
+    };
+
+    skipBtn.addEventListener('click', finish);
+
+    requestAnimationFrame(() => {
+        config.run({ scene, shieldFlash, deathFlash, setCaption: (text) => {
+            caption.textContent = text;
+            caption.classList.add('visible');
+        }});
+    });
+
+    autoCloseTimer = setTimeout(finish, config.duration);
+}
+
+function buildSawVariant(data, myPlayerId, loserId, killerResult, prevKillerState) {
+    const iAmLoser = loserId === myPlayerId;
+    const died = killerResult.matchOver;
+    const iDied = died && killerResult.winner !== myPlayerId;
+    const prevPosition = prevKillerState ? prevKillerState.position : 0;
+    const magnitude = Math.min(1, Math.abs(killerResult.position - prevPosition) / SAW_DISTANCE_TO_DEATH);
+
+    const html = `
+        <div class="saw-pov-track">
+            <div class="saw-pov-blade-wrap" id="pov-saw-wrap">
+                <div class="saw-pov-blade-spin">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="round">
+                        <path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/>
+                        <circle cx="12" cy="12" r="2.3"/>
+                    </svg>
+                </div>
+            </div>
+        </div>`;
+
+    return {
+        html,
+        duration: died ? 3200 : (killerResult.blessSaved ? 2900 : 2500),
+        run({ setCaption, shieldFlash, deathFlash }) {
+            const wrap = document.getElementById('pov-saw-wrap');
+            wrap.style.setProperty('--saw-end-scale', String(1.2 + magnitude * 1.4));
+
+            if (killerResult.blessSaved && iAmLoser) {
+                wrap.classList.add('blessed-stop');
+                setTimeout(() => { shieldFlash.classList.add('flash'); setCaption('Saved by Bless'); }, 1700);
+                return;
+            }
+
+            if (iAmLoser) {
+                wrap.classList.add('approach');
+                if (iDied) {
+                    setTimeout(() => { deathFlash.classList.add('flash'); setCaption('The Saw got you'); }, 2100);
+                } else {
+                    setTimeout(() => setCaption('The saw creeps closer...'), 1800);
+                }
+            } else {
+                wrap.classList.add('recede');
+                setTimeout(() => setCaption(died ? "Your opponent didn't make it" : 'It backs away from you'), 1800);
+            }
+        },
+    };
+}
+
+function buildChairVariant(data, myPlayerId, loserId, killerResult, prevKillerState) {
+    const iAmLoser = loserId === myPlayerId;
+    const died = killerResult.matchOver;
+    const iDied = died && killerResult.winner !== myPlayerId;
+    const prevCharges = prevKillerState ? prevKillerState.charges[loserId] : 0;
+    const intensity = Math.min(1, (killerResult.charges[loserId] - prevCharges) / 5);
+
+    const html = `<div class="chair-pov-scene"><div class="chair-pov-spark" id="pov-chair-spark"></div></div>`;
+
+    return {
+        html,
+        duration: died ? 2600 : 2000,
+        run({ setCaption, shieldFlash }) {
+            const spark = document.getElementById('pov-chair-spark');
+            spark.style.opacity = String(0.15 + intensity * 0.3);
+
+            if (killerResult.blessSaved && iAmLoser) {
+                spark.classList.add('lethal');
+                setTimeout(() => { shieldFlash.classList.add('flash'); setCaption('Saved by Bless'); }, 1100);
+                return;
+            }
+
+            if (iAmLoser) {
+                spark.classList.add(died ? 'lethal' : 'charging');
+                setTimeout(() => setCaption(iDied ? 'The chair took you' : 'You feel the charge building'), died ? 1400 : 1200);
+            } else {
+                spark.classList.add('charging');
+                setTimeout(() => setCaption(died ? "Your opponent didn't make it" : 'Your opponent takes the hit'), 1200);
+            }
+        },
+    };
+}
+
+function buildBombVariant(data, myPlayerId, loserId, killerResult) {
+    const iAmLoser = loserId === myPlayerId;
+    const died = killerResult.matchOver;
+    const iDied = died && killerResult.winner !== myPlayerId;
+    const wasBad = killerResult.wasBad;
+
+    const html = `
+        <div class="bomb-pov-scene">
+            <div class="bomb-pov-wire" id="pov-bomb-wire"></div>
+            <div class="bomb-pov-explosion" id="pov-bomb-explosion"></div>
+        </div>`;
+
+    return {
+        html,
+        duration: died ? 2600 : 2200,
+        run({ setCaption, shieldFlash }) {
+            const wire = document.getElementById('pov-bomb-wire');
+            const explosion = document.getElementById('pov-bomb-explosion');
+
+            setTimeout(() => {
+                wire.classList.add('snip', wasBad ? 'bad' : 'good');
+
+                if (killerResult.blessSaved && wasBad) {
+                    shieldFlash.classList.add('flash');
+                    setCaption('Saved by Bless');
+                    return;
+                }
+
+                if (!wasBad) {
+                    setCaption(iAmLoser ? 'Safe... this time' : 'Your opponent got lucky');
+                    return;
+                }
+
+                if (died) {
+                    setTimeout(() => {
+                        explosion.classList.add('boom');
+                        setCaption(iDied ? 'The bomb went off' : "Your opponent didn't make it");
+                    }, 400);
+                } else {
+                    setCaption(iAmLoser ? 'Strike — that was a live wire' : 'Your opponent hits a live wire');
+                }
+            }, 600);
+        },
+    };
+}
+
 function renderGameState(data) {
     currentPlayers = data.players;
     lastGameStateData = data;
@@ -1115,28 +1349,20 @@ function renderGameState(data) {
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
+        uiSequenceBusy = true;
+
+        const runSequence = () => {
+            playKillerEndOfRoundSequence(data, myPlayerId, oppId, previousKillerState, () => {
+                openKillerBarAfterRound(data, myPlayerId, oppId);
+                finishUiSequence(data);
+            });
+        };
+
         if (isRoundEnd) {
-            setTimeout(() => {
-                showRoundBanner(data.roundEndInfo);
-                renderKillerBar(data, myPlayerId, oppId);
-            }, 2500);
+            setTimeout(runSequence, 2500);
         } else {
-            showRoundBanner(data.roundEndInfo);
-            renderKillerBar(data, myPlayerId, oppId);
+            runSequence();
         }
-
-        const killerContent = document.getElementById('killer-bar-content');
-        const killerIcon = document.getElementById('killer-bar-icon');
-        killerContent.classList.remove('collapsed');
-        killerIcon.classList.remove('collapsed');
-
-        if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
-        killerBarAutoCollapseTimer = setTimeout(() => {
-            if (killerBarPinnedOpen) return;
-            killerContent.classList.add('collapsed');
-            killerIcon.classList.add('collapsed');
-            killerBarAutoCollapseTimer = null;
-        }, 5000);
     }
 }
 
@@ -1249,6 +1475,11 @@ socket.on('game_started', (data) => {
 });
 
 socket.on('game_update', (data) => {
+    if (uiSequenceBusy) {
+        pendingGameUpdate = data;
+        return;
+    }
+    previousKillerState = lastGameStateData ? lastGameStateData.killerState : null;
     renderGameState(data);
 });
 

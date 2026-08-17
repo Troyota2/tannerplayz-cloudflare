@@ -1197,6 +1197,152 @@
         color: var(--accent-blue);
     }
 
+    .killer-popup-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1500;
+        background: #000;
+        overflow: hidden;
+    }
+    .killer-popup-overlay.visible { display: block; }
+
+    .killer-popup-scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .killer-popup-skip {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        z-index: 1510;
+        background: rgba(0,0,0,0.5);
+        color: #fff;
+        border: 1px solid rgba(255,255,255,0.3);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .killer-popup-caption {
+        position: absolute;
+        bottom: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #fff;
+        font-size: 22px;
+        font-weight: 800;
+        text-align: center;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+    }
+    .killer-popup-caption.visible { opacity: 1; }
+
+    .killer-popup-shield-flash,
+    .killer-popup-death-flash {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .killer-popup-shield-flash {
+        background: radial-gradient(circle at 50% 50%, rgba(56,189,248,0.9), transparent 60%);
+    }
+    .killer-popup-shield-flash.flash { animation: shieldFlash 0.6s ease-out; }
+    @keyframes shieldFlash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+
+    .killer-popup-death-flash { background: #dc2626; }
+    .killer-popup-death-flash.flash { animation: deathFlash 0.9s ease-in forwards; }
+    @keyframes deathFlash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 1; background: #000; } }
+
+    /* SAW POV */
+    .saw-pov-track { position: relative; width: 100%; height: 100%; background: radial-gradient(circle at 50% 45%, #2a0a0a 0%, #050505 70%); }
+    .saw-pov-blade-wrap {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 60px;
+        height: 60px;
+        transform: translate(-50%, -50%) scale(0.25);
+    }
+    .saw-pov-blade-wrap.approach { animation: sawApproach 2.2s cubic-bezier(0.55,0,0.85,0.35) forwards; }
+    .saw-pov-blade-wrap.recede { animation: sawRecede 2.2s cubic-bezier(0.15,0.65,0.45,1) forwards; }
+    .saw-pov-blade-wrap.blessed-stop { animation: sawBlessStop 2.2s cubic-bezier(0.55,0,0.85,0.35) forwards; }
+    @keyframes sawApproach { from { transform: translate(-50%,-50%) scale(0.25); } to { transform: translate(-50%,-50%) scale(var(--saw-end-scale, 1.8)); } }
+    @keyframes sawRecede { from { transform: translate(-50%,-50%) scale(1); } to { transform: translate(-50%,-50%) scale(0.15); } }
+    @keyframes sawBlessStop { 0% { transform: translate(-50%,-50%) scale(0.25); } 75% { transform: translate(-50%,-50%) scale(2.1); } 100% { transform: translate(-50%,-50%) scale(1.9); } }
+
+    .saw-pov-blade-spin {
+        width: 100%;
+        height: 100%;
+        color: #ddd;
+        filter: drop-shadow(0 0 20px rgba(255,0,0,0.4));
+        animation: sawSpin 0.4s linear infinite;
+    }
+    .saw-pov-blade-spin svg { width: 100%; height: 100%; }
+    @keyframes sawSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* CHAIR POV */
+    .chair-pov-scene { position: relative; width: 100%; height: 100%; background: #050505; }
+    .chair-pov-spark {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 60%, rgba(56,189,248,0.5), transparent 55%);
+        opacity: 0.15;
+    }
+    .chair-pov-spark.charging { animation: chairChargeFlicker 1.8s ease-in-out forwards; }
+    @keyframes chairChargeFlicker {
+        0%, 100% { opacity: 0.15; }
+        20% { opacity: 0.6; }
+        35% { opacity: 0.2; }
+        55% { opacity: 0.75; }
+        70% { opacity: 0.25; }
+        90% { opacity: 0.6; }
+    }
+    .chair-pov-spark.lethal {
+        animation: chairLethalFlicker 2s steps(2, end) forwards;
+        background: radial-gradient(circle at 50% 60%, rgba(186,230,253,0.95), transparent 60%);
+    }
+    @keyframes chairLethalFlicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* BOMB POV */
+    .bomb-pov-scene { position: relative; width: 100%; height: 100%; background: #0a0a0a; display: flex; align-items: center; justify-content: center; }
+    .bomb-pov-wire {
+        width: 70%;
+        max-width: 320px;
+        height: 22px;
+        border-radius: 4px;
+        background: linear-gradient(180deg, #f59e0b, #b45309);
+        box-shadow: 0 0 10px rgba(245,158,11,0.6);
+        transform: scaleX(1);
+        transition: transform 0.5s ease-in, background 0.3s ease, box-shadow 0.3s ease;
+    }
+    .bomb-pov-wire.snip { transform: scaleX(0.5); }
+    .bomb-pov-wire.good { background: linear-gradient(180deg, #4ade80, #16a34a); box-shadow: 0 0 14px rgba(34,197,94,0.7); }
+    .bomb-pov-wire.bad { background: linear-gradient(180deg, #f87171, #b91c1c); box-shadow: 0 0 14px rgba(220,38,38,0.7); }
+
+    .bomb-pov-explosion {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, #fff, #f59e0b 30%, #7c2d12 60%, transparent 75%);
+        opacity: 0;
+    }
+    .bomb-pov-explosion.boom { animation: bombBoom 0.8s ease-out forwards; }
+    @keyframes bombBoom { 0% { opacity: 0; transform: scale(0.2); } 30% { opacity: 1; transform: scale(1.3); } 100% { opacity: 1; transform: scale(2.2); } }
+
+    /* GAME OVER SCREEN */
+    .gameover-headline { font-size: 30px; font-weight: 800; text-align: center; margin: 0 0 6px; }
+    .gameover-headline.win { color: #16a34a; }
+    .gameover-headline.lose { color: #dc2626; }
+    .gameover-sub { text-align: center; font-size: 14px; color: var(--text-main); opacity: 0.75; margin: 0 0 20px; }
+
 </style>
 
 <body>
@@ -1361,6 +1507,14 @@
 
                 <div class="round-banner" id="round-banner"></div>
 
+                <div class="killer-popup-overlay" id="killer-popup-overlay">
+                    <button class="killer-popup-skip" id="killer-popup-skip" type="button">Skip ▸</button>
+                    <div class="killer-popup-scene" id="killer-popup-scene"></div>
+                    <div class="killer-popup-shield-flash" id="killer-popup-shield-flash"></div>
+                    <div class="killer-popup-death-flash" id="killer-popup-death-flash"></div>
+                    <p class="killer-popup-caption" id="killer-popup-caption"></p>
+                </div>
+
                 <div class="game-card" id="killer-status-bar">
                     <div class="trump-section-header" id="killer-bar-toggle">
                         <p class="hand-owner-label" style="margin:0;">Killer Status</p>
@@ -1466,6 +1620,16 @@
                         <button class="btn-primary" id="hit-btn">Hit</button>
                         <button class="btn-secondary" id="stand-btn">Stand</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- GAME OVER SCREEN -->
+            <div class="screen" id="screen-gameover">
+                <div class="divider"></div>
+                <div class="game-card" style="text-align:center;">
+                    <p class="gameover-headline" id="gameover-headline"></p>
+                    <p class="gameover-sub" id="gameover-sub"></p>
+                    <button class="btn-primary" id="gameover-lobby-btn">Return to Lobby</button>
                 </div>
             </div>
 
