@@ -1197,6 +1197,33 @@
         color: var(--accent-blue);
     }
 
+    .danger-vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 30;
+        background: radial-gradient(ellipse at center, transparent 55%, rgba(220,38,38,0.55) 100%);
+        opacity: var(--danger, 0);
+        transition: opacity 0.6s ease;
+    }
+    .danger-vignette.pulse-fast { animation: dangerPulse 1.1s ease-in-out infinite; }
+    @keyframes dangerPulse {
+        0%, 100% { opacity: var(--danger, 0.6); }
+        50% { opacity: calc(var(--danger, 0.6) * 1.3); }
+    }
+
+    .gameover-headline { font-size: 30px; font-weight: 800; text-align: center; margin: 0 0 6px; }
+    .gameover-headline.win { color: #16a34a; }
+    .gameover-headline.lose { color: #dc2626; }
+    .gameover-sub { text-align: center; font-size: 14px; color: var(--text-main); opacity: 0.75; margin: 0 0 16px; }
+    .gameover-stats { display: flex; flex-direction: column; gap: 8px; margin: 0 auto 4px; max-width: 280px; }
+    .gameover-stat-row {
+        display: flex; justify-content: space-between; font-size: 13px;
+        color: var(--text-main); padding: 8px 12px; border-radius: 8px;
+        background: rgba(128,128,128,0.08);
+    }
+    .gameover-stat-row span:last-child { font-weight: 700; color: var(--text-heading); }
+
 </style>
 
 <body>
@@ -1323,6 +1350,8 @@
             <!-- GAME SCREEN -->
             <div class="screen" id="screen-game">
                 <div class="divider"></div>
+
+                <div class="danger-vignette" id="danger-vignette"></div>
 
                 <div class="game-card" id="match-info-bar">
                     <div class="match-info-row">
@@ -1466,6 +1495,18 @@
                         <button class="btn-primary" id="hit-btn">Hit</button>
                         <button class="btn-secondary" id="stand-btn">Stand</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- GAME OVER SCREEN -->
+            <div class="screen" id="screen-gameover">
+                <div class="divider"></div>
+                <div class="game-card" style="text-align:center;">
+                    <p class="gameover-headline" id="gameover-headline"></p>
+                    <p class="gameover-sub" id="gameover-sub"></p>
+                    <div class="gameover-stats" id="gameover-stats"></div>
+                    <button class="btn-primary" id="gameover-rematch-btn" style="margin-top:16px;">Rematch</button>
+                    <button class="btn-secondary" id="gameover-lobby-btn" style="margin-top:8px;">Return to Lobby</button>
                 </div>
             </div>
 

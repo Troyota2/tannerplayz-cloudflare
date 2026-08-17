@@ -41,6 +41,8 @@ let lastWiresRemaining = {};
 let lastGameStateData = null;
 let lastMyTableTrumps = [];
 let lastOpponentTableTrumps = [];
+let matchRoundsPlayed = 0;
+let closestCallPct = 0;
 
 function syncGameWidth() {
     const root = document.getElementById('game-root');
@@ -870,7 +872,39 @@ function renderStrikeTrack(containerId, strikes) {
     }
 }
 
+function computeMyDangerFraction(data, myId) {
+    const killerType = data.matchConfig.killerType;
+    if (killerType === 'saw') {
+        const isFirst = data.turnOrder[0] === myId;
+        const position = data.killerState.position;
+        const myDistance = isFirst ? position + SAW_DISTANCE_TO_DEATH : SAW_DISTANCE_TO_DEATH - position;
+        return Math.max(0, Math.min(1, 1 - myDistance / SAW_DISTANCE_TO_DEATH));
+    }
+    if (killerType === 'chair') {
+        return Math.max(0, Math.min(1, data.killerState.charges[myId] / CHAIR_MAX_CHARGES));
+    }
+    if (killerType === 'bomb') {
+        const strikes = data.killerState.strikes[myId];
+        const wiresLeft = data.killerState.wires[myId].filter(w => w === null).length;
+        const strikeDanger = strikes / BOMB_STRIKES_TO_LOSE;
+        const wireDanger = 1 - (wiresLeft / BOMB_TOTAL_WIRES);
+        return Math.max(0, Math.min(1, strikeDanger * 0.7 + wireDanger * 0.3));
+    }
+    return 0;
+}
+
+function updateDangerVignette(data, myId) {
+    const fraction = computeMyDangerFraction(data, myId);
+    closestCallPct = Math.max(closestCallPct, Math.round(fraction * 100));
+
+    const vignette = document.getElementById('danger-vignette');
+    if (!vignette) return;
+    vignette.style.setProperty('--danger', fraction.toFixed(2));
+    vignette.classList.toggle('pulse-fast', fraction > 0.75);
+}
+
 function renderKillerBar(data, myId, oppId) {
+    updateDangerVignette(data, myId);
     document.getElementById('killer-saw').style.display = 'none';
     document.getElementById('killer-chair').style.display = 'none';
     document.getElementById('killer-bomb').style.display = 'none';
@@ -952,6 +986,42 @@ function renderKillerBar(data, myId, oppId) {
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
 }
+
+function showGameOverScreen(data) {
+    const won = data.winner && data.winner.id === myPlayerId;
+    if (data.gameOver && !data.winner) {
+        console.warn('[GameOver] gameOver=true but winner is missing', data);
+    }
+
+    const headline = document.getElementById('gameover-headline');
+    const sub = document.getElementById('gameover-sub');
+    headline.textContent = won ? 'You Survived' : 'You Died';
+    headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
+    sub.textContent = data.winner
+        ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
+        : 'The match has ended.';
+
+    const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[data.matchConfig.killerType] || data.matchConfig.killerType;
+    document.getElementById('gameover-stats').innerHTML = `
+        <div class="gameover-stat-row"><span>Rounds Played</span><span>${matchRoundsPlayed}</span></div>
+        <div class="gameover-stat-row"><span>Killer</span><span>${killerLabel}</span></div>
+        <div class="gameover-stat-row"><span>Closest Call</span><span>${closestCallPct}% danger</span></div>
+    `;
+
+    document.getElementById('gameover-rematch-btn').style.display = (myPlayerId === hostId) ? 'block' : 'none';
+
+    showScreen('gameover');
+}
+
+document.getElementById('gameover-rematch-btn').addEventListener('click', () => {
+    socket.emit('rematch', { code: roomCode });
+});
+
+document.getElementById('gameover-lobby-btn').addEventListener('click', () => {
+    roomCode = null;
+    myPlayerId = null;
+    showScreen('lobby');
+});
 
 function renderGameState(data) {
     currentPlayers = data.players;
@@ -1115,14 +1185,19 @@ function renderGameState(data) {
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
     if (data.roundEndInfo) {
         pendingRoundReset = true;
-        if (isRoundEnd) {
-            setTimeout(() => {
-                showRoundBanner(data.roundEndInfo);
-                renderKillerBar(data, myPlayerId, oppId);
-            }, 2500);
-        } else {
+        const finishRound = () => {
             showRoundBanner(data.roundEndInfo);
             renderKillerBar(data, myPlayerId, oppId);
+            matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
+            if (data.gameOver) {
+                setTimeout(() => showGameOverScreen(data), 2000);
+            }
+        };
+
+        if (isRoundEnd) {
+            setTimeout(finishRound, 2500);
+        } else {
+            finishRound();
         }
 
         const killerContent = document.getElementById('killer-bar-content');
@@ -1245,7 +1320,25 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', (data) => {
+    matchRoundsPlayed = 0;
+    closestCallPct = 0;
     showScreen('game');
+});
+
+socket.on('rematch_ready', (data) => {
+    hostId = data.hostId;
+    renderWaitingPlayers(data.players);
+    updateStartButton(data.players);
+    if (data.lastMatchConfig) {
+        const killerSelect = document.getElementById('killer-select');
+        if (killerSelect) killerSelect.value = data.lastMatchConfig.killerType;
+        document.querySelectorAll('.game-mode-checkbox').forEach(cb => {
+            cb.checked = data.lastMatchConfig.gameModes.includes(cb.value);
+            syncModeChipVisual(cb);
+        });
+    }
+    document.getElementById('display-room-code').textContent = data.code;
+    showScreen('waiting');
 });
 
 socket.on('game_update', (data) => {
