@@ -992,7 +992,7 @@ function renderGameState(data) {
         activePlayerId === myPlayerId ? "Your turn" : `${getPlayerName(activePlayerId)}'s turn`;
 
     const isBlitzMode = data.matchConfig.gameModes.includes('blitz');
-    const showTimer = data.timerEnabled && data.timerActive && !data.gameOver;
+    const showTimer = data.timerEnabled && data.timerActive && !data.gameOver && !data.roundEndInfo;
     const timerStandardEl = document.getElementById('timer-bar-standard');
     const timerBlitzEl = document.getElementById('timer-bar-blitz');
 
