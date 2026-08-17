@@ -991,8 +991,11 @@ function renderGameState(data) {
     document.getElementById('turn-indicator').textContent =
         activePlayerId === myPlayerId ? "Your turn" : `${getPlayerName(activePlayerId)}'s turn`;
 
+    const activePlayerObj = data.players.find(p => p.id === activePlayerId);
+    const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
+
     const isBlitzMode = data.matchConfig.gameModes.includes('blitz');
-    const showTimer = data.timerEnabled && data.timerActive && !data.gameOver && !data.roundEndInfo;
+    const showTimer = data.timerEnabled && data.timerActive && !data.gameOver && !data.roundEndInfo && !isBotTurn;
     const timerStandardEl = document.getElementById('timer-bar-standard');
     const timerBlitzEl = document.getElementById('timer-bar-blitz');
 
@@ -1011,9 +1014,6 @@ function renderGameState(data) {
         myFill.parentElement.style.display = 'block';
         oppFill.parentElement.style.display = 'block';
 
-        const activePlayerObj = data.players.find(p => p.id === activePlayerId);
-        const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
-
         if (activePlayerId === myPlayerId) {
             updateTimerBar(myFill, data.turnRemainingSeconds, BLITZ_BASE_TIME_MS / 1000, true);
             updateTimerBar(oppFill, oppBankMs / 1000, BLITZ_BASE_TIME_MS / 1000, false);
@@ -1024,9 +1024,7 @@ function renderGameState(data) {
     } else {
         timerBlitzEl.style.display = 'none';
         timerStandardEl.style.display = 'block';
-        const activePlayerObj = data.players.find(p => p.id === activePlayerId);
-        const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
-        updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, STANDARD_BASE_TIME_MS / 1000, !isBotTurn);
+        updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, (STANDARD_BASE_TIME_MS / 1000) - 0.5, !isBotTurn);
     }
 
     const isTransitioning = !!data.dealSequence || isDealingCards || isRoundEnd;
