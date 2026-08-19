@@ -1404,30 +1404,30 @@ function renderGameState(data) {
                     showGameOverScreen(data);
                 }, 2000);
             }
-        };
-
-        if (isRoundEnd) {
-            roundEndBannerTimer = setTimeout(() => {
-                roundEndBannerTimer = null;
-                finishRound();
-            }, 2500);
-        } else {
-            finishRound();
         }
+    };
 
-        const killerContent = document.getElementById('killer-bar-content');
-        const killerIcon = document.getElementById('killer-bar-icon');
-        killerContent.classList.remove('collapsed');
-        killerIcon.classList.remove('collapsed');
-
-        if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
-        killerBarAutoCollapseTimer = setTimeout(() => {
-            if (killerBarPinnedOpen) return;
-            killerContent.classList.add('collapsed');
-            killerIcon.classList.add('collapsed');
-            killerBarAutoCollapseTimer = null;
-        }, 5000);
+    if (isRoundEnd) {
+        roundEndBannerTimer = setTimeout(() => {
+            roundEndBannerTimer = null;
+            finishRound();
+        }, 2500);
+    } else {
+        finishRound();
     }
+
+    const killerContent = document.getElementById('killer-bar-content');
+    const killerIcon = document.getElementById('killer-bar-icon');
+    killerContent.classList.remove('collapsed');
+    killerIcon.classList.remove('collapsed');
+
+    if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
+    killerBarAutoCollapseTimer = setTimeout(() => {
+        if (killerBarPinnedOpen) return;
+        killerContent.classList.add('collapsed');
+        killerIcon.classList.add('collapsed');
+        killerBarAutoCollapseTimer = null;
+    }, 5000);
 }
 
 function submitGuess() {
