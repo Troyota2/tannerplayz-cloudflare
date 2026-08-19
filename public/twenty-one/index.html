@@ -248,6 +248,20 @@
         font-weight: 700;
         color: var(--text-main);
         transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .next-card-slot::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -60%;
+        width: 40%;
+        height: 100%;
+        background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%);
+        animation: cardShimmer 5s ease-in-out infinite;
+        pointer-events: none;
     }
 
     .next-card-slot.empty-deck {
@@ -659,6 +673,12 @@
         min-height: 68px;
     }
 
+    .hand-row .card:nth-child(2)::after { animation-delay: 0.8s; }
+    .hand-row .card:nth-child(3)::after { animation-delay: 1.6s; }
+    .hand-row .card:nth-child(4)::after { animation-delay: 2.4s; }
+    .hand-row .card:nth-child(5)::after { animation-delay: 3.2s; }
+    .hand-row .card:nth-child(6)::after { animation-delay: 4s; }
+
     .card {
         width: 46px;
         height: 66px;
@@ -671,6 +691,8 @@
         background: var(--bg-main);
         border: 1px solid rgba(128,128,128,0.3);
         color: var(--text-heading);
+        position: relative;
+        overflow: hidden;
     }
 
     @media (max-width: 400px) {
@@ -689,6 +711,23 @@
 
     .card.hidden-card {
         background: repeating-linear-gradient(45deg, rgba(79,70,229,0.5), rgba(79,70,229,0.5) 4px, rgba(79,70,229,0.7) 4px, rgba(79,70,229,0.7) 8px);
+    }
+
+    .card:not(.flip-card)::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -60%;
+        width: 40%;
+        height: 100%;
+        background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%);
+        animation: cardShimmer 5s ease-in-out infinite;
+        pointer-events: none;
+    }
+
+    @keyframes cardShimmer {
+        0%, 60% { left: -60%; }
+        100% { left: 160%; }
     }
 
     @keyframes spotlightGlow {
