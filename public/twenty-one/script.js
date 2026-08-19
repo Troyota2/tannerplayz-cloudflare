@@ -319,10 +319,39 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
 
 // --- GAME SCREEN RENDERING ---
 
+let lastDeckSize = null;
+
+function renderNextCardSlot(nextCardHighlight, deckHasCards) {
+    const el = document.getElementById('next-card-slot');
+    if (!el) return;
+    el.classList.remove('spotlight-highlight', 'lowlight-highlight', 'empty-deck');
+    if (!deckHasCards) {
+        el.classList.add('empty-deck');
+        el.textContent = '–';
+        return;
+    }
+    el.textContent = '';
+    if (nextCardHighlight) {
+        el.classList.add(nextCardHighlight.mode === 'lowest' ? 'lowlight-highlight' : 'spotlight-highlight');
+    }
+}
+
+function animateNextCardDraw(callback) {
+    const el = document.getElementById('next-card-slot');
+    if (!el) { callback(); return; }
+    el.classList.add('consuming');
+    setTimeout(() => {
+        el.classList.remove('consuming');
+        callback();
+        el.classList.add('refilling');
+        setTimeout(() => el.classList.remove('refilling'), 350);
+    }, 300);
+}
+
 function syncCardHighlight(el, card) {
     el.classList.remove('spotlight-highlight', 'lowlight-highlight');
     if (card.highlightedBy) {
-        el.classList.add(card.highlightType === 'lowlight' ? 'lowlight-highlight' : 'spotlight-highlight');
+        el.classList.add(card.highlightMode === 'lowest' ? 'lowlight-highlight' : 'spotlight-highlight');
     }
 }
 
@@ -1176,6 +1205,7 @@ function renderGameState(data) {
 
     if (data.dealSequence) {
         dealAnimationToken++;
+        renderNextCardSlot(data.nextCardHighlight, data.deckSize > 0);
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         lastMyTableTrumps = data.tableTrumps;
@@ -1186,6 +1216,14 @@ function renderGameState(data) {
         lastMyHandLength = data.hand.length;
         lastOpponentHandLength = data.opponentHand.length;
     } else {
+        const deckShrank = lastDeckSize !== null && data.deckSize < lastDeckSize;
+        if (deckShrank) {
+            animateNextCardDraw(() => renderNextCardSlot(data.nextCardHighlight, data.deckSize > 0));
+        } else {
+            renderNextCardSlot(data.nextCardHighlight, data.deckSize > 0);
+        }
+        lastDeckSize = data.deckSize;
+
         const myTrumpNewCount = Math.max(0, data.trumps.length - lastMyTrumpCount);
         renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);
         lastMyTrumpCount = data.trumps.length;

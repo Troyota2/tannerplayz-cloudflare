@@ -229,6 +229,54 @@
         color: var(--text-heading);
     }
 
+    .match-info-stat.next-card-stat {
+        flex: 0 0 64px;
+        padding: 8px 6px;
+    }
+
+    .next-card-slot {
+        width: 24px;
+        height: 24px;
+        margin-top: 2px;
+        border-radius: 5px;
+        border: 1px solid rgba(128,128,128,0.3);
+        background: repeating-linear-gradient(45deg, rgba(128,128,128,0.3), rgba(128,128,128,0.3) 3px, rgba(128,128,128,0.42) 3px, rgba(128,128,128,0.42) 6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-main);
+        transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+
+    .next-card-slot.empty-deck {
+        background: rgba(128,128,128,0.08);
+        border-style: dashed;
+        opacity: 0.6;
+    }
+
+    .next-card-slot.spotlight-highlight {
+        border-color: #eab308;
+        animation: spotlightGlow 2s ease-in-out infinite;
+    }
+    .next-card-slot.lowlight-highlight {
+        border-color: #38bdf8;
+        animation: lowlightGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes nextCardConsume {
+        0% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(0.75) translateY(-6px); opacity: 0; }
+    }
+    .next-card-slot.consuming { animation: nextCardConsume 0.3s ease-in forwards; }
+
+    @keyframes nextCardRefill {
+        0% { transform: scale(0.6); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+    .next-card-slot.refilling { animation: nextCardRefill 0.35s ease-out; }
+
     .turn-indicator {
         text-align: center;
         font-size: 15px;
@@ -1392,6 +1440,10 @@
                         <div class="match-info-stat">
                             <span class="stat-label">Bet</span>
                             <span class="stat-value" id="current-bet">1</span>
+                        </div>
+                        <div class="match-info-stat next-card-stat" title="Next card in the deck">
+                            <span class="stat-label">Next</span>
+                            <div class="next-card-slot" id="next-card-slot"></div>
                         </div>
                     </div>
                     <p class="turn-indicator" id="turn-indicator"></p>
