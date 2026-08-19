@@ -1386,10 +1386,12 @@ function renderGameState(data) {
         : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
     document.getElementById('opponent-hand-value').innerHTML =
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
-    if (data.roundEndInfo) {
-        pendingRoundReset = true;
-        if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
-        if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
+    const finishRound = () => {
+        if (data.roundEndInfo) {
+            pendingRoundReset = true;
+            if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
+            if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
+            if (data.roundEndInfo.killerResult && data.roundEndInfo.killerResult.blessSaved) {
                 const who = data.roundEndInfo.loserId === myPlayerId ? 'you' : getPlayerName(data.roundEndInfo.loserId);
                 queueInfoToast(`Bless saved ${who} from the killing blow!`);
             }
