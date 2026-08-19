@@ -445,7 +445,11 @@ function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
                 }
             }, 300);
         } else {
-            if (i === highlightIndex && existingEls[i]) existingEls[i].classList.add('trump-highlight');
+            if (i === highlightIndex && existingEls[i]) {
+                existingEls[i].classList.remove('trump-highlight');
+                void existingEls[i].offsetWidth;
+                existingEls[i].classList.add('trump-highlight');
+            }
             if (existingEls[i]) syncCardHighlight(existingEls[i], newHand[i]);
         }
     }
@@ -479,10 +483,27 @@ function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
         }
         const el = createCardElement(card);
         if (index >= hand.length - newCount) {
-            el.classList.add('new-card');
+            el.classList.add('new-card', 'card-drawn-glow');
         }
         container.appendChild(el);
     });
+}
+
+function animateHandReset(containerId, newHand) {
+    const container = document.getElementById(containerId);
+    const token = dealAnimationToken;
+    const existingCards = [...container.children];
+    existingCards.forEach(el => el.classList.add('card-exit'));
+    const exitDelay = existingCards.length ? 300 : 0;
+    setTimeout(() => {
+        if (dealAnimationToken !== token) return;
+        container.innerHTML = '';
+        newHand.forEach(card => {
+            const el = createCardElement(card);
+            el.classList.add('new-card', 'card-drawn-glow');
+            container.appendChild(el);
+        });
+    }, exitDelay);
 }
 
 const TRUMP_ICONS = {
@@ -692,9 +713,46 @@ function renderTableTrumpsDiff(containerId, oldTrumps, newTrumps) {
 
     for (let i = oldLen; i < newLen; i++) {
         const el = createTableTrumpElement(newTrumps[i]);
-        el.classList.add('trump-new', 'trump-landed-glow');
+        const isBloodshed = newTrumps[i].id === 'bloodshed';
+        el.classList.add('trump-new', isBloodshed ? 'bloodshed-land' : 'trump-landed-glow');
         container.appendChild(el);
     }
+}
+
+function flySnatchedCard(sourceEl) {
+    const fab = document.getElementById('trumps-fab');
+    if (!sourceEl || !fab) return;
+    const startRect = sourceEl.getBoundingClientRect();
+    const endRect = fab.getBoundingClientRect();
+
+    const ghost = sourceEl.cloneNode(true);
+    ghost.classList.remove('trump-exit');
+    ghost.style.position = 'fixed';
+    ghost.style.left = `${startRect.left}px`;
+    ghost.style.top = `${startRect.top}px`;
+    ghost.style.width = `${startRect.width}px`;
+    ghost.style.height = `${startRect.height}px`;
+    ghost.style.margin = '0';
+    ghost.style.zIndex = '2000';
+    ghost.style.pointerEvents = 'none';
+    ghost.style.transition = 'transform 0.55s cubic-bezier(0.3, 0, 0.4, 1), opacity 0.55s ease-in';
+    document.body.appendChild(ghost);
+
+    const dx = (endRect.left + endRect.width / 2) - (startRect.left + startRect.width / 2);
+    const dy = (endRect.top + endRect.height / 2) - (startRect.top + startRect.height / 2);
+
+    requestAnimationFrame(() => {
+        ghost.style.transform = `translate(${dx}px, ${dy}px) scale(0.35)`;
+        ghost.style.opacity = '0.2';
+    });
+
+    setTimeout(() => {
+        ghost.remove();
+        fab.classList.remove('fab-pulse');
+        void fab.offsetWidth;
+        fab.classList.add('fab-pulse');
+        setTimeout(() => fab.classList.remove('fab-pulse'), 400);
+    }, 550);
 }
 
 function animateDealSequence(data, isMyTurn) {
@@ -808,13 +866,18 @@ function standingTagHtml(isStanding, isTurn, bothStood) {
     return '<span class="standing-tag">Standing</span>';
 }
 
-function showTrumpToast(playerId, trump) {
+function showTrumpToast(text, isFail = false) {
     const el = document.getElementById('trump-toast');
-    const name = trump.symbol ? trump.symbol : trump.name;
-    el.textContent = `${getPlayerName(playerId)} played ${name}`;
-    el.classList.remove('visible');
+    el.textContent = text;
+    el.classList.remove('visible', 'toast-fail');
     void el.offsetWidth;
     el.classList.add('visible');
+    if (isFail) el.classList.add('toast-fail');
+}
+
+function queueInfoToast(text) {
+    trumpToastQueue.push({ text, isFail: false });
+    processTrumpToastQueue();
 }
 
 const ERROR_MESSAGES = {
@@ -860,21 +923,28 @@ function showRoundBanner(roundEndInfo) {
     el.classList.add('visible', cls);
 
     const killerBar = document.getElementById('killer-status-bar');
-    killerBar.classList.remove('pulse');
+    const blessSaved = !!(roundEndInfo.killerResult && roundEndInfo.killerResult.blessSaved);
+    killerBar.classList.remove('pulse', 'bless-pulse');
     void killerBar.offsetWidth;
-    killerBar.classList.add('pulse');
+    killerBar.classList.add(blessSaved ? 'bless-pulse' : 'pulse');
 }
 
 function queueTrumpToasts(plays) {
-    trumpToastQueue.push(...plays);
+    trumpToastQueue.push(...plays.map(p => {
+        const name = p.trump.symbol ? p.trump.symbol : p.trump.name;
+        let text = `${getPlayerName(p.playerId)} played ${name}`;
+        if (p.success === false) text += ' — no effect';
+        else if (p.wasExact === false) text += ' — closest available';
+        return { text, isFail: p.success === false };
+    }));
     processTrumpToastQueue();
 }
 
 function processTrumpToastQueue() {
     if (trumpToastActive || trumpToastQueue.length === 0) return;
     trumpToastActive = true;
-    const { playerId, trump } = trumpToastQueue.shift();
-    showTrumpToast(playerId, trump);
+    const { text, isFail } = trumpToastQueue.shift();
+    showTrumpToast(text, isFail);
     setTimeout(() => {
         trumpToastActive = false;
         processTrumpToastQueue();
@@ -1118,13 +1188,47 @@ function renderGameState(data) {
         pendingRoundReset = false;
     }
     const isRoundEnd = !!(data.roundEndInfo && data.opponentHandRevealed);
+    const oppId = data.turnOrder.find(id => id !== myPlayerId);
+
+    let refreshResetPlayerId = null;
+    let misdealResetPlayerId = null;
 
     if (data.lastTrumpPlays && data.lastTrumpPlays.length > 0) {
-        const opponentPlays = data.lastTrumpPlays.filter(p => p.playerId !== myPlayerId);
-        if (opponentPlays.length > 0) queueTrumpToasts(opponentPlays);
+        const relevantPlays = data.lastTrumpPlays.filter(p => p.playerId !== myPlayerId || p.success === false || p.wasExact === false);
+        if (relevantPlays.length > 0) queueTrumpToasts(relevantPlays);
+
+        const mySnatch = data.lastTrumpPlays.find(p => p.playerId === myPlayerId && p.trump.id === 'snatch' && p.success !== false);
+        if (mySnatch) {
+            const oppTableEl = document.getElementById('opponent-table-trumps');
+            if (oppTableEl && oppTableEl.lastElementChild) {
+                flySnatchedCard(oppTableEl.lastElementChild);
+            }
+        }
+
+        const refreshPlay = data.lastTrumpPlays.find(p => p.trump.id === 'refresh' && p.success !== false);
+        if (refreshPlay) refreshResetPlayerId = refreshPlay.playerId;
+
+        const misdealPlay = data.lastTrumpPlays.find(p => p.trump.id === 'misdeal' && p.success !== false);
+        if (misdealPlay) misdealResetPlayerId = misdealPlay.playerId === myPlayerId ? oppId : myPlayerId;
     }
 
-    const oppId = data.turnOrder.find(id => id !== myPlayerId);
+    if (data.secondChanceEvents && data.secondChanceEvents.length > 0) {
+        data.secondChanceEvents.forEach(ev => {
+            const who = ev.savedPlayerId === myPlayerId ? 'You' : getPlayerName(ev.savedPlayerId);
+            queueInfoToast(`Second Chance! ${who} would've busted on ${ev.cardValue} — shuffled back.`);
+            if (ev.cardValue === null) return;
+            const containerId = ev.savedPlayerId === myPlayerId ? 'my-hand' : 'opponent-hand';
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const ghost = createCardElement({ value: ev.cardValue, hidden: false });
+            ghost.classList.add('new-card', 'card-drawn-glow');
+            container.appendChild(ghost);
+            setTimeout(() => {
+                ghost.classList.add('card-exit');
+                setTimeout(() => ghost.remove(), 300);
+            }, 600);
+        });
+    }
 
     const targetChanged = lastTargetNumber !== null && data.targetNumber !== lastTargetNumber;
     const targetEl = document.getElementById('target-number');
@@ -1238,16 +1342,26 @@ function renderGameState(data) {
         const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
 
         if (isRoundEnd) {
-            renderHand('opponent-hand', oppHandForRender, 0, true); // unchanged reveal-flip path
+            const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
+            renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
             if (data.opponentHasLoserCard) {
                 document.getElementById('opponent-hand').appendChild(createLoserCardElement());
             }
+            (data.roundEndInfo.underhandDraws || []).forEach(d => {
+                const who = d.targetId === myPlayerId ? 'You' : getPlayerName(d.targetId);
+                queueInfoToast(`Underhand: ${who} drew a ${d.card.value}.`);
+            });
+        } else if (refreshResetPlayerId === oppId || misdealResetPlayerId === oppId) {
+            animateHandReset('opponent-hand', oppHandForRender);
         } else if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) {
             renderHandDiff('opponent-hand', lastOpponentHand, oppHandForRender, data.opponentHighlightIndex ?? null);
         }
 
         const myChanged = JSON.stringify(data.hand) !== JSON.stringify(lastMyHand);
-        if (myChanged) {
+        const myHandReset = refreshResetPlayerId === myPlayerId || misdealResetPlayerId === myPlayerId;
+        if (myHandReset) {
+            animateHandReset('my-hand', data.hand);
+        } else if (myChanged) {
             renderHandDiff('my-hand', lastMyHand, data.hand, data.myHighlightIndex ?? null);
         }
         if (data.hasLoserCard) {
@@ -1276,8 +1390,9 @@ function renderGameState(data) {
         pendingRoundReset = true;
         if (roundEndBannerTimer) { clearTimeout(roundEndBannerTimer); roundEndBannerTimer = null; }
         if (gameOverScreenTimer) { clearTimeout(gameOverScreenTimer); gameOverScreenTimer = null; }
-
-        const finishRound = () => {
+                const who = data.roundEndInfo.loserId === myPlayerId ? 'you' : getPlayerName(data.roundEndInfo.loserId);
+                queueInfoToast(`Bless saved ${who} from the killing blow!`);
+            }
             showRoundBanner(data.roundEndInfo);
             renderKillerBar(data, myPlayerId, oppId);
             matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
