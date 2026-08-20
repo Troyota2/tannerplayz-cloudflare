@@ -56,8 +56,8 @@ let killerVoteDeadline = null;
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
     suspensePause: 1400,        // "and the winner is..." hold before cards flip
-    roundEndBannerDelay: 3200,  // delay after a round ends before the banner + killer bar show
-    roundBannerHold: 5500,      // how long the round banner stays up — must match the CSS below
+    roundEndBannerDelay: 4700,  // delay after a round ends before the banner + killer bar show
+    roundBannerHold: 4000,      // how long the round banner stays up — must match the CSS below
     killerBarHold: 7000,        // how long the killer bar stays expanded after a round
     gameOverDelay: 2600,        // delay after the round banner before the game-over screen
 };
