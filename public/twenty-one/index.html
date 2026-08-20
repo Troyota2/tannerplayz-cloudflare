@@ -1257,6 +1257,54 @@
         100% { opacity: 0; }
     }
 
+    .round-suspense-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 998;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+    }
+
+    .round-suspense-overlay.show {
+        display: flex;
+        animation: suspenseOverlayFade 900ms ease;
+    }
+
+    .round-suspense-text {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: #fff;
+        text-shadow: 0 0 18px rgba(220,38,38,0.85), 0 0 40px rgba(220,38,38,0.45);
+        animation: suspenseTextPulse 900ms ease;
+    }
+
+    @keyframes suspenseOverlayFade {
+        0% { opacity: 0; }
+        20% { opacity: 1; }
+        75% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+
+    @keyframes suspenseTextPulse {
+        0% { transform: scale(0.8); opacity: 0; letter-spacing: 10px; }
+        35% { transform: scale(1.08); opacity: 1; letter-spacing: 4px; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes suspenseHandGlow {
+        0% { filter: drop-shadow(0 0 0 rgba(220,38,38,0)); }
+        50% { filter: drop-shadow(0 0 14px rgba(220,38,38,0.55)); }
+        100% { filter: drop-shadow(0 0 0 rgba(220,38,38,0)); }
+    }
+
+    #opponent-hand.suspense-pulse {
+        animation: suspenseHandGlow 900ms ease;
+    }
+
     @keyframes killerPulse {
         0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.4); }
         50% { box-shadow: 0 0 0 8px rgba(220,38,38,0); }
@@ -1549,6 +1597,10 @@
                 <div class="trump-toast error-toast" id="game-error-toast"></div>
 
                 <div class="round-banner" id="round-banner"></div>
+
+                <div class="round-suspense-overlay" id="round-suspense-overlay">
+                    <div class="round-suspense-text">And the winner is...</div>
+                </div>
 
                 <div class="game-card" id="killer-status-bar">
                     <div class="trump-section-header" id="killer-bar-toggle">

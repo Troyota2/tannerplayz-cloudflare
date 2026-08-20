@@ -929,6 +929,27 @@ function showRoundBanner(roundEndInfo) {
     killerBar.classList.add(blessSaved ? 'bless-pulse' : 'pulse');
 }
 
+function showRoundSuspense(onReveal) {
+    const overlay = document.getElementById('round-suspense-overlay');
+    const oppHand = document.getElementById('opponent-hand');
+    const token = dealAnimationToken;
+
+    overlay.classList.remove('show');
+    void overlay.offsetWidth;
+    overlay.classList.add('show');
+
+    oppHand.classList.remove('suspense-pulse');
+    void oppHand.offsetWidth;
+    oppHand.classList.add('suspense-pulse');
+
+    setTimeout(() => {
+        overlay.classList.remove('show');
+        oppHand.classList.remove('suspense-pulse');
+        if (dealAnimationToken !== token) return;
+        onReveal();
+    }, 900);
+}
+
 function queueTrumpToasts(plays) {
     trumpToastQueue.push(...plays.map(p => {
         const name = p.trump.symbol ? p.trump.symbol : p.trump.name;
@@ -1342,14 +1363,20 @@ function renderGameState(data) {
         const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
 
         if (isRoundEnd) {
-            const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
-            renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
-            if (data.opponentHasLoserCard) {
-                document.getElementById('opponent-hand').appendChild(createLoserCardElement());
-            }
-            (data.roundEndInfo.underhandDraws || []).forEach(d => {
-                const who = d.targetId === myPlayerId ? 'You' : getPlayerName(d.targetId);
-                queueInfoToast(`Underhand: ${who} drew a ${d.card.value}.`);
+            showRoundSuspense(() => {
+                const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
+                renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
+                if (data.opponentHasLoserCard) {
+                    document.getElementById('opponent-hand').appendChild(createLoserCardElement());
+                }
+                (data.roundEndInfo.underhandDraws || []).forEach(d => {
+                    const who = d.targetId === myPlayerId ? 'You' : getPlayerName(d.targetId);
+                    queueInfoToast(`Underhand: ${who} drew a ${d.card.value}.`);
+                });
+
+                const revealedTotal = data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0);
+                document.getElementById('opponent-hand-value').innerHTML =
+                    `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
             });
         } else if (refreshResetPlayerId === oppId || misdealResetPlayerId === oppId) {
             animateHandReset('opponent-hand', oppHandForRender);
@@ -1382,7 +1409,7 @@ function renderGameState(data) {
         `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`;
 
     const oppValueText = isRoundEnd
-        ? `${data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0)}`
+        ? '?'
         : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
     document.getElementById('opponent-hand-value').innerHTML =
         `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
