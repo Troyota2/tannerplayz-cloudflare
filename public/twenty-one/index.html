@@ -47,6 +47,53 @@
         margin-bottom: 1.5rem;
     }
 
+    .lobby-path-card {
+        border: 1px solid rgba(128,128,128,0.25);
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 12px;
+    }
+    .lobby-path-match { border-left: 3px solid var(--accent-blue); }
+    .lobby-path-private { border-left: 3px solid #a855f7; }
+    .lobby-path-title {
+        font-size: 15px;
+        font-weight: 800;
+        margin: 0 0 4px;
+        color: var(--text-heading);
+    }
+    .lobby-path-desc {
+        font-size: 12px;
+        color: var(--text-main);
+        opacity: 0.75;
+        margin: 0 0 10px;
+    }
+    .lobby-path-bot { border-left: 3px solid #64748b; }
+    .lobby-wip-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    .lobby-wip-btn {
+        flex: 1;
+        min-width: 100px;
+        opacity: 0.5;
+        cursor: not-allowed;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .wip-badge {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        background: rgba(234,179,8,0.2);
+        color: #eab308;
+        border-radius: 4px;
+        padding: 2px 5px;
+    }
+
     .form-label {
         font-size: 13px;
         color: var(--text-main);
@@ -1473,54 +1520,35 @@
                     <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
 
                     <div class="divider-line"></div>
-                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Find a game</p>
-                    <button class="btn-primary" id="find-match-btn" style="margin-bottom:4px;">Find match</button>
-                    <p style="font-size:12px;color:var(--text-main);margin:4px 0 0;">Join any open public room instantly, or create a new one if none are available.</p>
+                    <div class="lobby-path-card lobby-path-match">
+                        <p class="lobby-path-title">Quick Match</p>
+                        <p class="lobby-path-desc">Get matched with another player instantly. Standard rules, no game modes — you'll both vote to ban a killer before the match starts.</p>
+                        <button class="btn-primary" id="find-match-btn">Find match</button>
+                    </div>
 
-                    <div class="divider-line"></div>
-                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Join a private room</p>
-                    <div class="join-row" style="margin-top:0;">
-                        <input class="form-input" id="join-code-input" type="text" placeholder="Room code..." maxlength="4" />
-                        <button class="join-btn" id="join-btn">Join</button>
+                    <div class="lobby-path-card lobby-path-private">
+                        <p class="lobby-path-title">Private Room</p>
+                        <p class="lobby-path-desc">Play with a friend. You control the killer, game modes, bots, and timer once you're both in the room.</p>
+                        <button class="btn-primary" id="create-btn">Create private room</button>
+                        <div class="join-row" style="margin-top:10px;">
+                            <input class="form-input" id="join-code-input" type="text" placeholder="Have a code? Join..." maxlength="4" />
+                            <button class="join-btn" id="join-btn">Join</button>
+                        </div>
+                    </div>
+
+                    <div class="lobby-path-card lobby-path-bot">
+                        <p class="lobby-path-title">Play vs Bot</p>
+                        <p class="lobby-path-desc">Nobody around? Jump straight into a solo match against the computer.</p>
+                        <button class="btn-secondary" id="play-bot-btn">Play against bot</button>
                     </div>
 
                     <div class="divider-line"></div>
-
-                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Create a room</p>
-
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                        <span style="font-size:13px;color:var(--text-main);">Enable Public Room</span>
-                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                            <input type="checkbox" id="public-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
-                            <span id="public-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
-                            <span id="public-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
-                        </label>
+                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">More ways to play</p>
+                    <div class="lobby-wip-row">
+                        <button class="btn-secondary lobby-wip-btn" disabled>Tutorial <span class="wip-badge">WIP</span></button>
+                        <button class="btn-secondary lobby-wip-btn" disabled>Ranked <span class="wip-badge">WIP</span></button>
+                        <button class="btn-secondary lobby-wip-btn" disabled>Daily Mode <span class="wip-badge">WIP</span></button>
                     </div>
-                    <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match with default settings. Game modes are disabled in Public.</p>
-
-                    <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s; opacity: 0.5;">
-                        <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic</span>
-                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                            <input type="checkbox" id="perfect-bots-toggle" disabled style="opacity:0;width:0;height:0;position:absolute;" />
-                            <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
-                            <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
-                        </label>
-                    </div>
-                    <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots no longer have a chance to make a mistake. (Private only)</p>
-
-                    <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
-                        <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer</span>
-                        <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                            <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
-                            <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
-                            <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
-                        </label>
-                    </div>
-                    <p id="timer-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Each turn is timed — run out and you'll lose the round. (Private only)</p>
-
-                    <button class="btn-primary" id="create-btn" style="margin-top:12px;">Create room</button>
-
-                    <p class="error-msg" id="lobby-error"></p>
                 </div>
             </div>
 
@@ -1538,6 +1566,23 @@
                     <div id="player-list"></div>
 
                     <div class="divider-line"></div>
+
+                    <div id="killer-vote-section" style="display:none;">
+                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Ban a killer</p>
+                        <p style="font-size:12px;color:var(--text-main);opacity:0.75;margin:0 0 10px;">Each player secretly bans one killer. Whichever one nobody banned is used.</p>
+                        <div class="lobby-wip-row">
+                            <button class="btn-secondary killer-ban-btn" data-killer="saw">The Saw</button>
+                            <button class="btn-secondary killer-ban-btn" data-killer="chair">The Chair</button>
+                            <button class="btn-secondary killer-ban-btn" data-killer="bomb">The Bomb</button>
+                        </div>
+                        <p style="font-size:12px;color:var(--text-main);opacity:0.8;margin:8px 0 0;" id="killer-vote-status"></p>
+                    </div>
+
+                    <div id="waiting-for-opponent" style="display:none;text-align:center;padding:8px 0;">
+                        <p style="font-size:13px;color:var(--text-main);opacity:0.7;">Waiting for an opponent to join...</p>
+                        <button class="btn-secondary" id="waiting-play-bot-btn" style="margin-top:10px;">Play against a bot instead</button>
+                    </div>
+
                     <div id="host-settings" style="display:none;">
                         <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Match settings</p>
 
@@ -1566,6 +1611,26 @@
                                 <input type="checkbox" class="game-mode-checkbox" value="blitz" /> Blitz
                             </label>
                         </div>
+
+                        <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
+                            <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic</span>
+                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                                <input type="checkbox" id="perfect-bots-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
+                                <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
+                                <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
+                            </label>
+                        </div>
+                        <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots no longer have a chance to make a mistake.</p>
+
+                        <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
+                            <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer</span>
+                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                                <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
+                                <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
+                                <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
+                            </label>
+                        </div>
+                        <p id="timer-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Each turn is timed — run out and you'll lose the round.</p>
                     </div>
 
                     <p class="error-msg" id="waiting-error"></p>

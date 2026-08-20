@@ -46,6 +46,9 @@ let closestCallFraction = 0;
 let closestCallLabel = 'N/A';
 let roundEndBannerTimer = null;
 let gameOverScreenTimer = null;
+let isRoomPublic = false;
+let pendingMatchmakingCreate = false;
+let pendingBotAutoStart = false;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -99,7 +102,7 @@ function renderWaitingPlayers(players) {
         slot.innerHTML = `
             <div class="avatar">${p.name.charAt(0).toUpperCase()}</div>
             <span class="player-name ${p.isBot ? 'bot-name' : ''}">${escapeHtml(p.name)}</span>
-            ${p.id === hostId ? '<span class="host-badge">Host</span>' : ''}
+            ${(p.id === hostId && !isRoomPublic) ? '<span class="host-badge">Host</span>' : ''}
         `;
         list.appendChild(slot);
     });
@@ -109,7 +112,27 @@ function renderWaitingPlayers(players) {
 function updateStartButton(players) {
     const startBtn = document.getElementById('start-btn');
     const hostSettings = document.getElementById('host-settings');
+    const voteSection = document.getElementById('killer-vote-section');
+    const waitingMsg = document.getElementById('waiting-for-opponent');
     const isHost = myPlayerId === hostId;
+
+    if (isRoomPublic) {
+        startBtn.style.display = 'none';
+        if (hostSettings) hostSettings.style.display = 'none';
+
+        if (players.length === 2) {
+            if (voteSection) voteSection.style.display = 'block';
+            if (waitingMsg) waitingMsg.style.display = 'none';
+        } else {
+            if (voteSection) voteSection.style.display = 'none';
+            if (waitingMsg) waitingMsg.style.display = 'block';
+        }
+        return;
+    }
+
+    if (voteSection) voteSection.style.display = 'none';
+    if (waitingMsg) waitingMsg.style.display = 'none';
+
     if (!isHost) {
         startBtn.style.display = 'none';
         if (hostSettings) hostSettings.style.display = 'none';
@@ -163,67 +186,18 @@ function syncModeChipVisual(cb) {
     if (chip) chip.classList.toggle('selected', cb.checked);
 }
 
-function updateLobbySettingsUI() {
-    const publicToggle = document.getElementById('public-toggle');
-    const perfectBotsToggle = document.getElementById('perfect-bots-toggle');
-    const timerToggle = document.getElementById('timer-toggle');
-
-    const botsContainer = document.getElementById('perfect-bots-container');
-    const botsDesc = document.getElementById('bots-desc');
-    const timerContainer = document.getElementById('timer-toggle-container');
-    const timerDesc = document.getElementById('timer-desc');
-
-    const gameModesWrapper = document.getElementById('game-mode-checkboxes');
-    const gameModesLabel = document.getElementById('game-modes-label');
-    const gameModeCheckboxes = document.querySelectorAll('.game-mode-checkbox');
-
-    if (!publicToggle) return;
-
-    const isPublic = publicToggle.checked;
-    updateToggleVisual('public', isPublic);
-
-    if (isPublic) {
-        perfectBotsToggle.disabled = true;
-        timerToggle.disabled = true;
-
-        [botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => { if (el) el.style.opacity = "0.5"; });
-
-        perfectBotsToggle.checked = false;
-        updateToggleVisual('bots', false);
-
-        timerToggle.checked = true;
-        updateToggleVisual('timer', true);
-
-        gameModeCheckboxes.forEach(cb => {
-            cb.checked = false;
-            cb.disabled = true;
-            syncModeChipVisual(cb);
-        });
-        [gameModesWrapper, gameModesLabel].forEach(el => { if (el) el.style.opacity = "0.5"; });
-    } else {
-        perfectBotsToggle.disabled = false;
-        timerToggle.disabled = false;
-
-        [botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => { if (el) el.style.opacity = "1"; });
-
-        updateToggleVisual('bots', perfectBotsToggle.checked);
-        updateToggleVisual('timer', timerToggle.checked);
-
-        gameModeCheckboxes.forEach(cb => { cb.disabled = false; });
-        [gameModesWrapper, gameModesLabel].forEach(el => { if (el) el.style.opacity = "1"; });
-    }
-}
-
 window.addEventListener('load', () => {
-    const pub = document.getElementById('public-toggle');
     const perf = document.getElementById('perfect-bots-toggle');
     const timer = document.getElementById('timer-toggle');
 
-    if (pub) pub.addEventListener('change', updateLobbySettingsUI);
-    if (perf) perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
-    if (timer) timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked));
-
-    updateLobbySettingsUI();
+    if (perf) {
+        perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
+        updateToggleVisual('bots', perf.checked);
+    }
+    if (timer) {
+        timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked));
+        updateToggleVisual('timer', timer.checked);
+    }
 });
 
 // --- LOBBY EVENT LISTENERS ---
@@ -239,17 +213,15 @@ document.getElementById('create-btn').addEventListener('click', () => {
     reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
     localStorage.setItem('twentyone_reconnect_token', reconnectToken);
 
-    const isPublic = document.getElementById('public-toggle').checked;
-    const perfectBotPlays = document.getElementById('perfect-bots-toggle').checked;
-    const timerEnabled = document.getElementById('timer-toggle').checked;
+    pendingMatchmakingCreate = false;
 
     socket.emit('create_room', {
         playerName: username,
         token: reconnectToken,
         deviceId: deviceId,
-        isPublic,
-        perfectBotPlays,
-        timerEnabled,
+        isPublic: false,
+        perfectBotPlays: false,
+        timerEnabled: true,
     });
 });
 
@@ -304,6 +276,8 @@ document.getElementById('start-btn').addEventListener('click', () => {
     const gameModes = getSelectedGameModes();
     const killerType = document.getElementById('killer-select').value;
     const initialBet = 1;
+    const perfectBotPlays = document.getElementById('perfect-bots-toggle').checked;
+    const timerEnabled = document.getElementById('timer-toggle').checked;
 
     if (startBtn.dataset.mode === 'fill') {
         socket.emit('fill_and_start', {
@@ -311,6 +285,8 @@ document.getElementById('start-btn').addEventListener('click', () => {
             gameModes,
             killerType,
             initialBet,
+            perfectBotPlays,
+            timerEnabled,
         });
     } else {
         socket.emit('start_game', {
@@ -318,6 +294,8 @@ document.getElementById('start-btn').addEventListener('click', () => {
             gameModes,
             killerType,
             initialBet,
+            perfectBotPlays,
+            timerEnabled,
         });
     };
 });
@@ -327,6 +305,63 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
     roomCode = null;
     myPlayerId = null;
     showScreen('lobby');
+});
+
+function startBotGameNow() {
+    const username = document.getElementById('username-input').value.trim();
+
+    if (roomCode) {
+        socket.emit('leave_lobby', roomCode);
+    }
+
+    reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    localStorage.setItem('twentyone_reconnect_token', reconnectToken);
+    pendingMatchmakingCreate = false;
+    pendingBotAutoStart = true;
+    roomCode = null;
+    myPlayerId = null;
+
+    socket.emit('create_room', {
+        playerName: username,
+        token: reconnectToken,
+        deviceId: deviceId,
+        isPublic: false,
+        perfectBotPlays: false,
+        timerEnabled: true,
+    });
+}
+
+document.getElementById('play-bot-btn').addEventListener('click', () => {
+    const username = document.getElementById('username-input').value.trim();
+    if (!username) {
+        showError('lobby-error', 'Please enter a username.');
+        return;
+    }
+    hideError('lobby-error');
+    startBotGameNow();
+});
+
+document.getElementById('waiting-play-bot-btn').addEventListener('click', startBotGameNow);
+
+document.querySelectorAll('.killer-ban-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.killer-ban-btn').forEach(b => b.disabled = true);
+        document.getElementById('killer-vote-status').textContent = `You banned ${btn.textContent.trim()}. Waiting for opponent...`;
+        socket.emit('ban_killer', { code: roomCode, killerType: btn.dataset.killer });
+    });
+});
+
+socket.on('killer_vote_opponent_ready', () => {
+    const status = document.getElementById('killer-vote-status');
+    if (status && !status.textContent.includes('Waiting for opponent')) {
+        status.textContent = 'Opponent has voted — waiting on you.';
+    }
+});
+
+socket.on('killer_vote_resolved', ({ killerType }) => {
+    const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[killerType] || killerType;
+    const status = document.getElementById('killer-vote-status');
+    if (status) status.textContent = `Killer chosen: ${killerLabel}. Starting...`;
 });
 
 // --- GAME SCREEN RENDERING ---
@@ -1556,6 +1591,8 @@ socket.on('connect', () => {
 });
 
 socket.on('room_created', ({ code, player }) => {
+    isRoomPublic = pendingMatchmakingCreate;
+    pendingMatchmakingCreate = false;
     roomCode = code;
     myPlayerId = player.id;
     hostId = player.id;
@@ -1563,9 +1600,22 @@ socket.on('room_created', ({ code, player }) => {
     renderWaitingPlayers([{ id: player.id, name: player.name }]);
     updateStartButton([{ id: player.id, name: player.name }]);
     showScreen('waiting');
+
+    if (pendingBotAutoStart) {
+        pendingBotAutoStart = false;
+        socket.emit('fill_and_start', {
+            code: roomCode,
+            gameModes: [],
+            killerType: 'saw',
+            initialBet: 1,
+            perfectBotPlays: false,
+            timerEnabled: true,
+        });
+    }
 });
 
 socket.on('join_ack', ({ code, player }) => {
+    isRoomPublic = false;
     roomCode = code;
     myPlayerId = player.id;
     document.getElementById('display-room-code').textContent = code;
@@ -1583,15 +1633,18 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
         const username = document.getElementById('username-input').value.trim();
         reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
         localStorage.setItem('twentyone_reconnect_token', reconnectToken);
+        pendingMatchmakingCreate = true;
         socket.emit('create_room', {
             playerName: username,
             token: reconnectToken,
             deviceId: deviceId,
             isPublic: true,
+            perfectBotPlays: false,
             timerEnabled: true,
         });
         return;
     }
+    isRoomPublic = true;
     roomCode = code;
     myPlayerId = player.id;
     hostId = serverHostId;
@@ -1613,6 +1666,9 @@ socket.on('game_started', (data) => {
 
 socket.on('rematch_ready', (data) => {
     hostId = data.hostId;
+    document.querySelectorAll('.killer-ban-btn').forEach(b => b.disabled = false);
+    const voteStatus = document.getElementById('killer-vote-status');
+    if (voteStatus) voteStatus.textContent = '';
     renderWaitingPlayers(data.players);
     updateStartButton(data.players);
     if (data.lastMatchConfig) {
