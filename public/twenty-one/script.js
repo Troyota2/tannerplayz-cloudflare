@@ -943,6 +943,7 @@ function showRoundBanner(roundEndInfo) {
 
 function startActionCooldown(duration) {
     isActionCooldown = true;
+    refreshActionButtons();
     if (actionCooldownTimer) clearTimeout(actionCooldownTimer);
     actionCooldownTimer = setTimeout(() => {
         isActionCooldown = false;
