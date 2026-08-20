@@ -47,6 +47,18 @@ let closestCallLabel = 'N/A';
 let roundEndBannerTimer = null;
 let gameOverScreenTimer = null;
 
+const TIMING = {
+    actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
+    suspensePause: 1400,        // "and the winner is..." hold before cards flip
+    roundEndBannerDelay: 3200,  // delay after a round ends before the banner + killer bar show
+    roundBannerHold: 5500,      // how long the round banner stays up — must match the CSS below
+    killerBarHold: 7000,        // how long the killer bar stays expanded after a round
+    gameOverDelay: 2600,        // delay after the round banner before the game-over screen
+};
+
+let isActionCooldown = false;
+let actionCooldownTimer = null;
+
 function syncGameWidth() {
     const root = document.getElementById('game-root');
     if (!root) return;
@@ -929,6 +941,29 @@ function showRoundBanner(roundEndInfo) {
     killerBar.classList.add(blessSaved ? 'bless-pulse' : 'pulse');
 }
 
+function startActionCooldown(duration) {
+    isActionCooldown = true;
+    if (actionCooldownTimer) clearTimeout(actionCooldownTimer);
+    actionCooldownTimer = setTimeout(() => {
+        isActionCooldown = false;
+        actionCooldownTimer = null;
+        refreshActionButtons();
+    }, duration);
+}
+
+function refreshActionButtons() {
+    const data = lastGameStateData;
+    if (!data) return;
+    const activePlayerId = data.turnOrder[data.currentPlayerIndex];
+    const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
+    const isRoundEndNow = !!(data.roundEndInfo && data.opponentHandRevealed);
+    const isTransitioningNow = !!data.dealSequence || isDealingCards || isRoundEndNow || isActionCooldown;
+    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioningNow;
+    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioningNow;
+    document.getElementById('guess-input').disabled = !isMyTurn || isTransitioningNow;
+    document.getElementById('guess-btn').disabled = !isMyTurn || isTransitioningNow;
+}
+
 function showRoundSuspense(onReveal) {
     const overlay = document.getElementById('round-suspense-overlay');
     const oppHand = document.getElementById('opponent-hand');
@@ -947,7 +982,7 @@ function showRoundSuspense(onReveal) {
         oppHand.classList.remove('suspense-pulse');
         if (dealAnimationToken !== token) return;
         onReveal();
-    }, 900);
+    }, TIMING.suspensePause);
 }
 
 function queueTrumpToasts(plays) {
@@ -1311,7 +1346,7 @@ function renderGameState(data) {
         updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, (STANDARD_BASE_TIME_MS / 1000) - 0.5, !isBotTurn);
     }
 
-    const isTransitioning = !!data.dealSequence || isDealingCards || isRoundEnd;
+    const isTransitioning = !!data.dealSequence || isDealingCards || isRoundEnd || isActionCooldown;
     document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning;
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning;
 
@@ -1425,11 +1460,24 @@ function renderGameState(data) {
             showRoundBanner(data.roundEndInfo);
             renderKillerBar(data, myPlayerId, oppId);
             matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
+
+            const killerContent = document.getElementById('killer-bar-content');
+            const killerIcon = document.getElementById('killer-bar-icon');
+            killerContent.classList.remove('collapsed');
+            killerIcon.classList.remove('collapsed');
+            if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
+            killerBarAutoCollapseTimer = setTimeout(() => {
+                if (killerBarPinnedOpen) return;
+                killerContent.classList.add('collapsed');
+                killerIcon.classList.add('collapsed');
+                killerBarAutoCollapseTimer = null;
+            }, TIMING.killerBarHold);
+
             if (data.gameOver) {
                 gameOverScreenTimer = setTimeout(() => {
                     gameOverScreenTimer = null;
                     showGameOverScreen(data);
-                }, 2000);
+                }, TIMING.gameOverDelay);
             }
         }
     };
@@ -1438,23 +1486,10 @@ function renderGameState(data) {
         roundEndBannerTimer = setTimeout(() => {
             roundEndBannerTimer = null;
             finishRound();
-        }, 2500);
+        }, TIMING.roundEndBannerDelay);
     } else {
         finishRound();
     }
-
-    const killerContent = document.getElementById('killer-bar-content');
-    const killerIcon = document.getElementById('killer-bar-icon');
-    killerContent.classList.remove('collapsed');
-    killerIcon.classList.remove('collapsed');
-
-    if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
-    killerBarAutoCollapseTimer = setTimeout(() => {
-        if (killerBarPinnedOpen) return;
-        killerContent.classList.add('collapsed');
-        killerIcon.classList.add('collapsed');
-        killerBarAutoCollapseTimer = null;
-    }, 5000);
 }
 
 function submitGuess() {
@@ -1471,10 +1506,12 @@ document.getElementById('guess-input').addEventListener('keydown', (e) => {
 });
 
 document.getElementById('hit-btn').addEventListener('click', () => {
+    startActionCooldown(TIMING.actionPause);
     socket.emit('hit', roomCode);
 });
 
 document.getElementById('stand-btn').addEventListener('click', () => {
+    startActionCooldown(TIMING.actionPause);
     socket.emit('stand', roomCode);
 });
 
