@@ -215,6 +215,7 @@ document.getElementById('create-btn').addEventListener('click', () => {
         return;
     }
     hideError('lobby-error');
+    if (roomCode) socket.emit('leave_lobby', roomCode);
 
     reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
     localStorage.setItem('twentyone_reconnect_token', reconnectToken);
