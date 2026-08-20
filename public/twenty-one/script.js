@@ -20,6 +20,7 @@ const BOMB_STRIKES_TO_LOSE = 2;
 const DEAL_STEP_DELAY_MS = 350;
 const STANDARD_BASE_TIME_MS = 30000;
 const BLITZ_BASE_TIME_MS = 45000;
+const KILLER_VOTE_TIME_MS = 20000;
 
 let currentPlayers = [];
 let lastBet = null;
@@ -49,6 +50,8 @@ let gameOverScreenTimer = null;
 let isRoomPublic = false;
 let pendingMatchmakingCreate = false;
 let pendingBotAutoStart = false;
+let killerVoteCountdownInterval = null;
+let killerVoteDeadline = null;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -123,13 +126,16 @@ function updateStartButton(players) {
         if (players.length === 2) {
             if (voteSection) voteSection.style.display = 'block';
             if (waitingMsg) waitingMsg.style.display = 'none';
+            startKillerVoteCountdownIfNeeded();
         } else {
             if (voteSection) voteSection.style.display = 'none';
             if (waitingMsg) waitingMsg.style.display = 'block';
+            stopKillerVoteCountdown();
         }
         return;
     }
 
+    stopKillerVoteCountdown();
     if (voteSection) voteSection.style.display = 'none';
     if (waitingMsg) waitingMsg.style.display = 'none';
 
@@ -358,10 +364,13 @@ socket.on('killer_vote_opponent_ready', () => {
     }
 });
 
-socket.on('killer_vote_resolved', ({ killerType }) => {
+socket.on('killer_vote_resolved', ({ killerType, timedOut }) => {
+    stopKillerVoteCountdown();
     const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[killerType] || killerType;
     const status = document.getElementById('killer-vote-status');
-    if (status) status.textContent = `Killer chosen: ${killerLabel}. Starting...`;
+    if (status) status.textContent = timedOut
+        ? `Time's up — killer chosen: ${killerLabel}. Starting...`
+        : `Killer chosen: ${killerLabel}. Starting...`;
 });
 
 // --- GAME SCREEN RENDERING ---
@@ -985,6 +994,29 @@ function startActionCooldown(duration) {
         actionCooldownTimer = null;
         refreshActionButtons();
     }, duration);
+}
+
+function startKillerVoteCountdownIfNeeded() {
+    if (killerVoteCountdownInterval) return;
+    killerVoteDeadline = Date.now() + KILLER_VOTE_TIME_MS;
+    tickKillerVoteCountdown();
+    killerVoteCountdownInterval = setInterval(tickKillerVoteCountdown, 1000);
+}
+
+function tickKillerVoteCountdown() {
+    const timerEl = document.getElementById('killer-vote-timer');
+    const secondsLeft = Math.max(0, Math.ceil((killerVoteDeadline - Date.now()) / 1000));
+    if (timerEl) timerEl.textContent = secondsLeft > 0 ? `${secondsLeft}s left to vote` : "Time's up — resolving...";
+    if (secondsLeft <= 0) stopKillerVoteCountdown();
+}
+
+function stopKillerVoteCountdown() {
+    if (killerVoteCountdownInterval) {
+        clearInterval(killerVoteCountdownInterval);
+        killerVoteCountdownInterval = null;
+    }
+    const timerEl = document.getElementById('killer-vote-timer');
+    if (timerEl) timerEl.textContent = '';
 }
 
 function refreshActionButtons() {
@@ -1614,8 +1646,8 @@ socket.on('room_created', ({ code, player }) => {
     }
 });
 
-socket.on('join_ack', ({ code, player }) => {
-    isRoomPublic = false;
+socket.on('join_ack', ({ code, player, isPublic }) => {
+    isRoomPublic = !!isPublic;
     roomCode = code;
     myPlayerId = player.id;
     document.getElementById('display-room-code').textContent = code;
