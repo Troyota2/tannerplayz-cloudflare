@@ -21,6 +21,7 @@ const DEAL_STEP_DELAY_MS = 350;
 const STANDARD_BASE_TIME_MS = 30000;
 const BLITZ_BASE_TIME_MS = 45000;
 const KILLER_VOTE_TIME_MS = 20000;
+const REMATCH_WINDOW_MS = 60000;
 
 let currentPlayers = [];
 let lastBet = null;
@@ -52,6 +53,8 @@ let pendingMatchmakingCreate = false;
 let pendingBotAutoStart = false;
 let killerVoteCountdownInterval = null;
 let killerVoteDeadline = null;
+let forfeitAnimationPending = false;
+let rematchDisableTimer = null;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -378,13 +381,18 @@ socket.on('killer_vote_opponent_ready', () => {
     }
 });
 
-socket.on('killer_vote_resolved', ({ killerType, timedOut }) => {
+socket.on('killer_vote_resolved', ({ killerType, timedOut, bans }) => {
     stopKillerVoteCountdown();
-    const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[killerType] || killerType;
+    const killerNames = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' };
     const status = document.getElementById('killer-vote-status');
-    if (status) status.textContent = timedOut
-        ? `Time's up — killer chosen: ${killerLabel}. Starting...`
-        : `Killer chosen: ${killerLabel}. Starting...`;
+    if (status && bans) {
+        const banLines = bans.map(b => {
+            const who = b.playerId === myPlayerId ? 'You' : escapeHtml(b.name);
+            const what = b.killerType ? (killerNames[b.killerType] || b.killerType) : 'nothing (timed out)';
+            return `${who} banned ${what}`;
+        }).join('<br>');
+        status.innerHTML = `${banLines}<br><strong>Killer chosen: ${killerNames[killerType] || killerType}</strong> — starting...`;
+    }
 });
 
 // --- GAME SCREEN RENDERING ---
@@ -1299,6 +1307,14 @@ function showGameOverScreen(data) {
     `;
 
     document.getElementById('gameover-rematch-btn').style.display = (myPlayerId === hostId) ? 'block' : 'none';
+    const rematchBtn = document.getElementById('gameover-rematch-btn');
+    rematchBtn.disabled = false;
+    rematchBtn.textContent = 'Rematch';
+    if (rematchDisableTimer) clearTimeout(rematchDisableTimer);
+    rematchDisableTimer = setTimeout(() => {
+        rematchBtn.disabled = true;
+        rematchBtn.textContent = 'Rematch unavailable';
+    }, REMATCH_WINDOW_MS);
 
     showScreen('gameover');
 }
@@ -1567,7 +1583,12 @@ function renderGameState(data) {
                 }, TIMING.gameOverDelay);
             }
         } else if (data.gameOver) {
-            showGameOverScreen(data);
+            if (forfeitAnimationPending) {
+                forfeitAnimationPending = false;
+                setTimeout(() => showGameOverScreen(data), 1800);
+            } else {
+                showGameOverScreen(data);
+            }
         }
     };
 
@@ -1716,6 +1737,14 @@ socket.on('reconnect_success', (data) => {
         consecutiveStands: 0,
         standAgainNotice: null,
     });
+
+    if (data.roundTransitioning) {
+        document.getElementById('hit-btn').disabled = true;
+        document.getElementById('stand-btn').disabled = true;
+        document.getElementById('guess-input').disabled = true;
+        document.getElementById('guess-btn').disabled = true;
+        document.getElementById('turn-indicator').textContent = 'Waiting for the round results...';
+    }
 });
 
 socket.on('reconnect_failed', () => {
@@ -1763,6 +1792,7 @@ socket.on('game_started', (data) => {
 });
 
 socket.on('rematch_ready', (data) => {
+    if (rematchDisableTimer) { clearTimeout(rematchDisableTimer); rematchDisableTimer = null; }
     hostId = data.hostId;
     document.querySelectorAll('.killer-ban-btn').forEach(b => b.disabled = false);
     const voteStatus = document.getElementById('killer-vote-status');
@@ -1783,6 +1813,19 @@ socket.on('rematch_ready', (data) => {
 
 socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
     lastForfeitedName = disconnectedPlayerName;
+    forfeitAnimationPending = true;
+
+    const el = document.getElementById('round-banner');
+    el.textContent = 'Your opponent disconnected';
+    el.className = 'round-banner';
+    void el.offsetWidth;
+    el.classList.add('visible', 'lose');
+
+    const killerContent = document.getElementById('killer-bar-content');
+    const killerIcon = document.getElementById('killer-bar-icon');
+    killerContent.classList.remove('collapsed');
+    killerIcon.classList.remove('collapsed');
+    if (killerBarAutoCollapseTimer) { clearTimeout(killerBarAutoCollapseTimer); killerBarAutoCollapseTimer = null; }
 });
 
 socket.on('game_update', (data) => {
