@@ -76,6 +76,16 @@ syncGameWidth();
 
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+const USERNAME_STORAGE_KEY = 'twentyone_last_username';
+window.addEventListener('load', () => {
+    const usernameInput = document.getElementById('username-input');
+    const savedName = localStorage.getItem(USERNAME_STORAGE_KEY);
+    if (savedName) usernameInput.value = savedName;
+    usernameInput.addEventListener('input', () => {
+        localStorage.setItem(USERNAME_STORAGE_KEY, usernameInput.value.trim());
+    });
+});
+
 // --- SCREEN MANAGEMENT ---
 
 function showScreen(name) {
@@ -243,6 +253,9 @@ document.getElementById('find-match-btn').addEventListener('click', () => {
     reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
     localStorage.setItem('twentyone_reconnect_token', reconnectToken);
 
+    const btn = document.getElementById('find-match-btn');
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
     socket.emit('find_match', {
         playerName: username,
         token: reconnectToken,
@@ -1618,7 +1631,7 @@ document.getElementById('killer-bar-toggle').addEventListener('click', () => {
 
 socket.on('connect', () => {
     console.log('Connected to server!');
-    if (reconnectToken && roomCode) {
+    if (reconnectToken) {
         socket.emit('reconnect_player', reconnectToken);
     }
 });
