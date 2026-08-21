@@ -1285,9 +1285,11 @@ function showGameOverScreen(data) {
     const sub = document.getElementById('gameover-sub');
     headline.textContent = won ? 'You Survived' : 'You Died';
     headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
-    sub.textContent = data.winner
-        ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
-        : 'The match has ended.';
+    sub.textContent = lastForfeitedName
+        ? `${lastForfeitedName} disconnected and didn't return.`
+        : (data.winner
+            ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
+            : 'The match has ended.');
 
     const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[data.matchConfig.killerType] || data.matchConfig.killerType;
     document.getElementById('gameover-stats').innerHTML = `
@@ -1443,7 +1445,10 @@ function renderGameState(data) {
         renderKillerBar(data, myPlayerId, oppId);
     }
 
-    document.getElementById('opponent-hand-label').textContent = getPlayerName(oppId);
+    document.getElementById('opponent-name-text').textContent = getPlayerName(oppId);
+    const oppPlayerObj = data.players.find(p => p.id === oppId);
+    const oppBadge = document.getElementById('opponent-disconnected-badge');
+    if (oppBadge) oppBadge.style.display = (oppPlayerObj && oppPlayerObj.status === 'disconnected') ? 'inline-block' : 'none';
 
     if (data.dealSequence) {
         dealAnimationToken++;
@@ -1561,6 +1566,8 @@ function renderGameState(data) {
                     showGameOverScreen(data);
                 }, TIMING.gameOverDelay);
             }
+        } else if (data.gameOver) {
+            showGameOverScreen(data);
         }
     };
 
@@ -1674,6 +1681,51 @@ socket.on('player_joined', ({ players, hostId: newHostId }) => {
     updateStartButton(players);
 });
 
+socket.on('reconnect_success', (data) => {
+    roomCode = data.code;
+    myPlayerId = data.playerId;
+    hostId = data.hostId;
+    isRoomPublic = !!data.isPublic;
+
+    dealAnimationToken++;
+    lastMyHand = [];
+    lastOpponentHand = [];
+    lastMyHandLength = 0;
+    lastOpponentHandLength = 0;
+    lastMyTableTrumps = [];
+    lastOpponentTableTrumps = [];
+    lastMyTrumpCount = 0;
+    lastDeckSize = null;
+    lastTargetNumber = null;
+    lastBet = null;
+    lastForfeitedName = null;
+    matchRoundsPlayed = Math.max(0, (data.roundNumber ?? 1) - 1);
+    closestCallFraction = 0;
+    closestCallLabel = 'N/A';
+
+    showScreen('game');
+
+    renderGameState({
+        ...data,
+        gameOver: false,
+        winner: null,
+        roundEndInfo: null,
+        dealSequence: null,
+        lastTrumpPlays: [],
+        secondChanceEvents: [],
+        consecutiveStands: 0,
+        standAgainNotice: null,
+    });
+});
+
+socket.on('reconnect_failed', () => {
+    reconnectToken = null;
+    localStorage.removeItem('twentyone_reconnect_token');
+    roomCode = null;
+    myPlayerId = null;
+    showScreen('lobby');
+});
+
 socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
     if (!found) {
         const username = document.getElementById('username-input').value.trim();
@@ -1729,6 +1781,10 @@ socket.on('rematch_ready', (data) => {
     showScreen('waiting');
 });
 
+socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
+    lastForfeitedName = disconnectedPlayerName;
+});
+
 socket.on('game_update', (data) => {
     renderGameState(data);
 });
@@ -1740,8 +1796,17 @@ function getVisibleErrorId() {
     return 'lobby-error';
 }
 
+function resetFindMatchButton() {
+    const btn = document.getElementById('find-match-btn');
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Find match';
+    }
+}
+
 socket.on('error', (message) => {
     trumpPlayLocked = false;
+    resetFindMatchButton();
     if (document.getElementById('screen-game').classList.contains('active')) {
         showGameError(friendlyErrorMessage(message));
     } else {

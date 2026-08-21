@@ -137,7 +137,7 @@
         box-sizing: border-box;
     }
 
-    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); box-shadow: 0 0 0 3px rgba(79,70,229,0.22), 0 4px 16px rgba(79,70,229,0.35); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
     .btn-secondary {
@@ -156,6 +156,7 @@
     }
 
     .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--accent-blue); box-shadow: 0 0 0 3px rgba(79,70,229,0.15); }
 
     .join-row { display: flex; gap: 8px; margin-top: 10px; }
     .join-row .form-input { flex: 1; }
@@ -172,6 +173,26 @@
         transition: background 0.2s;
     }
     .join-btn:hover { background: var(--accent-hover); }
+
+    .killer-vote-card {
+        border: 2px solid #dc2626;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 12px;
+        background: rgba(220,38,38,0.06);
+        box-shadow: 0 0 16px rgba(220,38,38,0.15);
+    }
+    [data-theme="dark"] .killer-vote-card { background: rgba(220,38,38,0.1); }
+    .killer-vote-heading { font-size: 16px; font-weight: 800; color: #dc2626; margin: 0 0 6px; }
+    .killer-vote-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .killer-ban-btn {
+        flex: 1; min-width: 90px; padding: 10px; font-size: 13px; font-weight: 700;
+        border: 2px solid #dc2626; border-radius: 8px; background: transparent; color: #dc2626;
+        cursor: pointer; transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .killer-ban-btn:hover:not(:disabled) { background: #dc2626; color: #fff; box-shadow: 0 0 10px rgba(220,38,38,0.5); }
+    .killer-ban-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .killer-vote-countdown { font-size: 13px; font-weight: 700; color: #dc2626; margin: 6px 0 0; }
 
     .guess-row {
         display: flex;
@@ -1094,6 +1115,7 @@
         align-items: center;
         gap: 6px;
     }
+    .trumps-fab:hover { box-shadow: 0 0 12px rgba(79,70,229,0.45); }
     .trumps-fab span:empty {
         display: none;
     }
@@ -1229,6 +1251,12 @@
     .standing-tag.both-stood {
         background: rgba(59,130,246,0.15);
         color: #2563eb;
+    }
+
+    .disconnected-badge {
+        display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase;
+        letter-spacing: 0.05em; padding: 2px 8px; border-radius: 99px;
+        background: rgba(220,38,38,0.15); color: #dc2626; margin-left: 6px; vertical-align: middle;
     }
 
     .trump-toast {
@@ -1569,16 +1597,16 @@
 
                     <div class="divider-line"></div>
 
-                    <div id="killer-vote-section" style="display:none;">
-                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Ban a killer</p>
-                        <p style="font-size:12px;color:var(--text-main);opacity:0.75;margin:0 0 10px;">Each player secretly bans one killer. Whichever one nobody banned is used.</p>
-                        <div class="lobby-wip-row">
-                            <button class="btn-secondary killer-ban-btn" data-killer="saw">The Saw</button>
-                            <button class="btn-secondary killer-ban-btn" data-killer="chair">The Chair</button>
-                            <button class="btn-secondary killer-ban-btn" data-killer="bomb">The Bomb</button>
+                    <div id="killer-vote-section" class="killer-vote-card" style="display:none;">
+                        <p class="killer-vote-heading">⚔️ Ban a Killer</p>
+                        <p style="font-size:12px;color:var(--text-main);opacity:0.75;margin:0 0 12px;">Each player secretly bans one killer. Whichever one nobody banned is used.</p>
+                        <div class="killer-vote-btn-row">
+                            <button class="killer-ban-btn" data-killer="saw">The Saw</button>
+                            <button class="killer-ban-btn" data-killer="chair">The Chair</button>
+                            <button class="killer-ban-btn" data-killer="bomb">The Bomb</button>
                         </div>
-                        <p style="font-size:12px;color:var(--text-main);opacity:0.8;margin:8px 0 0;" id="killer-vote-status"></p>
-                        <p style="font-size:12px;color:var(--text-main);opacity:0.6;margin:4px 0 0;" id="killer-vote-timer"></p>
+                        <p style="font-size:12px;color:var(--text-main);opacity:0.8;margin:10px 0 0;" id="killer-vote-status"></p>
+                        <p class="killer-vote-countdown" id="killer-vote-timer"></p>
                     </div>
 
                     <div id="waiting-for-opponent" style="display:none;text-align:center;padding:8px 0;">
@@ -1766,7 +1794,7 @@
 
                 <div class="game-card" id="hands-card">
                     <div class="hand-section" id="opponent-hand-section">
-                        <p class="hand-owner-label" id="opponent-hand-label">Opponent</p>
+                        <p class="hand-owner-label" id="opponent-hand-label"><span id="opponent-name-text">Opponent</span> <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span></p>
                         <div class="hand-row" id="opponent-hand"></div>
                         <p class="hand-value" id="opponent-hand-value"></p>
                     </div>
