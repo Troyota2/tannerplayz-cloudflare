@@ -1585,7 +1585,16 @@ function renderGameState(data) {
         } else if (data.gameOver) {
             if (forfeitAnimationPending) {
                 forfeitAnimationPending = false;
-                setTimeout(() => showGameOverScreen(data), 1800);
+                const killerContent = document.getElementById('killer-bar-content');
+                const killerIcon = document.getElementById('killer-bar-icon');
+                killerContent.classList.remove('collapsed');
+                killerIcon.classList.remove('collapsed');
+                if (killerBarAutoCollapseTimer) { clearTimeout(killerBarAutoCollapseTimer); killerBarAutoCollapseTimer = null; }
+                const killerBar = document.getElementById('killer-status-bar');
+                killerBar.classList.remove('pulse', 'bless-pulse');
+                void killerBar.offsetWidth;
+                killerBar.classList.add('pulse');
+                setTimeout(() => showGameOverScreen(data), 3200);
             } else {
                 showGameOverScreen(data);
             }
@@ -1747,12 +1756,15 @@ socket.on('reconnect_success', (data) => {
     }
 });
 
-socket.on('reconnect_failed', () => {
+socket.on('reconnect_failed', ({ reason } = {}) => {
     reconnectToken = null;
     localStorage.removeItem('twentyone_reconnect_token');
     roomCode = null;
     myPlayerId = null;
     showScreen('lobby');
+    if (reason === 'game_over') {
+        showError('lobby-error', 'Your last match ended while you were disconnected.');
+    }
 });
 
 socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) => {
@@ -1820,12 +1832,6 @@ socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
     el.className = 'round-banner';
     void el.offsetWidth;
     el.classList.add('visible', 'lose');
-
-    const killerContent = document.getElementById('killer-bar-content');
-    const killerIcon = document.getElementById('killer-bar-icon');
-    killerContent.classList.remove('collapsed');
-    killerIcon.classList.remove('collapsed');
-    if (killerBarAutoCollapseTimer) { clearTimeout(killerBarAutoCollapseTimer); killerBarAutoCollapseTimer = null; }
 });
 
 socket.on('game_update', (data) => {
