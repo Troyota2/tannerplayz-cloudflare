@@ -63,6 +63,7 @@ let pendingBotKillerType = 'saw';
 let pendingBotRematch = false;
 let botRematchReady = false;
 let pendingKillerBarIntro = false;
+let killerBarBusyUntil = 0;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -1033,7 +1034,7 @@ function wireShadeFactor(i) {
     return 0.72 + ((i * 53) % 100) / 100 * 0.28;
 }
 
-// 1.0 = no visible outline (what you picked). Set to e.g. 0.90 to bring back a thin rim.
+// 1.0 = no visible outline. Set to e.g. 0.90 to add a thin rim.
 const WIRE_OUTLINE_RATIO = 1.0;
 
 function drawWireSegment(svg, pts, centerX, outerW, outerColor, innerColor, coreClass) {
@@ -1606,6 +1607,7 @@ function renderKillerBar(data, myId, oppId, withFlourish = true) {
 }
 
 function revealKillerBarIntro(killerType) {
+    killerBarBusyUntil = Date.now() + TIMING.killerBarOpenMs + TIMING.killerBarHold;
     const killerContent = document.getElementById('killer-bar-content');
     const killerIcon = document.getElementById('killer-bar-icon');
     const killerBar = document.getElementById('killer-status-bar');
@@ -1840,7 +1842,18 @@ function renderGameState(data) {
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         lastMyTableTrumps = data.tableTrumps;
         lastOpponentTableTrumps = data.opponentTableTrumps;
-        animateDealSequence(data, isMyTurn);
+
+        const waitMs = Math.max(0, killerBarBusyUntil - Date.now());
+        const token = dealAnimationToken;
+        if (waitMs > 0) {
+            setTimeout(() => {
+                if (dealAnimationToken !== token) return;
+                animateDealSequence(data, isMyTurn);
+            }, waitMs);
+        } else {
+            animateDealSequence(data, isMyTurn);
+        }
+
         lastMyHand = data.hand;
         lastOpponentHand = data.opponentHand;
         lastMyHandLength = data.hand.length;
@@ -1929,6 +1942,7 @@ function renderGameState(data) {
             }
             showRoundBanner(data.roundEndInfo);
             renderKillerBar(data, myPlayerId, oppId, false);
+            killerBarBusyUntil = Date.now() + TIMING.killerBarOpenMs + TIMING.killerBarHold;
             matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
 
             const killerContent = document.getElementById('killer-bar-content');
@@ -2281,6 +2295,7 @@ socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
     lastForfeitByPlayerId = forfeitedByPlayerId;
     lastForfeitByName = forfeitedByName;
     forfeitAnimationPending = true;
+    dealAnimationToken++;
 
     const iForfeited = forfeitedByPlayerId === myPlayerId;
     const el = document.getElementById('round-banner');
@@ -2293,6 +2308,7 @@ socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
 socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
     lastForfeitedName = disconnectedPlayerName;
     forfeitAnimationPending = true;
+    dealAnimationToken++;
 
     const el = document.getElementById('round-banner');
     el.textContent = 'Your opponent disconnected';
