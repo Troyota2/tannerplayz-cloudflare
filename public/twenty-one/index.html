@@ -686,65 +686,44 @@
 
     .wire-panel {
         display: flex;
-        gap: 4px;
+        gap: 3px;
         height: 36px;
+        position: relative;
+    }
+
+    .wire-backing {
+        background: rgba(0,0,0,0.18);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 8px;
+        padding: 6px 8px;
         margin-bottom: 8px;
-        position: relative;
     }
 
-    .wire-slot {
+    .wire-cell {
         flex: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        position: relative;
     }
 
-    .wire-solid {
-        height: 100%;
-        border-radius: 3px;
-        background: linear-gradient(180deg, #f59e0b, #b45309);
-        box-shadow: 0 0 calc(4px + var(--bomb-intensity, 0) * 10px) rgba(245,158,11, calc(0.5 + var(--bomb-intensity, 0) * 0.4));
-        transition: background 0.3s, box-shadow 0.3s;
-    }
-
-    .wire-stub {
-        height: 14px;
-        border-radius: 3px;
-        transition: background 0.3s, box-shadow 0.3s;
-    }
-
-    .wire-stub.wire-bad {
-        background: linear-gradient(180deg, #f87171, #b91c1c);
-        box-shadow: 0 0 4px rgba(220,38,38,0.5);
-    }
-
-    .wire-stub.wire-good {
-        background: linear-gradient(180deg, #4ade80, #16a34a);
-        box-shadow: 0 0 4px rgba(34,197,94,0.5);
+    .wire-panel svg {
+        overflow: visible;
+        filter: drop-shadow(0 0 calc(1px + var(--bomb-intensity, 0) * 3px) rgba(245,158,11, calc(0.4 + var(--bomb-intensity, 0) * 0.3)));
     }
 
     @keyframes wireTeaseBad {
-        0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
-        50% { box-shadow: 0 0 8px 2px rgba(220,38,38,0.7); background: rgba(220,38,38,0.35); }
+        0%, 100% { stroke: #fbbf24; }
+        50% { stroke: #f87171; }
     }
     @keyframes wireTeaseGood {
-        0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
-        50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.7); background: rgba(34,197,94,0.35); }
+        0%, 100% { stroke: #fbbf24; }
+        50% { stroke: #4ade80; }
     }
-    .wire-solid.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
-    .wire-solid.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
+    .wire-core.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
+    .wire-core.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
 
-    @keyframes wireBlinkBad {
-        0%, 100% { box-shadow: 0 0 3px rgba(220,38,38,0.5); opacity: 0.9; }
-        50% { box-shadow: 0 0 8px 2px rgba(220,38,38,0.8); opacity: 1; }
+    @keyframes wireBlinkGlow {
+        0%, 100% { filter: drop-shadow(0 0 2px currentColor); }
+        50% { filter: drop-shadow(0 0 7px currentColor); }
     }
-    @keyframes wireBlinkGood {
-        0%, 100% { box-shadow: 0 0 3px rgba(34,197,94,0.5); opacity: 0.9; }
-        50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.8); opacity: 1; }
-    }
-    .wire-stub.blink-bad { animation: wireBlinkBad 1s ease-in-out 2; }
-    .wire-stub.blink-good { animation: wireBlinkGood 1s ease-in-out 2; }
+    .wire-panel svg.blink { animation: wireBlinkGlow 1s ease-in-out 2; }
 
     .strike-track {
         display: flex;
@@ -1963,7 +1942,7 @@
                                     <span id="bomb-name-me"></span>
                                     <span class="bomb-wire-count" id="bomb-wires-me"></span>
                                 </div>
-                                <div class="wire-panel" id="bomb-wire-panel-me"></div>
+                                <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-me"></div></div>
                                 <div class="strike-track" id="bomb-strike-track-me"></div>
                             </div>
 
@@ -1972,7 +1951,7 @@
                                     <span id="bomb-name-opp"></span>
                                     <span class="bomb-wire-count" id="bomb-wires-opp"></span>
                                 </div>
-                                <div class="wire-panel" id="bomb-wire-panel-opp"></div>
+                                <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-opp"></div></div>
                                 <div class="strike-track" id="bomb-strike-track-opp"></div>
                             </div>
                         </div>

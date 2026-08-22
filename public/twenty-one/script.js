@@ -946,45 +946,193 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
+function buildWirePoints(height, amplitude, frequency, steps, phase, tiltDir, tiltAmount) {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const y = t * height;
+        const squiggle = Math.sin(t * frequency * Math.PI * 2 + phase) * amplitude;
+        const tilt = tiltDir * tiltAmount * t;
+        pts.push([squiggle + tilt, y]);
+    }
+    return pts;
+}
+
+function wirePointsToPath(pts, centerX) {
+    if (pts.length === 0) return '';
+    let d = `M ${centerX + pts[0][0]} ${pts[0][1]}`;
+    for (let i = 1; i < pts.length; i++) {
+        const [x, y] = pts[i];
+        const [px, py] = pts[i - 1];
+        const mx = (px + x) / 2, my = (py + y) / 2;
+        d += ` Q ${centerX + px} ${py} ${centerX + mx} ${my}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` L ${centerX + last[0]} ${last[1]}`;
+    return d;
+}
+
+function createSvgPath(d, width, color, extraClass) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', width);
+    p.setAttribute('stroke-linecap', 'butt');
+    if (extraClass) p.setAttribute('class', extraClass);
+    return p;
+}
+
+function createWireTerminal(cx, cy, r, color) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', cx);
+    c.setAttribute('cy', cy);
+    c.setAttribute('r', r);
+    c.setAttribute('fill', color);
+    return c;
+}
+
+function addWireFrayedEnd(svg, cx, cy, dirAngle, color, strandLen, strandWidth) {
+    const offsets = [-36, -12, 12, 36];
+    const lens = [strandLen * 0.8, strandLen, strandLen * 0.95, strandLen * 0.75];
+    offsets.forEach((offDeg, idx) => {
+        const ang = dirAngle + offDeg * Math.PI / 180;
+        const len = lens[idx];
+        const x2 = cx + Math.cos(ang) * len;
+        const y2 = cy + Math.sin(ang) * len;
+        const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        tick.setAttribute('x1', cx);
+        tick.setAttribute('y1', cy);
+        tick.setAttribute('x2', x2);
+        tick.setAttribute('y2', y2);
+        tick.setAttribute('stroke', color);
+        tick.setAttribute('stroke-width', strandWidth);
+        tick.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(tick);
+    });
+}
+
+function wireAngleOf(p1, p2) {
+    return Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
+}
+
+function shadeRgb(rgb, factor) {
+    return rgb.map(c => Math.min(255, Math.max(0, Math.round(c * factor))));
+}
+function rgbToHex(rgb) {
+    return '#' + rgb.map(c => c.toString(16).padStart(2, '0')).join('');
+}
+
+const WIRE_COLORS = {
+    normal: { outer: [180, 83, 9], inner: [251, 191, 36] },
+    bad: { outer: [185, 28, 28], inner: [248, 113, 113] },
+    good: { outer: [22, 163, 74], inner: [74, 222, 128] },
+};
+
+function wireShadeFactor(i) {
+    return 0.72 + ((i * 53) % 100) / 100 * 0.28;
+}
+
+// 1.0 = no visible outline (what you picked). Set to e.g. 0.90 to bring back a thin rim.
+const WIRE_OUTLINE_RATIO = 1.0;
+
+function drawWireSegment(svg, pts, centerX, outerW, outerColor, innerColor, coreClass) {
+    const d = wirePointsToPath(pts, centerX);
+    if (WIRE_OUTLINE_RATIO >= 1) {
+        svg.appendChild(createSvgPath(d, outerW, innerColor, coreClass));
+    } else {
+        svg.appendChild(createSvgPath(d, outerW, outerColor));
+        svg.appendChild(createSvgPath(d, outerW * WIRE_OUTLINE_RATIO, innerColor, coreClass));
+    }
+}
+
 function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = [], intensity = 0, withFlourish = true) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     container.style.setProperty('--bomb-intensity', intensity.toFixed(2));
     const badSet = new Set(badSetIndices);
-    let cutSlotEl = null;
+
+    const viewW = 10;
+    const viewH = 36;
+    const outerFactor = 0.62;
+    let cutCellEl = null;
 
     wires.forEach((status, i) => {
-        const slot = document.createElement('div');
-        slot.className = 'wire-slot';
+        const cell = document.createElement('div');
+        cell.className = 'wire-cell';
+
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`);
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '100%');
+
+        const centerX = viewW / 2;
+        const amplitude = viewW * 0.14;
+        const tiltAmount = viewW * 0.55;
+        const phase = (i % 5) * 1.3;
+        const tiltDir = i % 2 === 0 ? 1 : -1;
+        const factor = wireShadeFactor(i);
+        const outerW = viewW * outerFactor;
+        const pts = buildWirePoints(viewH, amplitude, 1.1, 24, phase, tiltDir, tiltAmount);
 
         if (status === 'bad' || status === 'good') {
-            slot.classList.add('cut');
-            const isBad = status === 'bad';
-            const colorClass = isBad ? 'wire-bad' : 'wire-good';
-            const blinkClass = withFlourish && i === cutIndex ? (isBad ? ' blink-bad' : ' blink-good') : '';
-            const top = document.createElement('div');
-            top.className = 'wire-stub ' + colorClass + blinkClass;
-            const bottom = document.createElement('div');
-            bottom.className = 'wire-stub ' + colorClass + blinkClass;
-            slot.appendChild(top);
-            slot.appendChild(bottom);
+            const base = WIRE_COLORS[status];
+            const outerColor = rgbToHex(shadeRgb(base.outer, factor));
+            const innerColor = rgbToHex(shadeRgb(base.inner, factor));
+            svg.style.color = innerColor;
+
+            const gapStart = Math.floor(pts.length * 0.38);
+            const gapEnd = Math.ceil(pts.length * 0.62);
+            const topPts = pts.slice(0, gapStart + 1);
+            const botPts = pts.slice(gapEnd);
+
+            drawWireSegment(svg, topPts, centerX, outerW, outerColor, innerColor);
+            drawWireSegment(svg, botPts, centerX, outerW, outerColor, innerColor);
+
+            const first = pts[0], last = pts[pts.length - 1];
+            svg.appendChild(createWireTerminal(centerX + first[0], first[1], viewW * 0.09, innerColor));
+            svg.appendChild(createWireTerminal(centerX + last[0], last[1], viewW * 0.09, innerColor));
+
+            const topEnd = topPts[topPts.length - 1];
+            const botStart = botPts[0];
+            const gapPixelHeight = botStart[1] - topEnd[1];
+            const strandLen = Math.max(1.5, gapPixelHeight * 0.4);
+            const strandWidth = Math.max(0.6, outerW * 0.14);
+
+            const topPrev = topPts[topPts.length - 2];
+            addWireFrayedEnd(svg, centerX + topEnd[0], topEnd[1], wireAngleOf(topPrev, topEnd), innerColor, strandLen, strandWidth);
+
+            const botNext = botPts[1];
+            addWireFrayedEnd(svg, centerX + botStart[0], botStart[1], wireAngleOf(botNext, botStart), innerColor, strandLen, strandWidth);
+
+            if (withFlourish && i === cutIndex) {
+                svg.classList.add('blink');
+            }
         } else {
-            const solid = document.createElement('div');
-            let cls = 'wire-solid';
-            if (withFlourish && badSet.has(i)) cls += ' tease-bad';
-            else if (withFlourish && cutIndex !== null) cls += ' tease-good';
-            solid.className = cls;
-            slot.appendChild(solid);
+            const base = WIRE_COLORS.normal;
+            const outerColor = rgbToHex(shadeRgb(base.outer, factor));
+            const innerColor = rgbToHex(shadeRgb(base.inner, factor));
+
+            let coreCls = 'wire-core';
+            if (withFlourish && badSet.has(i)) coreCls += ' tease-bad';
+            else if (withFlourish && cutIndex !== null) coreCls += ' tease-good';
+
+            drawWireSegment(svg, pts, centerX, outerW, outerColor, innerColor, coreCls);
+
+            const first = pts[0], last = pts[pts.length - 1];
+            svg.appendChild(createWireTerminal(centerX + first[0], first[1], viewW * 0.09, innerColor));
+            svg.appendChild(createWireTerminal(centerX + last[0], last[1], viewW * 0.09, innerColor));
         }
 
-        container.appendChild(slot);
-        if (withFlourish && i === cutIndex) cutSlotEl = slot;
+        cell.appendChild(svg);
+        container.appendChild(cell);
+        if (withFlourish && i === cutIndex) cutCellEl = cell;
     });
 
-    if (cutSlotEl) {
-        const slotRect = cutSlotEl.getBoundingClientRect();
+    if (cutCellEl) {
+        const cellRect = cutCellEl.getBoundingClientRect();
         const containerRect = container.getBoundingClientRect();
-        const xPct = containerRect.width > 0 ? (slotRect.left + slotRect.width / 2 - containerRect.left) / containerRect.width : 0.5;
+        const xPct = containerRect.width > 0 ? (cellRect.left + cellRect.width / 2 - containerRect.left) / containerRect.width : 0.5;
         spawnParticles(container, xPct, 0.85, '#f59e0b', 8, 'game-ember', true);
     }
 }
