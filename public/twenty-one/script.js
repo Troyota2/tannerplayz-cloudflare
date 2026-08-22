@@ -950,6 +950,7 @@ function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = []
     container.innerHTML = '';
     container.style.setProperty('--bomb-intensity', intensity.toFixed(2));
     const badSet = new Set(badSetIndices);
+    let cutStrandEl = null;
 
     wires.forEach((status, i) => {
         const strand = document.createElement('div');
@@ -965,7 +966,15 @@ function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = []
         }
         strand.className = cls;
         container.appendChild(strand);
+        if (withFlourish && i === cutIndex) cutStrandEl = strand;
     });
+
+    if (cutStrandEl) {
+        const strandRect = cutStrandEl.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const xPct = containerRect.width > 0 ? (strandRect.left + strandRect.width / 2 - containerRect.left) / containerRect.width : 0.5;
+        spawnParticles(container, xPct, 0.85, '#f59e0b', 8, 'game-ember', true);
+    }
 }
 
 function standingTagHtml(isStanding, isTurn, bothStood) {
@@ -989,12 +998,44 @@ function scheduleTransientClassCleanup(el, classNames, durationMs = 1850) {
     }, durationMs);
 }
 
+function spawnParticles(container, xPct, yPct, color, count, cls, riseOnly = false) {
+    const rect = container.getBoundingClientRect();
+    const x = rect.width * xPct;
+    const y = rect.height * yPct;
+    for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = cls;
+        if (riseOnly) {
+            p.style.setProperty('--dx', ((Math.random() - 0.5) * 20) + 'px');
+        } else {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 20 + Math.random() * 30;
+            p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+            p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+        }
+        p.style.left = x + 'px';
+        p.style.top = y + 'px';
+        p.style.background = color;
+        p.style.boxShadow = '0 0 6px ' + color;
+        container.appendChild(p);
+        p.addEventListener('animationend', () => p.remove());
+    }
+}
+
 function triggerSawSpin() {
     const sawMarker = document.getElementById('saw-marker');
     if (!sawMarker) return;
     sawMarker.classList.remove('spin-click');
     void sawMarker.offsetWidth;
     sawMarker.classList.add('spin-click');
+
+    const track = sawMarker.parentElement;
+    if (track) {
+        const markerRect = sawMarker.getBoundingClientRect();
+        const trackRect = track.getBoundingClientRect();
+        const xPct = trackRect.width > 0 ? (markerRect.left + markerRect.width / 2 - trackRect.left) / trackRect.width : 0.5;
+        spawnParticles(track, xPct, 0.5, '#f87171', 10, 'game-particle');
+    }
 }
 
 function triggerChairJolt() {
@@ -1230,6 +1271,7 @@ function triggerChairShock(containerId) {
     el.classList.remove('shock');
     void el.offsetWidth;
     el.classList.add('shock');
+    spawnParticles(el, 0.5, 0.3, '#38bdf8', 8, 'game-particle');
 }
 
 function renderStrikeTrack(containerId, strikes) {
