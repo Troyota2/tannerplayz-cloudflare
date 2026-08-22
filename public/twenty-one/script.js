@@ -61,6 +61,7 @@ let lastForfeitByName = null;
 let killerPickContext = null;
 let pendingBotKillerType = 'saw';
 let pendingBotRematch = false;
+let botRematchReady = false;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -1435,6 +1436,10 @@ function showGameOverScreen(data) {
 }
 
 document.getElementById('gameover-rematch-btn').addEventListener('click', () => {
+    if (botRematchReady) {
+        openKillerPickModal('rematch');
+        return;
+    }
     const oppIsBot = lastGameStateData && lastGameStateData.players.some(p => p.id !== myPlayerId && p.isBot);
     pendingBotRematch = oppIsBot;
     socket.emit('rematch', { code: roomCode });
@@ -1443,6 +1448,7 @@ document.getElementById('gameover-rematch-btn').addEventListener('click', () => 
 document.getElementById('gameover-lobby-btn').addEventListener('click', () => {
     roomCode = null;
     myPlayerId = null;
+    botRematchReady = false;
     showScreen('lobby');
 });
 
@@ -1825,14 +1831,10 @@ function openKillerPickModal(context) {
     document.getElementById('killer-pick-modal').classList.add('open');
 }
 
-function closeKillerPickModal(cancelled = false) {
-    const context = killerPickContext;
+function closeKillerPickModal() {
     document.getElementById('killer-pick-backdrop').classList.remove('open');
     document.getElementById('killer-pick-modal').classList.remove('open');
     killerPickContext = null;
-    if (cancelled && context === 'rematch') {
-        showScreen('waiting');
-    }
 }
 
 document.querySelectorAll('.killer-pick-btn').forEach(btn => {
@@ -1855,7 +1857,7 @@ document.querySelectorAll('.killer-pick-btn').forEach(btn => {
     });
 });
 
-document.getElementById('killer-pick-backdrop').addEventListener('click', () => closeKillerPickModal(true));
+document.getElementById('killer-pick-backdrop').addEventListener('click', () => closeKillerPickModal());
 
 // --- SOCKET EVENT ---
 
@@ -1997,6 +1999,10 @@ socket.on('game_started', (data) => {
     lastForfeitByPlayerId = null;
     lastForfeitByName = null;
     forfeitAnimationPending = false;
+    trumpToastQueue = [];
+    trumpToastActive = false;
+    document.getElementById('trump-toast').classList.remove('visible', 'toast-fail');
+    botRematchReady = false;
     showScreen('game');
 });
 
@@ -2019,6 +2025,7 @@ socket.on('rematch_ready', (data) => {
     document.getElementById('display-room-code').textContent = data.code;
     if (pendingBotRematch) {
         pendingBotRematch = false;
+        botRematchReady = true;
         openKillerPickModal('rematch');
     } else {
         showScreen('waiting');
