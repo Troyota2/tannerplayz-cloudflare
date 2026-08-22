@@ -58,6 +58,9 @@ let rematchDisableTimer = null;
 let lastForfeitedName = null;
 let lastForfeitByPlayerId = null;
 let lastForfeitByName = null;
+let killerPickContext = null;
+let pendingBotKillerType = 'saw';
+let pendingBotRematch = false;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -346,7 +349,7 @@ document.getElementById('leave-lobby-btn').addEventListener('click', () => {
     showScreen('lobby');
 });
 
-function startBotGameNow() {
+function startBotGameNow(killerType) {
     const username = document.getElementById('username-input').value.trim();
 
     if (roomCode) {
@@ -357,6 +360,7 @@ function startBotGameNow() {
     localStorage.setItem('twentyone_reconnect_token', reconnectToken);
     pendingMatchmakingCreate = false;
     pendingBotAutoStart = true;
+    pendingBotKillerType = killerType;
     roomCode = null;
     myPlayerId = null;
 
@@ -377,10 +381,12 @@ document.getElementById('play-bot-btn').addEventListener('click', () => {
         return;
     }
     hideError('lobby-error');
-    startBotGameNow();
+    openKillerPickModal('fresh');
 });
 
-document.getElementById('waiting-play-bot-btn').addEventListener('click', startBotGameNow);
+document.getElementById('waiting-play-bot-btn').addEventListener('click', () => {
+    openKillerPickModal('fresh');
+});
 
 document.querySelectorAll('.killer-ban-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1235,6 +1241,12 @@ function renderStrikeTrack(containerId, strikes) {
     }
 }
 
+const DANGER_COLORS = {
+    saw: '220,38,38',
+    chair: '56,189,248',
+    bomb: '245,158,11',
+};
+
 function computeMyDangerFraction(data, myId) {
     const killerType = data.matchConfig.killerType;
     if (killerType === 'saw') {
@@ -1287,6 +1299,7 @@ function updateDangerVignette(data, myId) {
     const vignette = document.getElementById('danger-vignette');
     if (!vignette) return;
     vignette.style.setProperty('--danger', fraction.toFixed(2));
+    vignette.style.setProperty('--danger-color-rgb', DANGER_COLORS[data.matchConfig.killerType] || DANGER_COLORS.saw);
     vignette.classList.toggle('pulse-fast', fraction > 0.75);
 }
 
@@ -1422,6 +1435,8 @@ function showGameOverScreen(data) {
 }
 
 document.getElementById('gameover-rematch-btn').addEventListener('click', () => {
+    const oppIsBot = lastGameStateData && lastGameStateData.players.some(p => p.id !== myPlayerId && p.isBot);
+    pendingBotRematch = oppIsBot;
     socket.emit('rematch', { code: roomCode });
 });
 
@@ -1784,10 +1799,63 @@ document.getElementById('killer-bar-toggle').addEventListener('click', () => {
 
 document.getElementById('forfeit-btn').addEventListener('click', () => {
     if (!roomCode || !lastGameStateData || lastGameStateData.gameOver) return;
-    const confirmed = window.confirm('Forfeit the match? This ends the game immediately and counts as a loss.');
-    if (!confirmed) return;
+    document.getElementById('forfeit-confirm-backdrop').classList.add('open');
+    document.getElementById('forfeit-confirm-modal').classList.add('open');
+});
+
+document.getElementById('forfeit-cancel-btn').addEventListener('click', () => {
+    document.getElementById('forfeit-confirm-backdrop').classList.remove('open');
+    document.getElementById('forfeit-confirm-modal').classList.remove('open');
+});
+
+document.getElementById('forfeit-confirm-backdrop').addEventListener('click', () => {
+    document.getElementById('forfeit-confirm-backdrop').classList.remove('open');
+    document.getElementById('forfeit-confirm-modal').classList.remove('open');
+});
+
+document.getElementById('forfeit-confirm-btn').addEventListener('click', () => {
+    document.getElementById('forfeit-confirm-backdrop').classList.remove('open');
+    document.getElementById('forfeit-confirm-modal').classList.remove('open');
     socket.emit('forfeit_match', { code: roomCode });
 });
+
+function openKillerPickModal(context) {
+    killerPickContext = context;
+    document.getElementById('killer-pick-backdrop').classList.add('open');
+    document.getElementById('killer-pick-modal').classList.add('open');
+}
+
+function closeKillerPickModal(cancelled = false) {
+    const context = killerPickContext;
+    document.getElementById('killer-pick-backdrop').classList.remove('open');
+    document.getElementById('killer-pick-modal').classList.remove('open');
+    killerPickContext = null;
+    if (cancelled && context === 'rematch') {
+        showScreen('waiting');
+    }
+}
+
+document.querySelectorAll('.killer-pick-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const killerType = btn.dataset.killer;
+        const context = killerPickContext;
+        closeKillerPickModal();
+        if (context === 'fresh') {
+            startBotGameNow(killerType);
+        } else if (context === 'rematch') {
+            socket.emit('start_game', {
+                code: roomCode,
+                gameModes: [],
+                killerType,
+                initialBet: 1,
+                perfectBotPlays: false,
+                timerEnabled: true,
+            });
+        }
+    });
+});
+
+document.getElementById('killer-pick-backdrop').addEventListener('click', () => closeKillerPickModal(true));
 
 // --- SOCKET EVENT ---
 
@@ -1814,7 +1882,7 @@ socket.on('room_created', ({ code, player }) => {
         socket.emit('fill_and_start', {
             code: roomCode,
             gameModes: [],
-            killerType: 'saw',
+            killerType: pendingBotKillerType,
             initialBet: 1,
             perfectBotPlays: false,
             timerEnabled: true,
@@ -1928,6 +1996,7 @@ socket.on('game_started', (data) => {
     lastForfeitedName = null;
     lastForfeitByPlayerId = null;
     lastForfeitByName = null;
+    forfeitAnimationPending = false;
     showScreen('game');
 });
 
@@ -1948,12 +2017,25 @@ socket.on('rematch_ready', (data) => {
         });
     }
     document.getElementById('display-room-code').textContent = data.code;
-    showScreen('waiting');
+    if (pendingBotRematch) {
+        pendingBotRematch = false;
+        openKillerPickModal('rematch');
+    } else {
+        showScreen('waiting');
+    }
 });
 
 socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
     lastForfeitByPlayerId = forfeitedByPlayerId;
     lastForfeitByName = forfeitedByName;
+    forfeitAnimationPending = true;
+
+    const iForfeited = forfeitedByPlayerId === myPlayerId;
+    const el = document.getElementById('round-banner');
+    el.textContent = iForfeited ? 'You Forfeited' : `${forfeitedByName} Forfeited`;
+    el.className = 'round-banner';
+    void el.offsetWidth;
+    el.classList.add('visible', iForfeited ? 'lose' : 'win');
 });
 
 socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
