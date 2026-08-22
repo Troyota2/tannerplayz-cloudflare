@@ -62,6 +62,7 @@ let killerPickContext = null;
 let pendingBotKillerType = 'saw';
 let pendingBotRematch = false;
 let botRematchReady = false;
+let pendingKillerBarIntro = false;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -1284,6 +1285,12 @@ function renderStrikeTrack(containerId, strikes) {
     }
 }
 
+const KILLER_GLOW_COLORS = {
+    saw: '248,113,113',
+    chair: '56,189,248',
+    bomb: '245,158,11',
+};
+
 const DANGER_COLORS = {
     saw: '220,38,38',
     chair: '56,189,248',
@@ -1348,6 +1355,7 @@ function updateDangerVignette(data, myId) {
 
 function renderKillerBar(data, myId, oppId, withFlourish = true) {
     updateDangerVignette(data, myId);
+    document.getElementById('killer-status-bar').style.setProperty('--killer-glow-rgb', KILLER_GLOW_COLORS[data.matchConfig.killerType] || KILLER_GLOW_COLORS.saw);
     document.getElementById('killer-saw').style.display = 'none';
     document.getElementById('killer-chair').style.display = 'none';
     document.getElementById('killer-bomb').style.display = 'none';
@@ -1432,6 +1440,33 @@ function renderKillerBar(data, myId, oppId, withFlourish = true) {
         renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
+}
+
+function revealKillerBarIntro(killerType) {
+    const killerContent = document.getElementById('killer-bar-content');
+    const killerIcon = document.getElementById('killer-bar-icon');
+    const killerBar = document.getElementById('killer-status-bar');
+
+    killerContent.classList.remove('collapsed');
+    killerIcon.classList.remove('collapsed');
+
+    setTimeout(() => {
+        killerBar.classList.remove('pulse', 'bless-pulse');
+        void killerBar.offsetWidth;
+        killerBar.classList.add('pulse');
+
+        if (killerType === 'saw') triggerSawSpin();
+        else if (killerType === 'chair') triggerChairJolt();
+        else if (killerType === 'bomb') triggerBombWobble();
+    }, TIMING.killerBarOpenMs);
+
+    if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
+    killerBarAutoCollapseTimer = setTimeout(() => {
+        if (killerBarPinnedOpen) return;
+        killerContent.classList.add('collapsed');
+        killerIcon.classList.add('collapsed');
+        killerBarAutoCollapseTimer = null;
+    }, TIMING.killerBarHold);
 }
 
 function showGameOverScreen(data) {
@@ -1624,6 +1659,10 @@ function renderGameState(data) {
 
     if (!isRoundEnd) {
         renderKillerBar(data, myPlayerId, oppId);
+        if (pendingKillerBarIntro) {
+            pendingKillerBarIntro = false;
+            revealKillerBarIntro(data.matchConfig.killerType);
+        }
     }
 
     document.getElementById('opponent-name-text').textContent = getPlayerName(oppId);
@@ -2045,6 +2084,7 @@ socket.on('game_started', (data) => {
     trumpToastActive = false;
     document.getElementById('trump-toast').classList.remove('visible', 'toast-fail');
     botRematchReady = false;
+    pendingKillerBarIntro = true;
     showScreen('game');
 });
 
