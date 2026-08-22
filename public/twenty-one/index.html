@@ -1100,11 +1100,6 @@
         box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
     }
 
-    .trumps-fab-row {
-        display: flex;
-        justify-content: center;
-    }
-
     .trumps-fab {
         background: transparent;
         color: var(--accent-blue);
@@ -1131,6 +1126,24 @@
     .trumps-fab.fab-pulse {
         animation: fabPulse 0.4s ease-out;
     }
+
+    .trumps-fab-row {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .forfeit-btn {
+        background: transparent;
+        color: #dc2626;
+        border: 1px solid rgba(220,38,38,0.4);
+        border-radius: 999px;
+        padding: 8px 20px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .forfeit-btn:hover { background: rgba(220,38,38,0.08); box-shadow: 0 0 10px rgba(220,38,38,0.3); }
 
     .trumps-drawer-backdrop {
         display: none;
@@ -1861,6 +1874,7 @@
                 <div class="game-card action-bar">
                     <div class="trumps-fab-row">
                         <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                        <button class="forfeit-btn" id="forfeit-btn" type="button">Forfeit</button>
                     </div>
                     <div class="mini-table-trumps-row">
                         <div class="trump-row-mini" id="my-table-trumps"></div>

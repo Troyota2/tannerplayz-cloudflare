@@ -55,6 +55,9 @@ let killerVoteCountdownInterval = null;
 let killerVoteDeadline = null;
 let forfeitAnimationPending = false;
 let rematchDisableTimer = null;
+let lastForfeitedName = null;
+let lastForfeitByPlayerId = null;
+let lastForfeitByName = null;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -63,6 +66,7 @@ const TIMING = {
     roundBannerHold: 4000,      // how long the round banner stays up — must match the CSS below
     killerBarHold: 7000,        // how long the killer bar stays expanded after a round
     gameOverDelay: 2600,        // delay after the round banner before the game-over screen
+    killerBarOpenMs: 320,       // delay before playing flourish animations, so the bar is visibly open first
 };
 
 let isActionCooldown = false;
@@ -94,6 +98,7 @@ window.addEventListener('load', () => {
 function showScreen(name) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`).classList.add('active');
+    if (name === 'lobby') resetFindMatchButton();
 }
 
 function showError(elId, message) {
@@ -221,31 +226,13 @@ window.addEventListener('load', () => {
 
 window.addEventListener('load', () => {
     const sawMarker = document.getElementById('saw-marker');
-    if (sawMarker) {
-        sawMarker.addEventListener('click', () => {
-            sawMarker.classList.remove('spin-click');
-            void sawMarker.offsetWidth;
-            sawMarker.classList.add('spin-click');
-        });
-    }
+    if (sawMarker) sawMarker.addEventListener('click', triggerSawSpin);
 
     const chairIcon = document.getElementById('chair-label-icon');
-    if (chairIcon) {
-        chairIcon.addEventListener('click', () => {
-            chairIcon.classList.remove('jolt-click');
-            void chairIcon.offsetWidth;
-            chairIcon.classList.add('jolt-click');
-        });
-    }
+    if (chairIcon) chairIcon.addEventListener('click', triggerChairJolt);
 
     const bombIcon = document.getElementById('bomb-label-icon');
-    if (bombIcon) {
-        bombIcon.addEventListener('click', () => {
-            bombIcon.classList.remove('wobble-click');
-            void bombIcon.offsetWidth;
-            bombIcon.classList.add('wobble-click');
-        });
-    }
+    if (bombIcon) bombIcon.addEventListener('click', triggerBombWobble);
 });
 
 // --- LOBBY EVENT LISTENERS ---
@@ -550,6 +537,7 @@ function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
                 } else {
                     container.appendChild(newEl);
                 }
+                scheduleTransientClassCleanup(newEl, i === highlightIndex ? ['new-card', 'trump-highlight'] : ['new-card']);
             }, 300);
         } else {
             if (i === highlightIndex && existingEls[i]) {
@@ -568,6 +556,7 @@ function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
         el.classList.add('card-drawn-glow');
         if (i === highlightIndex) el.classList.add('trump-highlight');
         container.appendChild(el);
+        scheduleTransientClassCleanup(el, i === highlightIndex ? ['new-card', 'card-drawn-glow', 'trump-highlight'] : ['new-card', 'card-drawn-glow']);
     }
 }
 
@@ -591,6 +580,7 @@ function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
         const el = createCardElement(card);
         if (index >= hand.length - newCount) {
             el.classList.add('new-card', 'card-drawn-glow');
+            scheduleTransientClassCleanup(el, ['new-card', 'card-drawn-glow']);
         }
         container.appendChild(el);
     });
@@ -609,6 +599,7 @@ function animateHandReset(containerId, newHand) {
             const el = createCardElement(card);
             el.classList.add('new-card', 'card-drawn-glow');
             container.appendChild(el);
+            scheduleTransientClassCleanup(el, ['new-card', 'card-drawn-glow']);
         });
     }, exitDelay);
 }
@@ -907,6 +898,7 @@ function animateDealSequence(data, isMyTurn) {
                 const el = createCardElement(card);
                 el.classList.add('new-card');
                 document.getElementById(handContainerId).appendChild(el);
+                scheduleTransientClassCleanup(el, ['new-card']);
             } else if (step.type === 'trump' && isMe) {
                 renderTrumpHand('my-trumps', data.trumps, false, data.trumps.length);
                 lastMyTrumpCount = data.trumps.length;
@@ -946,7 +938,7 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = [], intensity = 0) {
+function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = [], intensity = 0, withFlourish = true) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     container.style.setProperty('--bomb-intensity', intensity.toFixed(2));
@@ -956,12 +948,12 @@ function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = []
         const strand = document.createElement('div');
         let cls = 'wire-strand';
         if (status === 'bad') {
-            cls += ' cut wire-bad' + (i === cutIndex ? ' blink-bad' : '');
+            cls += ' cut wire-bad' + (withFlourish && i === cutIndex ? ' blink-bad' : '');
         } else if (status === 'good') {
-            cls += ' cut wire-good' + (i === cutIndex ? ' blink-good' : '');
-        } else if (badSet.has(i)) {
+            cls += ' cut wire-good' + (withFlourish && i === cutIndex ? ' blink-good' : '');
+        } else if (withFlourish && badSet.has(i)) {
             cls += ' tease-bad';
-        } else if (cutIndex !== null) {
+        } else if (withFlourish && cutIndex !== null) {
             cls += ' tease-good';
         }
         strand.className = cls;
@@ -981,6 +973,37 @@ function triggerBump(el) {
     el.classList.remove('bump-pulse');
     void el.offsetWidth;
     el.classList.add('bump-pulse');
+}
+
+function scheduleTransientClassCleanup(el, classNames, durationMs = 1850) {
+    if (!el) return;
+    setTimeout(() => {
+        classNames.forEach(c => el.classList.remove(c));
+    }, durationMs);
+}
+
+function triggerSawSpin() {
+    const sawMarker = document.getElementById('saw-marker');
+    if (!sawMarker) return;
+    sawMarker.classList.remove('spin-click');
+    void sawMarker.offsetWidth;
+    sawMarker.classList.add('spin-click');
+}
+
+function triggerChairJolt() {
+    const chairIcon = document.getElementById('chair-label-icon');
+    if (!chairIcon) return;
+    chairIcon.classList.remove('jolt-click');
+    void chairIcon.offsetWidth;
+    chairIcon.classList.add('jolt-click');
+}
+
+function triggerBombWobble() {
+    const bombIcon = document.getElementById('bomb-label-icon');
+    if (!bombIcon) return;
+    bombIcon.classList.remove('wobble-click');
+    void bombIcon.offsetWidth;
+    bombIcon.classList.add('wobble-click');
 }
 
 function showTrumpToast(text, isFail = false) {
@@ -1267,7 +1290,7 @@ function updateDangerVignette(data, myId) {
     vignette.classList.toggle('pulse-fast', fraction > 0.75);
 }
 
-function renderKillerBar(data, myId, oppId) {
+function renderKillerBar(data, myId, oppId, withFlourish = true) {
     updateDangerVignette(data, myId);
     document.getElementById('killer-saw').style.display = 'none';
     document.getElementById('killer-chair').style.display = 'none';
@@ -1321,8 +1344,8 @@ function renderKillerBar(data, myId, oppId) {
         renderVoltagePanel('chair-voltage-panel-opp', oppCharges, computeMyDangerFraction(data, oppId));
 
         const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        if (kr && data.roundEndInfo.loserId === myId) triggerChairShock('chair-voltage-panel-me');
-        if (kr && data.roundEndInfo.loserId === oppId) triggerChairShock('chair-voltage-panel-opp');
+        if (withFlourish && kr && data.roundEndInfo.loserId === myId) triggerChairShock('chair-voltage-panel-me');
+        if (withFlourish && kr && data.roundEndInfo.loserId === oppId) triggerChairShock('chair-voltage-panel-opp');
     } else if (killerType === 'bomb') {
         document.getElementById('killer-bomb').style.display = 'block';
         document.getElementById('bomb-name-me').textContent = 'You';
@@ -1348,8 +1371,8 @@ function renderKillerBar(data, myId, oppId) {
         const badSetMe = (kr && data.roundEndInfo.loserId === myId) ? (kr.badSetIndices || []) : [];
         const badSetOpp = (kr && data.roundEndInfo.loserId === oppId) ? (kr.badSetIndices || []) : [];
 
-        renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe, computeMyDangerFraction(data, myId));
-        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp, computeMyDangerFraction(data, oppId));
+        renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe, computeMyDangerFraction(data, myId), withFlourish);
+        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp, computeMyDangerFraction(data, oppId), withFlourish);
         renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
@@ -1367,9 +1390,11 @@ function showGameOverScreen(data) {
     headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
     sub.textContent = lastForfeitedName
         ? `${lastForfeitedName} disconnected and didn't return.`
-        : (data.winner
-            ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
-            : 'The match has ended.');
+        : lastForfeitByPlayerId !== null
+            ? (lastForfeitByPlayerId === myPlayerId ? 'You forfeited the match.' : `${lastForfeitByName} forfeited the match.`)
+            : (data.winner
+                ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
+                : 'The match has ended.');
 
     const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[data.matchConfig.killerType] || data.matchConfig.killerType;
     document.getElementById('gameover-stats').innerHTML = `
@@ -1380,13 +1405,18 @@ function showGameOverScreen(data) {
 
     document.getElementById('gameover-rematch-btn').style.display = (myPlayerId === hostId) ? 'block' : 'none';
     const rematchBtn = document.getElementById('gameover-rematch-btn');
-    rematchBtn.disabled = false;
-    rematchBtn.textContent = 'Rematch';
-    if (rematchDisableTimer) clearTimeout(rematchDisableTimer);
-    rematchDisableTimer = setTimeout(() => {
+    if (rematchDisableTimer) { clearTimeout(rematchDisableTimer); rematchDisableTimer = null; }
+    if (lastForfeitedName) {
         rematchBtn.disabled = true;
-        rematchBtn.textContent = 'Rematch unavailable';
-    }, REMATCH_WINDOW_MS);
+        rematchBtn.textContent = 'Opponent disconnected';
+    } else {
+        rematchBtn.disabled = false;
+        rematchBtn.textContent = 'Rematch';
+        rematchDisableTimer = setTimeout(() => {
+            rematchBtn.disabled = true;
+            rematchBtn.textContent = 'Rematch unavailable';
+        }, REMATCH_WINDOW_MS);
+    }
 
     showScreen('gameover');
 }
@@ -1633,13 +1663,22 @@ function renderGameState(data) {
                 queueInfoToast(`Bless saved ${who} from the killing blow!`);
             }
             showRoundBanner(data.roundEndInfo);
-            renderKillerBar(data, myPlayerId, oppId);
+            renderKillerBar(data, myPlayerId, oppId, false);
             matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
 
             const killerContent = document.getElementById('killer-bar-content');
             const killerIcon = document.getElementById('killer-bar-icon');
             killerContent.classList.remove('collapsed');
             killerIcon.classList.remove('collapsed');
+
+            setTimeout(() => {
+                renderKillerBar(data, myPlayerId, oppId, true);
+                const killerType = data.matchConfig.killerType;
+                if (killerType === 'saw') triggerSawSpin();
+                else if (killerType === 'chair') triggerChairJolt();
+                else if (killerType === 'bomb') triggerBombWobble();
+            }, TIMING.killerBarOpenMs);
+
             if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
             killerBarAutoCollapseTimer = setTimeout(() => {
                 if (killerBarPinnedOpen) return;
@@ -1741,6 +1780,13 @@ document.getElementById('killer-bar-toggle').addEventListener('click', () => {
         clearTimeout(killerBarAutoCollapseTimer);
         killerBarAutoCollapseTimer = null;
     }
+});
+
+document.getElementById('forfeit-btn').addEventListener('click', () => {
+    if (!roomCode || !lastGameStateData || lastGameStateData.gameOver) return;
+    const confirmed = window.confirm('Forfeit the match? This ends the game immediately and counts as a loss.');
+    if (!confirmed) return;
+    socket.emit('forfeit_match', { code: roomCode });
 });
 
 // --- SOCKET EVENT ---
@@ -1879,6 +1925,9 @@ socket.on('game_started', (data) => {
     matchRoundsPlayed = 0;
     closestCallFraction = 0;
     closestCallLabel = 'N/A';
+    lastForfeitedName = null;
+    lastForfeitByPlayerId = null;
+    lastForfeitByName = null;
     showScreen('game');
 });
 
@@ -1900,6 +1949,11 @@ socket.on('rematch_ready', (data) => {
     }
     document.getElementById('display-room-code').textContent = data.code;
     showScreen('waiting');
+});
+
+socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
+    lastForfeitByPlayerId = forfeitedByPlayerId;
+    lastForfeitByName = forfeitedByName;
 });
 
 socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
