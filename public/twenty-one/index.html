@@ -423,6 +423,7 @@
         height: 14px;
         vertical-align: -2px;
         margin-right: 4px;
+        cursor: pointer;
     }
     .killer-label-icon svg { width: 100%; height: 100%; }
 
@@ -451,7 +452,13 @@
         border-radius: 7px;
         background: linear-gradient(to right, #dc2626, rgba(128,128,128,0.15) 42%, rgba(128,128,128,0.15) 58%, #dc2626);
         margin: 6px 10px 0;
-        box-shadow: inset 0 0 0 1px rgba(128,128,128,0.15);
+        box-shadow: inset 0 0 0 1px rgba(128,128,128,0.15), 0 0 calc(var(--saw-intensity, 0) * 18px) rgba(220,38,38, calc(var(--saw-intensity, 0) * 0.7));
+        transition: box-shadow 0.4s ease;
+    }
+
+    @keyframes sawIntensityPulse {
+        0%, 100% { box-shadow: 0 0 calc(8px + var(--saw-intensity, 0) * 12px) rgba(220,38,38, calc(0.3 + var(--saw-intensity, 0) * 0.5)); }
+        50% { box-shadow: 0 0 calc(14px + var(--saw-intensity, 0) * 18px) rgba(220,38,38, calc(0.5 + var(--saw-intensity, 0) * 0.5)); }
     }
 
     .saw-marker {
@@ -469,6 +476,7 @@
         transform: translate(-50%, -50%);
         transition: left 0.5s ease;
         box-shadow: 0 0 8px rgba(79,70,229,0.5);
+        animation: sawIntensityPulse calc(2.6s - var(--saw-intensity, 0) * 1.8s) ease-in-out infinite;
     }
 
     .saw-marker svg {
@@ -560,16 +568,8 @@
         transition: background 0.3s, box-shadow 0.3s;
     }
 
-    .voltage-segment.charged-low {
-        background: linear-gradient(180deg, #38bdf8, #0284c7);
-        box-shadow: 0 0 6px rgba(56,189,248,0.6);
-        animation: chairFlicker 1.6s infinite ease-in-out;
-    }
-
-    .voltage-segment.charged-high {
-        background: linear-gradient(180deg, #bae6fd, #0ea5e9);
-        box-shadow: 0 0 10px rgba(186,230,253,0.85);
-        animation: chairFlicker 0.8s infinite ease-in-out;
+    .voltage-segment.charged {
+        animation: chairFlicker calc(1.8s - var(--chair-intensity, 0) * 1.1s) infinite ease-in-out;
     }
 
     @keyframes chairFlicker {
@@ -630,8 +630,8 @@
         height: 14px;
         border-radius: 2px;
         background: linear-gradient(180deg, #f59e0b, #b45309);
-        box-shadow: 0 0 4px rgba(245,158,11,0.5);
-        transition: opacity 0.3s, transform 0.3s, background 0.3s;
+        box-shadow: 0 0 calc(4px + var(--bomb-intensity, 0) * 10px) rgba(245,158,11, calc(0.5 + var(--bomb-intensity, 0) * 0.4));
+        transition: opacity 0.3s, transform 0.3s, background 0.3s, box-shadow 0.3s;
     }
 
     .wire-strand.cut {
@@ -763,6 +763,7 @@
         color: var(--text-heading);
         position: relative;
         overflow: hidden;
+        cursor: pointer;
     }
 
     @media (max-width: 400px) {
@@ -1482,6 +1483,45 @@
         50% { opacity: calc(var(--danger, 0.6) * 1.3); }
     }
 
+    @keyframes elementBump {
+        0% { transform: scale(1); }
+        35% { transform: scale(1.12); }
+        60% { transform: scale(0.96); }
+        100% { transform: scale(1); }
+    }
+    .bump-pulse {
+        animation: elementBump 0.35s ease-out;
+    }
+
+    @keyframes sawSpin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .saw-marker.spin-click {
+        animation: sawIntensityPulse calc(2.6s - var(--saw-intensity, 0) * 1.8s) ease-in-out infinite, sawSpin 0.5s ease-in-out;
+    }
+
+    @keyframes chairJolt {
+        0%, 100% { transform: translateX(0) rotate(0deg); }
+        20% { transform: translateX(-2px) rotate(-5deg); }
+        40% { transform: translateX(2px) rotate(5deg); }
+        60% { transform: translateX(-2px) rotate(-3deg); }
+        80% { transform: translateX(1px) rotate(2deg); }
+    }
+    .killer-label-icon.jolt-click {
+        animation: chairJolt 0.4s ease-in-out;
+    }
+
+    @keyframes bombWobble {
+        0%, 100% { transform: scale(1) rotate(0deg); }
+        30% { transform: scale(1.15) rotate(-6deg); }
+        60% { transform: scale(1.05) rotate(6deg); }
+        100% { transform: scale(1) rotate(0deg); }
+    }
+    .killer-label-icon.wobble-click {
+        animation: bombWobble 0.4s ease-in-out;
+    }
+
     .gameover-headline {
         font-size: 34px;
         font-weight: 800;
@@ -1751,7 +1791,7 @@
                         </div>
 
                         <div class="killer-display" id="killer-chair">
-                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</p>
+                            <p class="killer-label"><span class="killer-label-icon" id="chair-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</p>
 
                             <div class="chair-player-block">
                                 <div class="chair-player-header">
@@ -1771,7 +1811,7 @@
                         </div>
 
                         <div class="killer-display" id="killer-bomb">
-                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</p>
+                            <p class="killer-label"><span class="killer-label-icon" id="bomb-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</p>
 
                             <div class="bomb-player-block">
                                 <div class="bomb-player-header">

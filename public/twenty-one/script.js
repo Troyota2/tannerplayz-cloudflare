@@ -219,6 +219,35 @@ window.addEventListener('load', () => {
     }
 });
 
+window.addEventListener('load', () => {
+    const sawMarker = document.getElementById('saw-marker');
+    if (sawMarker) {
+        sawMarker.addEventListener('click', () => {
+            sawMarker.classList.remove('spin-click');
+            void sawMarker.offsetWidth;
+            sawMarker.classList.add('spin-click');
+        });
+    }
+
+    const chairIcon = document.getElementById('chair-label-icon');
+    if (chairIcon) {
+        chairIcon.addEventListener('click', () => {
+            chairIcon.classList.remove('jolt-click');
+            void chairIcon.offsetWidth;
+            chairIcon.classList.add('jolt-click');
+        });
+    }
+
+    const bombIcon = document.getElementById('bomb-label-icon');
+    if (bombIcon) {
+        bombIcon.addEventListener('click', () => {
+            bombIcon.classList.remove('wobble-click');
+            void bombIcon.offsetWidth;
+            bombIcon.classList.add('wobble-click');
+        });
+    }
+});
+
 // --- LOBBY EVENT LISTENERS ---
 
 document.getElementById('create-btn').addEventListener('click', () => {
@@ -666,6 +695,7 @@ function attachExpandToggle(div) {
     div.addEventListener('mouseenter', () => positionTrumpDesc(div));
     div.addEventListener('mouseleave', () => hideTrumpDesc());
     div.addEventListener('click', () => {
+        triggerBump(div);
         const wasExpanded = div.classList.contains('expanded');
         document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
         if (!wasExpanded) {
@@ -701,6 +731,7 @@ function attachTrumpInteraction(div, index, canPlay) {
                 if (!canPlay) return;
                 playTrumpCard(div, index);
             } else {
+                triggerBump(div);
                 document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
                 div.classList.add('expanded');
                 positionTrumpDesc(div);
@@ -915,9 +946,10 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = []) {
+function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = [], intensity = 0) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
+    container.style.setProperty('--bomb-intensity', intensity.toFixed(2));
     const badSet = new Set(badSetIndices);
 
     wires.forEach((status, i) => {
@@ -942,6 +974,13 @@ function standingTagHtml(isStanding, isTurn, bothStood) {
     if (bothStood) return '<span class="standing-tag both-stood">Round Over</span>';
     if (isTurn) return '';
     return '<span class="standing-tag">Standing</span>';
+}
+
+function triggerBump(el) {
+    if (!el) return;
+    el.classList.remove('bump-pulse');
+    void el.offsetWidth;
+    el.classList.add('bump-pulse');
 }
 
 function showTrumpToast(text, isFail = false) {
@@ -1113,15 +1152,44 @@ function updateTimerBar(fillEl, remainingSeconds, totalSeconds, animate) {
     }
 }
 
-function renderVoltagePanel(containerId, charges) {
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function lerpRgb(c1, c2, t) {
+    return [
+        Math.round(lerp(c1[0], c2[0], t)),
+        Math.round(lerp(c1[1], c2[1], t)),
+        Math.round(lerp(c1[2], c2[2], t)),
+    ];
+}
+
+const CHAIR_COLOR_TOP_LOW = [56, 189, 248];
+const CHAIR_COLOR_TOP_HIGH = [186, 230, 253];
+const CHAIR_COLOR_BOTTOM_LOW = [2, 132, 199];
+const CHAIR_COLOR_BOTTOM_HIGH = [14, 165, 233];
+
+function renderVoltagePanel(containerId, charges, intensity = 0) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
-    const highThreshold = CHAIR_MAX_CHARGES * 0.7;
+    container.style.setProperty('--chair-intensity', intensity.toFixed(2));
+
+    const t = Math.max(0, Math.min(1, intensity));
+    const topColor = lerpRgb(CHAIR_COLOR_TOP_LOW, CHAIR_COLOR_TOP_HIGH, t);
+    const bottomColor = lerpRgb(CHAIR_COLOR_BOTTOM_LOW, CHAIR_COLOR_BOTTOM_HIGH, t);
+    const glowSize = 6 + t * 14;
+    const glowAlpha = (0.6 + t * 0.3).toFixed(2);
+
+    const background = `linear-gradient(180deg, rgb(${topColor.join(',')}), rgb(${bottomColor.join(',')}))`;
+    const boxShadow = `0 0 ${glowSize}px rgba(${topColor.join(',')}, ${glowAlpha})`;
+
     for (let i = 0; i < CHAIR_MAX_CHARGES; i++) {
         const segment = document.createElement('div');
-        segment.className = i < charges
-            ? 'voltage-segment ' + (i < highThreshold ? 'charged-low' : 'charged-high')
-            : 'voltage-segment';
+        if (i < charges) {
+            segment.className = 'voltage-segment charged';
+            segment.style.background = background;
+            segment.style.boxShadow = boxShadow;
+        } else {
+            segment.className = 'voltage-segment';
+        }
         container.appendChild(segment);
     }
 }
@@ -1217,6 +1285,10 @@ function renderKillerBar(data, myId, oppId) {
         const distLeft = position + SAW_DISTANCE_TO_DEATH;
         const distRight = SAW_DISTANCE_TO_DEATH - position;
 
+        const closestDistance = Math.min(distLeft, distRight);
+        const sawIntensity = Math.max(0, Math.min(1, 1 - closestDistance / SAW_DISTANCE_TO_DEATH));
+        document.getElementById('killer-saw').style.setProperty('--saw-intensity', sawIntensity.toFixed(2));
+
         const dangerLeftEl = document.getElementById('saw-danger-left');
         const dangerRightEl = document.getElementById('saw-danger-right');
         dangerLeftEl.textContent = `${distLeft} to death`;
@@ -1245,8 +1317,8 @@ function renderKillerBar(data, myId, oppId) {
         countOppEl.textContent = `${oppCharges}/${CHAIR_MAX_CHARGES}`;
         countOppEl.classList.toggle('danger', oppCharges >= CHAIR_MAX_CHARGES * 0.7);
 
-        renderVoltagePanel('chair-voltage-panel-me', myCharges);
-        renderVoltagePanel('chair-voltage-panel-opp', oppCharges);
+        renderVoltagePanel('chair-voltage-panel-me', myCharges, computeMyDangerFraction(data, myId));
+        renderVoltagePanel('chair-voltage-panel-opp', oppCharges, computeMyDangerFraction(data, oppId));
 
         const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
         if (kr && data.roundEndInfo.loserId === myId) triggerChairShock('chair-voltage-panel-me');
@@ -1276,8 +1348,8 @@ function renderKillerBar(data, myId, oppId) {
         const badSetMe = (kr && data.roundEndInfo.loserId === myId) ? (kr.badSetIndices || []) : [];
         const badSetOpp = (kr && data.roundEndInfo.loserId === oppId) ? (kr.badSetIndices || []) : [];
 
-        renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe);
-        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp);
+        renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe, computeMyDangerFraction(data, myId));
+        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp, computeMyDangerFraction(data, oppId));
         renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
         renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
     }
@@ -1622,6 +1694,13 @@ function submitGuess() {
 document.getElementById('guess-btn').addEventListener('click', submitGuess);
 document.getElementById('guess-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') submitGuess();
+});
+
+['my-hand', 'opponent-hand'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => {
+        const cardEl = e.target.closest('.card');
+        if (cardEl) triggerBump(cardEl);
+    });
 });
 
 document.getElementById('hit-btn').addEventListener('click', () => {
