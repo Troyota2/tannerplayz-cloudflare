@@ -1113,6 +1113,18 @@ function updateTimerBar(fillEl, remainingSeconds, totalSeconds, animate) {
     }
 }
 
+function triggerClickBump(el) {
+    if (!el) return;
+    el.classList.remove('click-bump');
+    void el.offsetWidth;
+    el.classList.add('click-bump');
+}
+const BUMP_TARGET_SELECTOR = '.card, .wire-strand, .voltage-segment, .saw-marker';
+document.addEventListener('click', (e) => {
+    const bumpEl = e.target.closest(BUMP_TARGET_SELECTOR);
+    if (bumpEl) triggerClickBump(bumpEl);
+});
+
 function renderVoltagePanel(containerId, charges) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -1207,6 +1219,11 @@ function renderKillerBar(data, myId, oppId) {
 
     const killerType = data.matchConfig.killerType;
     const [p0, p1] = data.turnOrder;
+    const normalKillerResult = data.roundEndInfo && data.roundEndInfo.killerResult;
+    const kr = normalKillerResult || (data.forfeitKillerResult && data.forfeitKillerResult.killerResult);
+    const krLoserId = normalKillerResult
+        ? data.roundEndInfo.loserId
+        : (data.forfeitKillerResult ? data.forfeitKillerResult.loserId : null);
 
     if (killerType === 'saw') {
         document.getElementById('killer-saw').style.display = 'block';
@@ -1248,9 +1265,8 @@ function renderKillerBar(data, myId, oppId) {
         renderVoltagePanel('chair-voltage-panel-me', myCharges);
         renderVoltagePanel('chair-voltage-panel-opp', oppCharges);
 
-        const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        if (kr && data.roundEndInfo.loserId === myId) triggerChairShock('chair-voltage-panel-me');
-        if (kr && data.roundEndInfo.loserId === oppId) triggerChairShock('chair-voltage-panel-opp');
+        if (kr && krLoserId === myId) triggerChairShock('chair-voltage-panel-me');
+        if (kr && krLoserId === oppId) triggerChairShock('chair-voltage-panel-opp');
     } else if (killerType === 'bomb') {
         document.getElementById('killer-bomb').style.display = 'block';
         document.getElementById('bomb-name-me').textContent = 'You';
@@ -1270,11 +1286,10 @@ function renderKillerBar(data, myId, oppId) {
         wireLabelOpp.textContent = wiresOpp > 0 ? `${wiresOpp} wires left` : 'No wires left!';
         wireLabelOpp.classList.toggle('danger', wiresOpp === 0);
 
-        const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        const cutIndexMe = (kr && data.roundEndInfo.loserId === myId) ? kr.cutIndex : null;
-        const cutIndexOpp = (kr && data.roundEndInfo.loserId === oppId) ? kr.cutIndex : null;
-        const badSetMe = (kr && data.roundEndInfo.loserId === myId) ? (kr.badSetIndices || []) : [];
-        const badSetOpp = (kr && data.roundEndInfo.loserId === oppId) ? (kr.badSetIndices || []) : [];
+        const cutIndexMe = (kr && krLoserId === myId) ? kr.cutIndex : null;
+        const cutIndexOpp = (kr && krLoserId === oppId) ? kr.cutIndex : null;
+        const badSetMe = (kr && krLoserId === myId) ? (kr.badSetIndices || []) : [];
+        const badSetOpp = (kr && krLoserId === oppId) ? (kr.badSetIndices || []) : [];
 
         renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe);
         renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp);

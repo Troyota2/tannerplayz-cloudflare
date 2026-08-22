@@ -407,6 +407,20 @@
         margin-bottom: 2px;
     }
 
+    @keyframes clickBump {
+        0% { transform: scale(1); }
+        40% { transform: scale(0.85); }
+        100% { transform: scale(1); }
+    }
+    .click-bump { animation: clickBump 0.22s ease-out; }
+
+    @keyframes sawMarkerBump {
+        0% { transform: translate(-50%, -50%) scale(1); }
+        40% { transform: translate(-50%, -50%) scale(0.8); }
+        100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    .saw-marker.click-bump { animation: sawMarkerBump 0.22s ease-out; }
+
     .killer-display { display: none; }
 
     .killer-label {
