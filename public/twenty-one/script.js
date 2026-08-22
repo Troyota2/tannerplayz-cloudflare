@@ -951,29 +951,40 @@ function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = []
     container.innerHTML = '';
     container.style.setProperty('--bomb-intensity', intensity.toFixed(2));
     const badSet = new Set(badSetIndices);
-    let cutStrandEl = null;
+    let cutSlotEl = null;
 
     wires.forEach((status, i) => {
-        const strand = document.createElement('div');
-        let cls = 'wire-strand';
-        if (status === 'bad') {
-            cls += ' cut wire-bad' + (withFlourish && i === cutIndex ? ' blink-bad' : '');
-        } else if (status === 'good') {
-            cls += ' cut wire-good' + (withFlourish && i === cutIndex ? ' blink-good' : '');
-        } else if (withFlourish && badSet.has(i)) {
-            cls += ' tease-bad';
-        } else if (withFlourish && cutIndex !== null) {
-            cls += ' tease-good';
+        const slot = document.createElement('div');
+        slot.className = 'wire-slot';
+
+        if (status === 'bad' || status === 'good') {
+            slot.classList.add('cut');
+            const isBad = status === 'bad';
+            const colorClass = isBad ? 'wire-bad' : 'wire-good';
+            const blinkClass = withFlourish && i === cutIndex ? (isBad ? ' blink-bad' : ' blink-good') : '';
+            const top = document.createElement('div');
+            top.className = 'wire-stub ' + colorClass + blinkClass;
+            const bottom = document.createElement('div');
+            bottom.className = 'wire-stub ' + colorClass + blinkClass;
+            slot.appendChild(top);
+            slot.appendChild(bottom);
+        } else {
+            const solid = document.createElement('div');
+            let cls = 'wire-solid';
+            if (withFlourish && badSet.has(i)) cls += ' tease-bad';
+            else if (withFlourish && cutIndex !== null) cls += ' tease-good';
+            solid.className = cls;
+            slot.appendChild(solid);
         }
-        strand.className = cls;
-        container.appendChild(strand);
-        if (withFlourish && i === cutIndex) cutStrandEl = strand;
+
+        container.appendChild(slot);
+        if (withFlourish && i === cutIndex) cutSlotEl = slot;
     });
 
-    if (cutStrandEl) {
-        const strandRect = cutStrandEl.getBoundingClientRect();
+    if (cutSlotEl) {
+        const slotRect = cutSlotEl.getBoundingClientRect();
         const containerRect = container.getBoundingClientRect();
-        const xPct = containerRect.width > 0 ? (strandRect.left + strandRect.width / 2 - containerRect.left) / containerRect.width : 0.5;
+        const xPct = containerRect.width > 0 ? (slotRect.left + slotRect.width / 2 - containerRect.left) / containerRect.width : 0.5;
         spawnParticles(container, xPct, 0.85, '#f59e0b', 8, 'game-ember', true);
     }
 }
@@ -1280,7 +1291,11 @@ function renderStrikeTrack(containerId, strikes) {
     container.innerHTML = '';
     for (let i = 0; i < BOMB_STRIKES_TO_LOSE; i++) {
         const slot = document.createElement('div');
-        slot.className = 'strike-slot' + (i < strikes ? ' triggered' : '');
+        let cls = 'strike-slot';
+        if (i < strikes) cls += ' triggered';
+        if (i === BOMB_STRIKES_TO_LOSE - 1) cls += ' final-strike';
+        slot.className = cls;
+        slot.innerHTML = '<span class="strike-slot-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span>';
         container.appendChild(slot);
     }
 }

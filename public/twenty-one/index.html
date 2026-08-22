@@ -686,34 +686,42 @@
 
     .wire-panel {
         display: flex;
-        gap: 2px;
+        gap: 4px;
+        height: 36px;
         margin-bottom: 8px;
         position: relative;
     }
 
-    .wire-strand {
+    .wire-slot {
         flex: 1;
-        height: 14px;
-        border-radius: 2px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+    }
+
+    .wire-solid {
+        height: 100%;
+        border-radius: 3px;
         background: linear-gradient(180deg, #f59e0b, #b45309);
         box-shadow: 0 0 calc(4px + var(--bomb-intensity, 0) * 10px) rgba(245,158,11, calc(0.5 + var(--bomb-intensity, 0) * 0.4));
-        transition: opacity 0.3s, transform 0.3s, background 0.3s, box-shadow 0.3s;
+        transition: background 0.3s, box-shadow 0.3s;
     }
 
-    .wire-strand.cut {
-        transform: scaleY(0.4);
+    .wire-stub {
+        height: 14px;
+        border-radius: 3px;
+        transition: background 0.3s, box-shadow 0.3s;
     }
 
-    .wire-strand.wire-bad {
+    .wire-stub.wire-bad {
         background: linear-gradient(180deg, #f87171, #b91c1c);
         box-shadow: 0 0 4px rgba(220,38,38,0.5);
-        opacity: 0.85;
     }
 
-    .wire-strand.wire-good {
+    .wire-stub.wire-good {
         background: linear-gradient(180deg, #4ade80, #16a34a);
         box-shadow: 0 0 4px rgba(34,197,94,0.5);
-        opacity: 0.85;
     }
 
     @keyframes wireTeaseBad {
@@ -724,8 +732,8 @@
         0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
         50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.7); background: rgba(34,197,94,0.35); }
     }
-    .wire-strand.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
-    .wire-strand.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
+    .wire-solid.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
+    .wire-solid.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
 
     @keyframes wireBlinkBad {
         0%, 100% { box-shadow: 0 0 3px rgba(220,38,38,0.5); opacity: 0.9; }
@@ -735,25 +743,55 @@
         0%, 100% { box-shadow: 0 0 3px rgba(34,197,94,0.5); opacity: 0.9; }
         50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.8); opacity: 1; }
     }
-    .wire-strand.blink-bad { animation: wireBlinkBad 1s ease-in-out 2; }
-    .wire-strand.blink-good { animation: wireBlinkGood 1s ease-in-out 2; }
+    .wire-stub.blink-bad { animation: wireBlinkBad 1s ease-in-out 2; }
+    .wire-stub.blink-good { animation: wireBlinkGood 1s ease-in-out 2; }
 
     .strike-track {
         display: flex;
-        gap: 6px;
+        gap: 8px;
     }
 
     .strike-slot {
         flex: 1;
-        height: 8px;
-        border-radius: 4px;
-        background: rgba(128,128,128,0.15);
-        transition: background 0.3s, box-shadow 0.3s;
+        height: 26px;
+        border-radius: 6px;
+        background: rgba(128,128,128,0.08);
+        border: 1.5px solid rgba(128,128,128,0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
     }
 
+    .strike-slot.final-strike {
+        border-color: rgba(220,38,38,0.4);
+    }
+
+    .strike-slot-icon {
+        width: 14px;
+        height: 14px;
+        opacity: 0;
+        transform: scale(0.5);
+        transition: opacity 0.25s, transform 0.25s;
+    }
+    .strike-slot-icon svg { width: 100%; height: 100%; display: block; color: #dc2626; }
+
     .strike-slot.triggered {
-        background: #dc2626;
+        background: rgba(220,38,38,0.15);
+        border-color: #dc2626;
         box-shadow: 0 0 10px rgba(220,38,38,0.6);
+    }
+    .strike-slot.triggered .strike-slot-icon {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .bomb-strike-caption {
+        font-size: 10px;
+        color: var(--text-main);
+        opacity: 0.55;
+        text-align: center;
+        margin: -4px 0 10px;
     }
 
     .hand-owner-label {
@@ -1918,6 +1956,7 @@
 
                         <div class="killer-display" id="killer-bomb">
                             <p class="killer-label"><span class="killer-label-icon" id="bomb-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</p>
+                            <p class="bomb-strike-caption">Two strikes end the match — there's no third chance.</p>
 
                             <div class="bomb-player-block">
                                 <div class="bomb-player-header">
