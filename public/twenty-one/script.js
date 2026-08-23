@@ -64,6 +64,9 @@ let pendingBotRematch = false;
 let botRematchReady = false;
 let pendingKillerBarIntro = false;
 let killerBarBusyUntil = 0;
+let hasUnseenTrump = false;
+let wasMyTurnLastRender = false;
+let trumpHoldStreak = 0;
 
 const TIMING = {
     actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
@@ -862,6 +865,51 @@ function flySnatchedCard(sourceEl) {
         fab.classList.add('fab-pulse');
         setTimeout(() => fab.classList.remove('fab-pulse'), 400);
     }, 550);
+}
+
+function showTrumpFlashReveal(trump) {
+    const icon = document.getElementById('trump-flash-icon');
+    const label = document.getElementById('trump-flash-label');
+    const el = document.getElementById('trump-flash-reveal');
+    icon.innerHTML = trumpCardInnerHtml(trump);
+    label.textContent = trump.symbol ? 'New Trump' : trump.name;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+}
+
+function pulseTrumpVignette() {
+    const el = document.getElementById('trump-vignette-pulse');
+    if (!el) return;
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+}
+
+function updateTrumpFabDot() {
+    const dot = document.getElementById('trumps-fab-dot');
+    if (dot) dot.classList.toggle('show', hasUnseenTrump);
+}
+
+function updateTrumpHoardPulse(trumps, isMyTurn) {
+    const fab = document.getElementById('trumps-fab');
+    if (!fab) return;
+    if (isMyTurn && !wasMyTurnLastRender) {
+        trumpHoldStreak = trumps.length >= 3 ? trumpHoldStreak + 1 : 0;
+    } else if (trumps.length < 3) {
+        trumpHoldStreak = 0;
+    }
+    wasMyTurnLastRender = isMyTurn;
+    fab.classList.toggle('hoard-pulse', trumpHoldStreak >= 2);
+}
+
+function showTrumpImpactBanner(text) {
+    const el = document.getElementById('trump-impact-banner');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'round-banner trump-goFor';
+    void el.offsetWidth;
+    el.classList.add('visible');
 }
 
 function animateDealSequence(data, isMyTurn) {
@@ -1868,6 +1916,14 @@ function renderGameState(data) {
         lastDeckSize = data.deckSize;
 
         const myTrumpNewCount = Math.max(0, data.trumps.length - lastMyTrumpCount);
+        if (myTrumpNewCount > 0) {                                    // ADD THIS BLOCK
+            const newTrumps = data.trumps.slice(-myTrumpNewCount);
+            newTrumps.forEach(t => showTrumpFlashReveal(t));
+            pulseTrumpVignette();
+            hasUnseenTrump = true;
+            updateTrumpFabDot();
+        }
+        updateTrumpHoardPulse(data.trumps, isMyTurn);
         renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);
         lastMyTrumpCount = data.trumps.length;
         if (JSON.stringify(data.tableTrumps) !== JSON.stringify(lastMyTableTrumps)) {
@@ -2041,6 +2097,8 @@ document.addEventListener('click', (e) => {
 document.getElementById('trumps-fab').addEventListener('click', () => {
     document.getElementById('trumps-drawer').classList.add('open');
     document.getElementById('trumps-drawer-backdrop').classList.add('open');
+    hasUnseenTrump = false;
+    updateTrumpFabDot();
 });
 
 function closeTrumpsDrawer() {
