@@ -69,13 +69,14 @@ let wasMyTurnLastRender = false;
 let trumpHoldStreak = 0;
 
 const TIMING = {
-    actionPause: 650,           // minimum pause after you hit/stand before buttons re-enable
-    suspensePause: 1400,        // "and the winner is..." hold before cards flip
-    roundEndBannerDelay: 4700,  // delay after a round ends before the banner + killer bar show
-    roundBannerHold: 4000,      // how long the round banner stays up — must match the CSS below
-    killerBarHold: 7000,        // how long the killer bar stays expanded after a round
-    gameOverDelay: 2600,        // delay after the round banner before the game-over screen
-    killerBarOpenMs: 320,       // delay before playing flourish animations, so the bar is visibly open first
+    actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
+    suspensePause: 1400,            // "and the winner is..." hold before cards flip
+    roundEndBannerDelay: 4700,      // delay after a round ends before the banner + killer bar show
+    roundBannerHold: 4000,          // how long the round banner stays up — must match the CSS below
+    killerBarHold: 7000,            // how long the killer bar stays expanded after a round
+    gameOverDelay: 2600,            // delay after the round banner before the game-over screen
+    killerBarOpenMs: 320,           // delay before playing flourish animations, so the bar is visibly open first
+    killerIntroDealDelayMs: 2200,   // how long we hold dealing at game start, seperate from killerBarHold
 };
 
 let isActionCooldown = false;
@@ -1263,6 +1264,31 @@ function triggerBombWobble() {
     bombIcon.classList.add('wobble-click');
 }
 
+function playKillerIntroAnimation(killerType, durationMs) {
+    if (killerType === 'saw') {
+        const marker = document.getElementById('saw-marker');
+        if (marker) {
+            marker.classList.add('intro-sweep');
+            setTimeout(() => marker.classList.remove('intro-sweep'), durationMs);
+        }
+    } else if (killerType === 'chair') {
+        ['chair-voltage-panel-me', 'chair-voltage-panel-opp'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('intro-surge');
+            setTimeout(() => el.classList.remove('intro-surge'), durationMs);
+        });
+    } else if (killerType === 'bomb') {
+        ['bomb-wire-panel-me', 'bomb-wire-panel-opp'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const cores = el.querySelectorAll('.wire-core');
+            cores.forEach(c => c.classList.add('intro-arm'));
+            setTimeout(() => cores.forEach(c => c.classList.remove('intro-arm')), durationMs);
+        });
+    }
+}
+
 function showTrumpToast(text, isFail = false) {
     const el = document.getElementById('trump-toast');
     el.textContent = text;
@@ -1655,13 +1681,15 @@ function renderKillerBar(data, myId, oppId, withFlourish = true) {
 }
 
 function revealKillerBarIntro(killerType) {
-    killerBarBusyUntil = Date.now() + TIMING.killerBarOpenMs + TIMING.killerBarHold;
+    killerBarBusyUntil = Date.now() + TIMING.killerIntroDealDelayMs;
     const killerContent = document.getElementById('killer-bar-content');
     const killerIcon = document.getElementById('killer-bar-icon');
     const killerBar = document.getElementById('killer-status-bar');
 
     killerContent.classList.remove('collapsed');
     killerIcon.classList.remove('collapsed');
+
+    playKillerIntroAnimation(killerType, TIMING.killerIntroDealDelayMs);
 
     setTimeout(() => {
         killerBar.classList.remove('pulse', 'bless-pulse');
@@ -1890,6 +1918,7 @@ function renderGameState(data) {
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         lastMyTableTrumps = data.tableTrumps;
         lastOpponentTableTrumps = data.opponentTableTrumps;
+        lastMyTrumpCount = data.trumps.length;
 
         const waitMs = Math.max(0, killerBarBusyUntil - Date.now());
         const token = dealAnimationToken;
