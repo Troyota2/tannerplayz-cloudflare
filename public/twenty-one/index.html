@@ -1017,6 +1017,7 @@
         gap: 4px;
         flex-wrap: nowrap;
         overflow-x: auto;
+        align-items: center;
         scrollbar-width: none;
         -ms-overflow-style: none;
     }
@@ -1197,7 +1198,7 @@
 
     .trumps-fab {
         position: relative;
-        background: #a855f7;
+        background: linear-gradient(135deg, #a855f7, #9333ea);
         color: #fff;
         border: none;
         border-radius: 999px;
@@ -1208,8 +1209,15 @@
         display: flex;
         align-items: center;
         gap: 6px;
+        transition: background 0.2s, box-shadow 0.2s, color 0.2s, border-color 0.2s;
     }
     .trumps-fab:hover { box-shadow: 0 0 14px rgba(168,85,247,0.55); }
+    .trumps-fab.empty {
+        background: rgba(168,85,247,0.12);
+        color: #a855f7;
+        border: 1px solid rgba(168,85,247,0.35);
+    }
+    .trumps-fab.empty:hover { box-shadow: 0 0 8px rgba(168,85,247,0.25); }
     #trumps-fab-count {
         display: none;
         align-items: center;
@@ -1362,18 +1370,17 @@
         animation: trumpVignettePulse 900ms ease-out;
     }
 
-    .trumps-fab-dot {
-        display: none;
+    #my-trumps .trump-card.trump-unseen::after {
+        content: '';
         position: absolute;
         top: -3px;
         right: -3px;
-        width: 10px;
-        height: 10px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
         background: #a855f7;
         box-shadow: 0 0 6px rgba(168,85,247,0.9);
     }
-    .trumps-fab-dot.show { display: block; }
 
     .trumps-fab-ring {
         position: absolute;
@@ -1765,12 +1772,9 @@
         animation: emberRise 0.85s ease-out forwards;
     }
 
-    @keyframes sawIntroSweep {
-        0%, 100% { left: 6%; }
-        50% { left: 94%; }
-    }
     .saw-marker.intro-sweep {
-        animation: sawIntroSweep 1.1s ease-in-out infinite, sawIntensityPulse 2.6s ease-in-out infinite;
+        transform: translate(calc(-50% + var(--saw-intro-offset, 0px)), -50%);
+        animation: sawIntensityPulse 2.6s ease-in-out infinite;
     }
 
     @keyframes chairIntroScan {
@@ -1788,7 +1792,27 @@
         left: -20%;
         width: 20%;
         background: linear-gradient(90deg, transparent, rgba(56,189,248,0.9), transparent);
-        animation: chairIntroScan 0.9s ease-in-out infinite;
+        animation: chairIntroScan 0.9s ease-in-out infinite alternate;   /* CHANGED — added alternate */
+        pointer-events: none;
+    }
+
+    @keyframes bombIntroArmSweep {
+        0% { left: -25%; }
+        100% { left: 125%; }
+    }
+    .wire-backing.intro-arm-sweep {
+        position: relative;
+        overflow: hidden;
+    }
+    .wire-backing.intro-arm-sweep::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -25%;
+        width: 25%;
+        background: linear-gradient(90deg, transparent, rgba(245,158,11,0.85), transparent);
+        animation: bombIntroArmSweep 0.9s ease-in-out infinite alternate;
         pointer-events: none;
     }
 
@@ -2147,7 +2171,7 @@
 
                 <div class="game-card action-bar">
                     <div class="trumps-fab-row">
-                        <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span><span class="trumps-fab-dot" id="trumps-fab-dot"></span>
+                        <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
                             <svg class="trumps-fab-ring" viewBox="0 0 130 40" preserveAspectRatio="none">
                                 <rect x="1.25" y="1.25" width="127.5" height="37.5" rx="19" ry="19" pathLength="100" stroke-dasharray="24 76"/>
                             </svg>

@@ -64,10 +64,12 @@ let pendingBotRematch = false;
 let botRematchReady = false;
 let pendingKillerBarIntro = false;
 let killerBarBusyUntil = 0;
-let hasUnseenTrump = false;
+let seenTrumpCount = 0;
 let wasMyTurnLastRender = false;
 let trumpHoldStreak = 0;
 let pendingAutoScroll = false;
+let trumpFlashQueue = [];
+let trumpFlashActive = false;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -749,6 +751,7 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
     const container = document.getElementById(containerId);
     if (containerId === 'my-trumps') {
         document.getElementById('trumps-fab-count').textContent = trumps.length ? `${trumps.length}` : '';
+        document.getElementById('trumps-fab').classList.toggle('empty', trumps.length === 0);
     }
     container.innerHTML = '';
     if (trumps.length === 0) {
@@ -761,6 +764,9 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
         if (index >= trumps.length - newCount) {
             div.classList.add('trump-new');
         }
+        if (containerId === 'my-trumps' && index >= seenTrumpCount) {
+            div.classList.add('trump-unseen');
+        }             
         div.innerHTML = trumpCardInnerHtml(trump);
         div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
         div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
@@ -869,6 +875,23 @@ function flySnatchedCard(sourceEl) {
     }, 550);
 }
 
+function queueTrumpFlash(trump) {
+    trumpFlashQueue.push(trump);
+    processTrumpFlashQueue();
+}
+
+function processTrumpFlashQueue() {
+    if (trumpFlashActive || trumpFlashQueue.length === 0) return;
+    trumpFlashActive = true;
+    const trump = trumpFlashQueue.shift();
+    showTrumpFlashReveal(trump);
+    pulseTrumpVignette();
+    setTimeout(() => {
+        trumpFlashActive = false;
+        processTrumpFlashQueue();
+    }, 1300);
+}
+
 function showTrumpFlashReveal(trump) {
     const icon = document.getElementById('trump-flash-icon');
     const label = document.getElementById('trump-flash-label');
@@ -886,11 +909,6 @@ function pulseTrumpVignette() {
     el.classList.remove('pulse');
     void el.offsetWidth;
     el.classList.add('pulse');
-}
-
-function updateTrumpFabDot() {
-    const dot = document.getElementById('trumps-fab-dot');
-    if (dot) dot.classList.toggle('show', hasUnseenTrump);
 }
 
 function updateTrumpHoardPulse(trumps, isMyTurn) {
@@ -914,7 +932,7 @@ function showTrumpImpactBanner(text) {
     el.classList.add('visible');
 }
 
-function animateDealSequence(data, isMyTurn) {
+function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
     const myHandEl = document.getElementById('my-hand');
     const oppHandEl = document.getElementById('opponent-hand');
     const myTrumpsEl = document.getElementById('my-trumps');
@@ -963,8 +981,10 @@ function animateDealSequence(data, isMyTurn) {
                 document.getElementById(handContainerId).appendChild(el);
                 scheduleTransientClassCleanup(el, ['new-card']);
             } else if (step.type === 'trump' && isMe) {
+                const newlyDealt = data.trumps.slice(preDealTrumpCount);
                 renderTrumpHand('my-trumps', data.trumps, false, data.trumps.length);
                 lastMyTrumpCount = data.trumps.length;
+                newlyDealt.forEach(t => queueTrumpFlash(t));
             }
 
             setTimeout(playNextStep, DEAL_STEP_DELAY_MS);
@@ -1237,6 +1257,41 @@ function spawnParticles(container, xPct, yPct, color, count, cls, riseOnly = fal
     }
 }
 
+let sawIntroRAF = null;
+
+function playSawIntroSweep(durationMs) {
+    const marker = document.getElementById('saw-marker');
+    const track = marker ? marker.parentElement : null;
+    if (!marker || !track) return;
+    if (sawIntroRAF) cancelAnimationFrame(sawIntroRAF);
+
+    const trackWidth = track.getBoundingClientRect().width;
+    const maxOffsetPx = trackWidth * 0.28;
+    const cycleMs = 1900;
+    const rampMs = 350;
+    const startTime = performance.now();
+
+    marker.classList.add('intro-sweep');
+
+    function frame(now) {
+        const elapsed = now - startTime;
+        const raw = Math.sin((elapsed / cycleMs) * Math.PI * 2);
+        let envelope = 1;
+        if (elapsed < rampMs) envelope = elapsed / rampMs;
+        else if (elapsed > durationMs - rampMs) envelope = Math.max(0, (durationMs - elapsed) / rampMs);
+        marker.style.setProperty('--saw-intro-offset', `${raw * maxOffsetPx * envelope}px`);
+
+        if (elapsed < durationMs) {
+            sawIntroRAF = requestAnimationFrame(frame);
+        } else {
+            marker.style.removeProperty('--saw-intro-offset');
+            marker.classList.remove('intro-sweep');
+            sawIntroRAF = null;
+        }
+    }
+    sawIntroRAF = requestAnimationFrame(frame);
+}
+
 function triggerSawSpin() {
     const sawMarker = document.getElementById('saw-marker');
     if (!sawMarker) return;
@@ -1271,11 +1326,7 @@ function triggerBombWobble() {
 
 function playKillerIntroAnimation(killerType, durationMs) {
     if (killerType === 'saw') {
-        const marker = document.getElementById('saw-marker');
-        if (marker) {
-            marker.classList.add('intro-sweep');
-            setTimeout(() => marker.classList.remove('intro-sweep'), durationMs);
-        }
+        playSawIntroSweep(durationMs);
     } else if (killerType === 'chair') {
         ['chair-voltage-panel-me', 'chair-voltage-panel-opp'].forEach(id => {
             const el = document.getElementById(id);
@@ -1287,6 +1338,11 @@ function playKillerIntroAnimation(killerType, durationMs) {
         ['bomb-wire-panel-me', 'bomb-wire-panel-opp'].forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
+            const backing = el.closest('.wire-backing');
+            if (backing) {
+                backing.classList.add('intro-arm-sweep');
+                setTimeout(() => backing.classList.remove('intro-arm-sweep'), durationMs);
+            }
             const cores = el.querySelectorAll('.wire-core');
             cores.forEach(c => c.classList.add('intro-arm'));
             setTimeout(() => cores.forEach(c => c.classList.remove('intro-arm')), durationMs);
@@ -1929,6 +1985,7 @@ function renderGameState(data) {
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         lastMyTableTrumps = data.tableTrumps;
         lastOpponentTableTrumps = data.opponentTableTrumps;
+        const preDealTrumpCount = lastMyTrumpCount;
         lastMyTrumpCount = data.trumps.length;
 
         const waitMs = Math.max(0, killerBarBusyUntil - Date.now());
@@ -1936,10 +1993,10 @@ function renderGameState(data) {
         if (waitMs > 0) {
             setTimeout(() => {
                 if (dealAnimationToken !== token) return;
-                animateDealSequence(data, isMyTurn);
+                animateDealSequence(data, isMyTurn, preDealTrumpCount);
             }, waitMs);
         } else {
-            animateDealSequence(data, isMyTurn);
+            animateDealSequence(data, isMyTurn, preDealTrumpCount);
         }
 
         lastMyHand = data.hand;
@@ -1956,12 +2013,9 @@ function renderGameState(data) {
         lastDeckSize = data.deckSize;
 
         const myTrumpNewCount = Math.max(0, data.trumps.length - lastMyTrumpCount);
-        if (myTrumpNewCount > 0) {                                    // ADD THIS BLOCK
+        if (myTrumpNewCount > 0) {
             const newTrumps = data.trumps.slice(-myTrumpNewCount);
-            newTrumps.forEach(t => showTrumpFlashReveal(t));
-            pulseTrumpVignette();
-            hasUnseenTrump = true;
-            updateTrumpFabDot();
+            newTrumps.forEach(t => queueTrumpFlash(t));
         }
         updateTrumpHoardPulse(data.trumps, isMyTurn);
         renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);
@@ -2137,8 +2191,8 @@ document.addEventListener('click', (e) => {
 document.getElementById('trumps-fab').addEventListener('click', () => {
     document.getElementById('trumps-drawer').classList.add('open');
     document.getElementById('trumps-drawer-backdrop').classList.add('open');
-    hasUnseenTrump = false;
-    updateTrumpFabDot();
+    seenTrumpCount = lastMyTrumpCount;
+    document.querySelectorAll('#my-trumps .trump-card.trump-unseen').forEach(el => el.classList.remove('trump-unseen'));
 });
 
 function closeTrumpsDrawer() {
@@ -2276,6 +2330,7 @@ socket.on('reconnect_success', (data) => {
     lastMyTableTrumps = [];
     lastOpponentTableTrumps = [];
     lastMyTrumpCount = 0;
+    seenTrumpCount = data.trumps ? data.trumps.length : 0;
     lastDeckSize = null;
     lastTargetNumber = null;
     lastBet = null;
@@ -2361,6 +2416,7 @@ socket.on('game_started', (data) => {
     botRematchReady = false;
     pendingKillerBarIntro = true;
     pendingAutoScroll = true;
+    seenTrumpCount = 0;
     showScreen('game');
 });
 
