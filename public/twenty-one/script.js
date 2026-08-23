@@ -622,6 +622,13 @@ function animateHandReset(containerId, newHand) {
     }, exitDelay);
 }
 
+const DEATH_ICONS = {
+    saw: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg>`,
+    chair: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg>`,
+    bomb: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg>`,
+    win: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 1.5l2.9 6.9 7.6.7-5.7 5 1.7 7.4-6.5-3.9-6.5 3.9 1.7-7.4-5.7-5 7.6-.7z"/></svg>`,
+};
+
 const TRUMP_ICONS = {
     two_card:   `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">2</text>`,
     three_card: `<rect x="5" y="3" width="14" height="18" rx="2.2"/><text x="12" y="15.5" font-size="10" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">3</text>`,
@@ -765,7 +772,10 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
         if (containerId === 'my-trumps' && index >= seenTrumpCount) {
             div.classList.add('trump-unseen');
         }             
-        div.innerHTML = trumpCardInnerHtml(trump);
+        div.innerHTML = trumpCardInnerHtml(trump)
+            + (containerId === 'my-trumps'
+                ? `<span class="trump-card-label">${escapeHtml(trump.symbol ? trump.symbol : trump.name)}</span>`
+                : '');
         div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
         div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
         attachTrumpInteraction(div, index, canPlay);
@@ -920,6 +930,17 @@ function updateTrumpHoardPulse(trumps, isMyTurn) {
     }
     wasMyTurnLastRender = isMyTurn;
     fab.classList.toggle('hoard-pulse', trumpHoldStreak >= 2);
+}
+
+function syncOpponentTrumpCount(data, oppId) {
+    if (typeof data.opponentTrumpCount !== 'number') return;
+    if (lastOpponentTrumpCount !== null && data.opponentTrumpCount > lastOpponentTrumpCount) {
+        const diff = data.opponentTrumpCount - lastOpponentTrumpCount;
+        queueInfoToast(`${getPlayerName(oppId)} drew ${diff > 1 ? diff + ' trump cards' : 'a trump card'}.`);
+    }
+    lastOpponentTrumpCount = data.opponentTrumpCount;
+    const badge = document.getElementById('opponent-trump-badge');
+    if (badge) badge.textContent = `${data.opponentTrumpCount} Trump${data.opponentTrumpCount === 1 ? '' : 's'}`;
 }
 
 function setTrumpFabCount(count) {
@@ -1833,6 +1854,46 @@ function showGameOverScreen(data) {
     showScreen('gameover');
 }
 
+function playDeathFlash(cls, iconKey, withShake, callback) {
+    const overlay = document.getElementById('death-flash-overlay');
+    const iconWrap = document.getElementById('death-icon-wrap');
+    const iconEl = document.getElementById('death-icon');
+    const blast = document.getElementById('death-flash-blast');
+    if (!overlay) { callback(); return; }
+
+    overlay.className = 'death-flash-overlay ' + cls;
+    if (iconEl) iconEl.innerHTML = DEATH_ICONS[iconKey] || '';
+    if (iconWrap) iconWrap.className = 'death-icon-wrap reveal loop-' + iconKey;
+
+    if (withShake && blast) {
+        blast.classList.remove('show');
+        void blast.offsetWidth;
+        blast.classList.add('show');
+        const root = document.getElementById('game-root');
+        if (root) {
+            root.classList.remove('shake');
+            void root.offsetWidth;
+            root.classList.add('shake');
+        }
+    }
+
+    setTimeout(() => {
+        overlay.className = 'death-flash-overlay';
+        if (iconWrap) iconWrap.className = 'death-icon-wrap';
+        if (blast) blast.classList.remove('show');
+        callback();
+    }, 5000);
+}
+
+function transitionToGameOver(data) {
+    const won = data.winner && data.winner.id === myPlayerId;
+    const killerType = data.matchConfig.killerType;
+    const cls = won ? 'show-win' : (killerType === 'bomb' ? 'show-bomb' : (killerType === 'chair' ? 'show-chair' : 'show-saw'));
+    const iconKey = won ? 'win' : killerType;
+    const withShake = !won && killerType === 'bomb';
+    playDeathFlash(cls, iconKey, withShake, () => showGameOverScreen(data));
+}
+
 document.getElementById('gameover-rematch-btn').addEventListener('click', () => {
     if (botRematchReady) {
         openKillerPickModal('rematch');
@@ -1866,6 +1927,7 @@ function renderGameState(data) {
     }
     const isRoundEnd = !!(data.roundEndInfo && data.opponentHandRevealed);
     const oppId = data.turnOrder.find(id => id !== myPlayerId);
+    syncOpponentTrumpCount(data, oppId);
 
     let refreshResetPlayerId = null;
     let misdealResetPlayerId = null;
@@ -2030,7 +2092,7 @@ function renderGameState(data) {
         if (myTrumpNewCount > 0) {
             const newTrumps = data.trumps.slice(-myTrumpNewCount);
             newTrumps.forEach(t => queueTrumpFlash(t));
-        } else {
+        } else if (trumpFlashQueue.length === 0 && !trumpFlashActive) {   // CHANGED — added guard
             setTrumpFabCount(data.trumps.length);
         }
         if (typeof data.opponentTrumpCount === 'number') {
@@ -2141,7 +2203,7 @@ function renderGameState(data) {
             if (data.gameOver) {
                 gameOverScreenTimer = setTimeout(() => {
                     gameOverScreenTimer = null;
-                    showGameOverScreen(data);
+                    transitionToGameOver(data);
                 }, TIMING.gameOverDelay);
             }
         } else if (data.gameOver) {
@@ -2156,9 +2218,9 @@ function renderGameState(data) {
                 killerBar.classList.remove('pulse', 'bless-pulse');
                 void killerBar.offsetWidth;
                 killerBar.classList.add('pulse');
-                setTimeout(() => showGameOverScreen(data), 3200);
+                setTimeout(() => transitionToGameOver(data), 3200);
             } else {
-                showGameOverScreen(data);
+                transitionToGameOver(data);
             }
         }
     };
@@ -2442,6 +2504,11 @@ socket.on('game_started', (data) => {
     pendingAutoScroll = true;
     seenTrumpCount = 0;
     lastOpponentTrumpCount = null;
+    document.getElementById('opponent-trump-badge').textContent = '';
+    lastMyTrumpCount = 0;
+    trumpFlashQueue = [];
+    trumpFlashActive = false;
+    setTrumpFabCount(0);
     showScreen('game');
 });
 
@@ -2476,6 +2543,7 @@ socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
     lastForfeitByName = forfeitedByName;
     forfeitAnimationPending = true;
     dealAnimationToken++;
+    if (isDealingCards) forceFinishDeal();
 
     const iForfeited = forfeitedByPlayerId === myPlayerId;
     const el = document.getElementById('round-banner');
@@ -2489,6 +2557,7 @@ socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
     lastForfeitedName = disconnectedPlayerName;
     forfeitAnimationPending = true;
     dealAnimationToken++;
+    if (isDealingCards) forceFinishDeal();
 
     const el = document.getElementById('round-banner');
     el.textContent = 'Your opponent disconnected';

@@ -783,6 +783,19 @@
         margin: 0 0 10px;
     }
 
+    .opponent-trump-badge {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 4px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: rgba(168,85,247,0.14);
+        color: #a855f7;
+        font-size: 10px;
+        font-weight: 800;
+        vertical-align: middle;
+    }
+
     .trump-section-header {
         display: flex;
         justify-content: space-between;
@@ -1386,6 +1399,46 @@
         animation: trumpVignettePulse 900ms ease-out;
     }
 
+    #my-trumps {
+        gap: 12px;
+    }
+    #my-trumps .trump-card {
+        width: auto;
+        min-width: 64px;
+        height: auto;
+        min-height: 78px;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 8px;
+        border-radius: 12px;
+        border: 1px solid rgba(168,85,247,0.35);
+        background: linear-gradient(160deg, rgba(168,85,247,0.10), rgba(168,85,247,0.02));
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    #my-trumps .trump-card:not(.disabled):hover {
+        border-color: rgba(168,85,247,0.7);
+        box-shadow: 0 4px 14px rgba(168,85,247,0.25);
+        transform: translateY(-2px);
+    }
+    #my-trumps .trump-icon {
+        width: 28px;
+        height: 28px;
+    }
+    .trump-card-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: var(--text-main);
+        opacity: 0.75;
+        line-height: 1.15;
+        text-align: center;
+        max-width: 68px;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
     #my-trumps .trump-card.trump-unseen::after {
         content: '';
         position: absolute;
@@ -1656,6 +1709,137 @@
 
     #killer-status-bar.bless-pulse {
         animation: blessPulse 1.6s ease-out 2;
+    }
+
+    .death-flash-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1500;
+        pointer-events: none;
+        opacity: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .death-flash-overlay.show-saw {
+        background: radial-gradient(ellipse at center, rgba(220,38,38,0.5) 0%, rgba(127,10,10,0.92) 100%);
+        animation: deathFlashPulse 5000ms ease-in-out forwards;
+    }
+    .death-flash-overlay.show-chair {
+        background: radial-gradient(ellipse at center, rgba(56,189,248,0.5) 0%, rgba(3,90,140,0.92) 100%);
+        animation: deathFlashPulse 5000ms ease-in-out forwards;
+    }
+    .death-flash-overlay.show-bomb {
+        background: radial-gradient(ellipse at center, rgba(245,158,11,0.55) 0%, rgba(154,52,18,0.92) 100%);
+        animation: deathFlashPulseDelayed 5000ms ease-in-out forwards;
+    }
+    .death-flash-overlay.show-win {
+        background: radial-gradient(ellipse at center, rgba(250,204,21,0.5) 0%, rgba(161,98,7,0.88) 100%);
+        animation: deathFlashPulse 5000ms ease-in-out forwards;
+    }
+    @keyframes deathFlashPulse {
+        0% { opacity: 0; }
+        8% { opacity: 1; }
+        14% { opacity: 0.8; }
+        20% { opacity: 1; }
+        86% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+    @keyframes deathFlashPulseDelayed {
+        0%, 6% { opacity: 0; }
+        10% { opacity: 1; }
+        86% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+
+    .death-flash-blast {
+        position: fixed;
+        inset: 0;
+        z-index: 1501;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .death-flash-blast.show {
+        animation: bombBlastFlash 350ms ease-out forwards;
+    }
+    @keyframes bombBlastFlash {
+        0% { opacity: 0; }
+        15% { opacity: 1; }
+        100% { opacity: 0; }
+    }
+
+    @keyframes gameRootShake {
+        0%, 100% { transform: translate(0,0); }
+        10% { transform: translate(-6px, 3px); }
+        20% { transform: translate(5px, -4px); }
+        30% { transform: translate(-4px, 4px); }
+        40% { transform: translate(6px, -2px); }
+        50% { transform: translate(-3px, 3px); }
+        60% { transform: translate(4px, -3px); }
+        70% { transform: translate(-2px, 2px); }
+        80% { transform: translate(2px, -1px); }
+        90% { transform: translate(-1px, 1px); }
+    }
+    #game-root.shake {
+        animation: gameRootShake 500ms ease-out;
+    }
+
+    .death-icon-wrap {
+        width: 100px;
+        height: 100px;
+        opacity: 0;
+        transform: scale(0.4);
+    }
+    .death-icon-wrap.reveal {
+        animation: deathIconRevealIn 550ms 900ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes deathIconRevealIn {
+        0% { opacity: 0; transform: scale(0.4); }
+        100% { opacity: 1; transform: scale(1); }
+    }
+
+    .death-icon {
+        display: block;
+        width: 100%;
+        height: 100%;
+        color: #fff;
+        filter: drop-shadow(0 0 18px rgba(255,255,255,0.6));
+    }
+    .death-icon svg { width: 100%; height: 100%; display: block; }
+
+    .death-icon-wrap.loop-saw .death-icon {
+        animation: deathIconSpin 1.7s linear 1450ms infinite;
+    }
+    @keyframes deathIconSpin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .death-icon-wrap.loop-chair .death-icon {
+        animation: deathIconShudder 0.45s ease-in-out 1450ms infinite;
+    }
+    @keyframes deathIconShudder {
+        0%, 100% { transform: translateX(0) scale(1); filter: drop-shadow(0 0 18px rgba(255,255,255,0.6)); }
+        25% { transform: translateX(-3px) scale(1.03); filter: drop-shadow(0 0 26px rgba(255,255,255,0.9)); }
+        50% { transform: translateX(3px) scale(0.98); filter: drop-shadow(0 0 18px rgba(255,255,255,0.6)); }
+        75% { transform: translateX(-2px) scale(1.02); filter: drop-shadow(0 0 24px rgba(255,255,255,0.85)); }
+    }
+
+    .death-icon-wrap.loop-bomb .death-icon {
+        animation: deathIconPulseScale 0.6s ease-in-out 1450ms infinite;
+    }
+    @keyframes deathIconPulseScale {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.18); }
+    }
+
+    .death-icon-wrap.loop-win .death-icon {
+        animation: deathIconFloat 1.6s ease-in-out 1450ms infinite;
+    }
+    @keyframes deathIconFloat {
+        0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 18px rgba(250,204,21,0.7)); }
+        50% { transform: translateY(-8px) scale(1.06); filter: drop-shadow(0 0 28px rgba(250,204,21,1)); }
     }
 
     @keyframes betFlash {
@@ -2090,6 +2274,13 @@
                     <div class="round-suspense-text">And the winner is...</div>
                 </div>
 
+                <div class="death-flash-overlay" id="death-flash-overlay">
+                    <div class="death-icon-wrap" id="death-icon-wrap">
+                        <span class="death-icon" id="death-icon"></span>
+                    </div>
+                </div>
+                <div class="death-flash-blast" id="death-flash-blast"></div>
+
                 <div class="trump-flash-reveal" id="trump-flash-reveal">
                     <div class="trump-flash-icon" id="trump-flash-icon"></div>
                     <div class="trump-flash-label" id="trump-flash-label"></div>
@@ -2163,7 +2354,7 @@
 
                 <div class="game-card" id="hands-card">
                     <div class="hand-section" id="opponent-hand-section">
-                        <p class="hand-owner-label" id="opponent-hand-label"><span id="opponent-name-text">Opponent</span> <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span></p>
+                        <p class="hand-owner-label" id="opponent-hand-label"><span id="opponent-name-text">Opponent</span> <span class="opponent-trump-badge" id="opponent-trump-badge"></span> <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span></p>
                         <div class="hand-row" id="opponent-hand"></div>
                         <p class="hand-value" id="opponent-hand-value"></p>
                     </div>
