@@ -67,6 +67,7 @@ let killerBarBusyUntil = 0;
 let hasUnseenTrump = false;
 let wasMyTurnLastRender = false;
 let trumpHoldStreak = 0;
+let pendingAutoScroll = false;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -747,7 +748,7 @@ function attachTrumpInteraction(div, index, canPlay) {
 function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
     const container = document.getElementById(containerId);
     if (containerId === 'my-trumps') {
-        document.getElementById('trumps-fab-count').textContent = trumps.length ? `(${trumps.length})` : '';
+        document.getElementById('trumps-fab-count').textContent = trumps.length ? `${trumps.length}` : '';
     }
     container.innerHTML = '';
     if (trumps.length === 0) {
@@ -942,6 +943,10 @@ function animateDealSequence(data, isMyTurn) {
                 document.getElementById('hit-btn').disabled = !isMyTurn;
                 document.getElementById('stand-btn').disabled = !isMyTurn;
                 renderTrumpHand('my-trumps', data.trumps, isMyTurn, 0);
+                if (pendingAutoScroll) {
+                    pendingAutoScroll = false;
+                    scrollToGameStart();
+                }
                 return;
             }
             const step = steps[i];
@@ -1710,6 +1715,12 @@ function revealKillerBarIntro(killerType) {
     }, TIMING.killerBarHold);
 }
 
+function scrollToGameStart() {
+    const target = document.getElementById('killer-status-bar');
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function showGameOverScreen(data) {
     const won = data.winner && data.winner.id === myPlayerId;
     if (data.gameOver && !data.winner) {
@@ -2349,6 +2360,7 @@ socket.on('game_started', (data) => {
     document.getElementById('trump-toast').classList.remove('visible', 'toast-fail');
     botRematchReady = false;
     pendingKillerBarIntro = true;
+    pendingAutoScroll = true;
     showScreen('game');
 });
 
