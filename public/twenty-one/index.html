@@ -1198,26 +1198,26 @@
 
     .trumps-fab {
         position: relative;
-        background: linear-gradient(135deg, #a855f7, #9333ea);
-        color: #fff;
-        border: none;
+        background: rgba(168,85,247,0.16);
+        color: #a855f7;
+        border: 1.5px solid rgba(168,85,247,0.55);
         border-radius: 999px;
         padding: 8px 20px;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
         display: flex;
         align-items: center;
         gap: 6px;
-        transition: background 0.2s, box-shadow 0.2s, color 0.2s, border-color 0.2s;
+        transition: background 0.25s, box-shadow 0.25s, color 0.25s, border-color 0.25s;
     }
-    .trumps-fab:hover { box-shadow: 0 0 14px rgba(168,85,247,0.55); }
+    .trumps-fab:hover { background: rgba(168,85,247,0.24); box-shadow: 0 0 12px rgba(168,85,247,0.35); }
     .trumps-fab.empty {
-        background: rgba(168,85,247,0.12);
-        color: #a855f7;
-        border: 1px solid rgba(168,85,247,0.35);
+        background: rgba(168,85,247,0.06);
+        color: rgba(168,85,247,0.65);
+        border-color: rgba(168,85,247,0.25);
     }
-    .trumps-fab.empty:hover { box-shadow: 0 0 8px rgba(168,85,247,0.25); }
+    .trumps-fab.empty:hover { background: rgba(168,85,247,0.1); box-shadow: none; }
     #trumps-fab-count {
         display: none;
         align-items: center;
@@ -1226,7 +1226,7 @@
         height: 18px;
         padding: 0 5px;
         border-radius: 999px;
-        background: rgba(255,255,255,0.25);
+        background: #a855f7;
         color: #fff;
         font-size: 11px;
         font-weight: 800;
@@ -1249,6 +1249,15 @@
         display: flex;
         justify-content: center;
         gap: 10px;
+    }
+
+    @keyframes trumpFabCountBump {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.35); }
+        100% { transform: scale(1); }
+    }
+    #trumps-fab-count.count-bump {
+        animation: trumpFabCountBump 0.35s ease-out;
     }
 
     .forfeit-btn {
@@ -1342,6 +1351,13 @@
         height: 64px;
         color: #a855f7;
         filter: drop-shadow(0 0 16px rgba(168,85,247,0.7));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .trump-flash-icon .trump-icon {
+        width: 100%;
+        height: 100%;
     }
     .trump-flash-icon svg { width: 100%; height: 100%; }
     .trump-flash-label {
@@ -2171,7 +2187,8 @@
 
                 <div class="game-card action-bar">
                     <div class="trumps-fab-row">
-                        <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
+                        <button class="trumps-fab" id="trumps-fab" type="button">
+                            Trumps <span id="trumps-fab-count"></span>
                             <svg class="trumps-fab-ring" viewBox="0 0 130 40" preserveAspectRatio="none">
                                 <rect x="1.25" y="1.25" width="127.5" height="37.5" rx="19" ry="19" pathLength="100" stroke-dasharray="24 76"/>
                             </svg>

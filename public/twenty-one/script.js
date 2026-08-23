@@ -70,6 +70,8 @@ let trumpHoldStreak = 0;
 let pendingAutoScroll = false;
 let trumpFlashQueue = [];
 let trumpFlashActive = false;
+let trumpFabDisplayedCount = 0;
+let lastOpponentTrumpCount = null;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -749,10 +751,6 @@ function attachTrumpInteraction(div, index, canPlay) {
 
 function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
     const container = document.getElementById(containerId);
-    if (containerId === 'my-trumps') {
-        document.getElementById('trumps-fab-count').textContent = trumps.length ? `${trumps.length}` : '';
-        document.getElementById('trumps-fab').classList.toggle('empty', trumps.length === 0);
-    }
     container.innerHTML = '';
     if (trumps.length === 0) {
         container.innerHTML = '<p class="trump-empty-text">No Trump Cards</p>';
@@ -886,6 +884,7 @@ function processTrumpFlashQueue() {
     const trump = trumpFlashQueue.shift();
     showTrumpFlashReveal(trump);
     pulseTrumpVignette();
+    setTrumpFabCount(trumpFabDisplayedCount + 1);
     setTimeout(() => {
         trumpFlashActive = false;
         processTrumpFlashQueue();
@@ -921,6 +920,18 @@ function updateTrumpHoardPulse(trumps, isMyTurn) {
     }
     wasMyTurnLastRender = isMyTurn;
     fab.classList.toggle('hoard-pulse', trumpHoldStreak >= 2);
+}
+
+function setTrumpFabCount(count) {
+    trumpFabDisplayedCount = count;
+    const countEl = document.getElementById('trumps-fab-count');
+    const fab = document.getElementById('trumps-fab');
+    if (!countEl || !fab) return;
+    countEl.textContent = count ? `${count}` : '';
+    fab.classList.toggle('empty', count === 0);
+    countEl.classList.remove('count-bump');
+    void countEl.offsetWidth;
+    countEl.classList.add('count-bump');
 }
 
 function showTrumpImpactBanner(text) {
@@ -1008,6 +1019,8 @@ function forceFinishDeal() {
     lastMyHandLength = data.hand.length;
     lastOpponentHandLength = data.opponentHand.length;
     lastMyTrumpCount = data.trumps.length;
+    setTrumpFabCount(data.trumps.length);
+    trumpFlashQueue = [];
 
     dealAnimationToken++;
     isDealingCards = false;
@@ -1985,6 +1998,7 @@ function renderGameState(data) {
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
         lastMyTableTrumps = data.tableTrumps;
         lastOpponentTableTrumps = data.opponentTableTrumps;
+        lastOpponentTrumpCount = typeof data.opponentTrumpCount === 'number' ? data.opponentTrumpCount : lastOpponentTrumpCount;   // ADD
         const preDealTrumpCount = lastMyTrumpCount;
         lastMyTrumpCount = data.trumps.length;
 
@@ -2016,6 +2030,14 @@ function renderGameState(data) {
         if (myTrumpNewCount > 0) {
             const newTrumps = data.trumps.slice(-myTrumpNewCount);
             newTrumps.forEach(t => queueTrumpFlash(t));
+        } else {
+            setTrumpFabCount(data.trumps.length);
+        }
+        if (typeof data.opponentTrumpCount === 'number') {
+            if (lastOpponentTrumpCount !== null && data.opponentTrumpCount > lastOpponentTrumpCount) {
+                queueInfoToast(`${getPlayerName(oppId)} drew a trump card.`);
+            }
+            lastOpponentTrumpCount = data.opponentTrumpCount;
         }
         updateTrumpHoardPulse(data.trumps, isMyTurn);
         renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);
@@ -2329,8 +2351,10 @@ socket.on('reconnect_success', (data) => {
     lastOpponentHandLength = 0;
     lastMyTableTrumps = [];
     lastOpponentTableTrumps = [];
-    lastMyTrumpCount = 0;
-    seenTrumpCount = data.trumps ? data.trumps.length : 0;
+    lastMyTrumpCount = data.trumps ? data.trumps.length : 0;
+    seenTrumpCount = lastMyTrumpCount;
+    trumpFabDisplayedCount = lastMyTrumpCount;
+    lastOpponentTrumpCount = typeof data.opponentTrumpCount === 'number' ? data.opponentTrumpCount : null;
     lastDeckSize = null;
     lastTargetNumber = null;
     lastBet = null;
@@ -2417,6 +2441,7 @@ socket.on('game_started', (data) => {
     pendingKillerBarIntro = true;
     pendingAutoScroll = true;
     seenTrumpCount = 0;
+    lastOpponentTrumpCount = null;
     showScreen('game');
 });
 
