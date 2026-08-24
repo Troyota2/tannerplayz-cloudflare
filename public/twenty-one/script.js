@@ -344,6 +344,29 @@ window.addEventListener('load', () => {
 
 // --- LOBBY EVENT LISTENERS ---
 
+document.getElementById('how-to-play-btn').addEventListener('click', () => {
+    document.getElementById('htp-overlay').classList.add('open');
+});
+document.getElementById('htp-close').addEventListener('click', () => {
+    document.getElementById('htp-overlay').classList.remove('open');
+});
+document.getElementById('htp-overlay').addEventListener('click', (e) => {
+    if (e.target.id === 'htp-overlay') document.getElementById('htp-overlay').classList.remove('open');
+});
+
+function openQuickRules() {
+    document.getElementById('qr-strip-overlay').classList.add('open');
+}
+function closeQuickRules() {
+    document.getElementById('qr-strip-overlay').classList.remove('open');
+}
+document.getElementById('quick-rules-lobby-btn').addEventListener('click', openQuickRules);
+document.getElementById('quick-rules-game-btn').addEventListener('click', openQuickRules);
+document.getElementById('qr-strip-close').addEventListener('click', closeQuickRules);
+document.getElementById('qr-strip-overlay').addEventListener('click', (e) => {
+    if (e.target.id === 'qr-strip-overlay') closeQuickRules();
+});
+
 document.getElementById('create-btn').addEventListener('click', () => {
     const username = document.getElementById('username-input').value.trim();
     if (!username) {
@@ -2204,14 +2227,8 @@ function renderGameState(data) {
         if (myTrumpNewCount > 0) {
             const newTrumps = data.trumps.slice(-myTrumpNewCount);
             newTrumps.forEach(t => queueTrumpFlash(t));
-        } else if (trumpFlashQueue.length === 0 && !trumpFlashActive) {   // CHANGED — added guard
+        } else if (trumpFlashQueue.length === 0 && !trumpFlashActive) {
             setTrumpFabCount(data.trumps.length);
-        }
-        if (typeof data.opponentTrumpCount === 'number') {
-            if (lastOpponentTrumpCount !== null && data.opponentTrumpCount > lastOpponentTrumpCount) {
-                queueInfoToast(`${getPlayerName(oppId)} drew a trump card.`);
-            }
-            lastOpponentTrumpCount = data.opponentTrumpCount;
         }
         updateTrumpHoardPulse(data.trumps, isMyTurn);
         renderTrumpHand('my-trumps', data.trumps, isMyTurn && !isTransitioning, myTrumpNewCount);

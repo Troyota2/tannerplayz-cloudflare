@@ -23,6 +23,35 @@
 </head>
 
 <style>
+    .nav-pill-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+    .nav-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 14px;
+        background: rgba(128,128,128,0.08);
+        color: var(--text-main);
+        border: 1px solid rgba(128,128,128,0.2);
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.2s, border-color 0.2s;
+    }
+    .nav-pill:hover {
+        background: rgba(128,128,128,0.15);
+        border-color: rgba(128,128,128,0.35);
+    }
+    .nav-pill svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+
     .screen { display: none; }
     .screen.active { display: block; }
 
@@ -1197,18 +1226,6 @@
         display: block;
     }
 
-    .action-bar {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        position: sticky;
-        bottom: 0;
-        z-index: 40;
-        margin-bottom: 0;
-        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
-        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
-    }
-
     .trumps-fab {
         position: relative;
         background: rgba(168,85,247,0.16);
@@ -2061,6 +2078,112 @@
     }
     .gameover-stat-row span:last-child { font-weight: 700; color: var(--text-heading); }
 
+    .lobby-info-row {
+        display: flex;
+        gap: 8px;
+        margin: 10px 0 4px;
+    }
+    .lobby-info-btn {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 12px;
+        background: rgba(79,70,229,0.08);
+        color: var(--accent-blue);
+        border: 1px solid rgba(79,70,229,0.25);
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .lobby-info-btn:hover { background: rgba(79,70,229,0.15); }
+    .lobby-info-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    .quick-rules-icon-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        background: rgba(79,70,229,0.08);
+        color: var(--accent-blue);
+        border: 1px solid rgba(79,70,229,0.25);
+        border-radius: 10px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+    .quick-rules-icon-btn svg { width: 17px; height: 17px; }
+
+    .htp-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.6);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+    .htp-overlay.open { display: flex; }
+    .htp-modal {
+        background: var(--footer-bg);
+        border: 1px solid rgba(128,128,128,0.2);
+        border-radius: 16px;
+        padding: 22px;
+        max-width: 460px;
+        width: 100%;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+    .htp-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .htp-modal-title { font-size: 17px; font-weight: 800; color: var(--text-main); }
+    .htp-modal-close { background: none; border: none; color: var(--text-main); opacity: 0.6; font-size: 18px; cursor: pointer; }
+    .htp-section { margin-bottom: 18px; }
+    .htp-section:last-child { margin-bottom: 0; }
+    .htp-section-label {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #a855f7;
+        margin-bottom: 8px;
+    }
+    .htp-section p { font-size: 13px; color: var(--text-main); line-height: 1.6; margin: 0 0 6px; }
+    .htp-killer-row { display: flex; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--text-main); line-height: 1.5; }
+    .htp-killer-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+
+    .qr-strip-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 2000;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 16px;
+    }
+    .qr-strip-overlay.open { display: flex; }
+    .qr-strip {
+        background: var(--footer-bg);
+        border: 1px solid rgba(168,85,247,0.25);
+        border-radius: 14px;
+        padding: 14px 16px;
+        max-width: 440px;
+        width: 100%;
+        max-height: 70vh;
+        overflow-y: auto;
+    }
+    .qr-strip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .qr-strip-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: #a855f7; }
+    .qr-strip-close { background: none; border: none; color: var(--text-main); opacity: 0.6; font-size: 14px; cursor: pointer; }
+    .qr-strip-list { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--text-main); line-height: 1.5; }
+    .qr-strip-list b { color: var(--text-main); }
+    .qr-saw b { color: #f87171; }
+    .qr-chair b { color: #38bdf8; }
+    .qr-bomb b { color: #fbbf24; }
+
     @keyframes rainbow-border {
         0%   { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
         17%  { border-color: #ff8800; box-shadow: 0 0 8px #ff880099; }
@@ -2090,7 +2213,16 @@
 <body>
     <div class="content-wrapper">
         <h1>Twenty One</h1>
-        <a class="link" href="https://tannerplayz.com/games">Back to Games</a>
+        <div class="nav-pill-row">
+            <a class="nav-pill" href="https://tannerplayz.com/games">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                Back to Games
+            </a>
+            <a class="nav-pill" target="_blank" href="https://servers.tannerplayz.com/twenty-one">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg>
+                Server Status
+            </a>
+        </div>
 
         <div id="game-root">
 
@@ -2099,6 +2231,16 @@
                 <div class="divider"></div>
                 <div class="game-card">
                     <p class="lobby-subtitle"><strong>Blackjack duel with killers &amp; trump cards &bull; 2 players</strong></p>
+                    <div class="lobby-info-row">
+                        <button class="lobby-info-btn" id="how-to-play-btn" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                            How to Play
+                        </button>
+                        <button class="lobby-info-btn" id="quick-rules-lobby-btn" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+                            Quick Rules
+                        </button>
+                    </div>
                     <label class="form-label">Your username</label>
                     <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
 
@@ -2387,6 +2529,9 @@
                                 <rect x="1.25" y="1.25" width="127.5" height="37.5" rx="19" ry="19" pathLength="100" stroke-dasharray="24 76"/>
                             </svg>
                         </button>
+                        <button class="quick-rules-icon-btn" id="quick-rules-game-btn" type="button" aria-label="Quick Rules">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+                        </button>
                         <button class="forfeit-btn" id="forfeit-btn" type="button">Forfeit</button>
                     </div>
                     <div class="mini-table-trumps-row">
@@ -2442,9 +2587,18 @@
 
         </div>
 
-        <div style="display:flex;gap:10px;margin-top:8px;">
-            <a target="_blank" class="link" href="https://servers.tannerplayz.com/twenty-one" style="display:block;text-align:center;margin-top:8px;">Server Status</a>
-        </div>
+        <div class="divider"></div>
+
+        <h2>About Twenty One</h2>
+        <p>
+            Twenty One is a free, browser-based two-player card duel that takes the basic push-your-luck feel of blackjack and adds a killer that punishes whoever keeps losing. Hit or stand to get as close to the target number as you can without going over, and every round you lose pushes your side closer to elimination — whether that's a blade creeping down a track, a chair building charge, or a bomb with a wire that might be live.
+        </p>
+        <p>
+            On top of that, trump cards drop into both players' hands as the match goes on, letting you shift the target number, change the bet, or mess with your opponent's hand entirely. Five different game modes change how trumps behave — from Quickdraw, where every trump fires the instant you draw it, to Cipher, where trump identities stay hidden until someone plays one.
+        </p>
+        <p>
+            No account is required to play. Create a private room to play with a friend and pick your own killer and game mode, jump into quick matchmaking for an instant duel, or play solo against a bot when nobody else is around. The site is completely free, ad-free, and works on both desktop and mobile.
+        </p>
 
         <div class="divider"></div>
 
@@ -2475,6 +2629,60 @@
         </div>
     </div>
     <div class="death-flash-blast" id="death-flash-blast"></div>
+
+    <div class="htp-overlay" id="htp-overlay">
+        <div class="htp-modal">
+            <div class="htp-modal-header">
+                <span class="htp-modal-title">How to Play Twenty One</span>
+                <button class="htp-modal-close" id="htp-close" type="button" aria-label="Close">&#10005;</button>
+            </div>
+            <div class="htp-section">
+                <div class="htp-section-label">Overview</div>
+                <p>Two players duel head to head. Each round, hit or stand to get as close to the target number as possible without going over. Whoever loses a round pays for it against the killer — lose too many and you're out.</p>
+            </div>
+            <div class="htp-section">
+                <div class="htp-section-label">Basic play</div>
+                <p><b>Hit</b> draws another card. <b>Stand</b> locks in your total. Closest to the target without busting wins the round — if you both bust, whoever's over by the smaller amount still wins. Equal totals tie. Running out of time on your turn loses you the round outright.</p>
+            </div>
+            <div class="htp-section">
+                <div class="htp-section-label">Killers</div>
+                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#f87171;"></span><span><b style="color:var(--text-heading, #fff);">The Saw</b> — sits at the center of a 10-space track between both players. Every round you lose pushes the blade toward you by the current bet. Get pushed the full 10 spaces and it reaches you.</span></div>
+                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#38bdf8;"></span><span><b style="color:var(--text-heading, #fff);">The Chair</b> — every round you lose adds charge equal to the current bet. Hit 16 charges and it's over.</span></div>
+                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#fbbf24;"></span><span><b style="color:var(--text-heading, #fff);">The Bomb</b> — losing a round cuts one of your 14 wires at random. The number of bad wires that round equals the current bet, so a higher bet means a riskier cut. Two bad cuts and the match ends.</span></div>
+            </div>
+            <div class="htp-section">
+                <div class="htp-section-label">Trump cards</div>
+                <p>Starting round 2, you draw two trump cards at the beginning of every round, and more can appear as you play. They can change the target number, the bet, your hand, or your opponent's. There are dozens of them — tap any trump card in your hand during a match to see exactly what it does.</p>
+            </div>
+            <div class="htp-section">
+                <div class="htp-section-label">Game modes</div>
+                <p><b>Quickdraw</b> — trumps play themselves the instant you get them.</p>
+                <p><b>Cipher</b> — trump identities are hidden as symbols until played.</p>
+                <p><b>Mind Reader</b> — adds a third action: guess your opponent's exact total. Guess right and they lose the round instantly; guess wrong and you do.</p>
+                <p><b>Mirror</b> — every trump you get, your opponent gets too.</p>
+                <p><b>Blitz</b> — a shared time bank instead of a per-turn timer.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="qr-strip-overlay" id="qr-strip-overlay">
+        <div class="qr-strip">
+            <div class="qr-strip-header">
+                <span class="qr-strip-title">Quick Rules</span>
+                <button class="qr-strip-close" id="qr-strip-close" type="button" aria-label="Close">&#10005;</button>
+            </div>
+            <div class="qr-strip-list">
+                <div><b>Goal</b> — Hit or Stand to get as close to the Target as possible without going over.</div>
+                <div><b>Hit</b> — draw another card. <b>Stand</b> — lock in your total for the round.</div>
+                <div>Closest to the Target without busting wins the round. If you both bust, whoever's over by less still wins. Equal totals tie.</div>
+                <div>Running out of time on your turn loses you the round outright.</div>
+                <div class="qr-saw"><b>The Saw</b> — the blade moves toward whoever's losing more, by the current bet. Get pushed 10 spaces and it reaches you.</div>
+                <div class="qr-chair"><b>The Chair</b> — losing rounds builds your charge. Max it out and you're out.</div>
+                <div class="qr-bomb"><b>The Bomb</b> — losing a round risks cutting a bad wire. 2 strikes and you're out.</div>
+                <div><b>Trump cards</b> — bend the rules in your favor. Tap any trump in your hand to see what it does.</div>
+            </div>
+        </div>
+    </div>
 
 </body>
 </html>
