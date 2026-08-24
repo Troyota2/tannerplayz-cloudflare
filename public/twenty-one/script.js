@@ -1053,12 +1053,15 @@ function updateTrumpHoardPulse(trumps, isMyTurn) {
 
 function syncOpponentTrumpCount(data, oppId) {
     if (typeof data.opponentTrumpCount !== 'number') return;
+    const badge = document.getElementById('opponent-trump-badge');
     if (lastOpponentTrumpCount !== null && data.opponentTrumpCount > lastOpponentTrumpCount) {
-        const diff = data.opponentTrumpCount - lastOpponentTrumpCount;
-        queueInfoToast(`${getPlayerName(oppId)} drew ${diff > 1 ? diff + ' trump cards' : 'a trump card'}.`);
+        if (badge) {
+            badge.classList.remove('badge-bump');
+            void badge.offsetWidth;
+            badge.classList.add('badge-bump');
+        }
     }
     lastOpponentTrumpCount = data.opponentTrumpCount;
-    const badge = document.getElementById('opponent-trump-badge');
     if (badge) badge.textContent = `${data.opponentTrumpCount} Trump${data.opponentTrumpCount === 1 ? '' : 's'}`;
 }
 
