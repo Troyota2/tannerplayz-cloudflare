@@ -760,9 +760,9 @@ const TRUMP_ICONS = {
     shield_plus: `<path d="M12 3 19 6V11C19 16 15.5 19.5 12 21C8.5 19.5 5 16 5 11V6L12 3Z"/><path d="M9 11l3 3 3-3"/><path d="M12 6.5v3M10.5 8h3" stroke-width="1.4"/>`,
     bloodshed: `<path d="M12 3c4 5 6 8.5 6 11.5A6 6 0 1 1 6 14.5C6 11.5 8 8 12 3z"/>`,
 
-    go_for_seventeen:    `<circle cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="3.2"/><circle cx="12" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="22.3" font-size="6.5" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">17</text>`,
-    go_for_twenty_four:  `<circle cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="3.2"/><circle cx="12" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="22.3" font-size="6.5" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">24</text>`,
-    go_for_twenty_seven: `<circle cx="12" cy="9.5" r="6.5"/><circle cx="12" cy="9.5" r="3.2"/><circle cx="12" cy="9.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="22.3" font-size="6.5" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">27</text>`,
+    go_for_seventeen:    `<circle cx="12" cy="10.5" r="6.5"/><circle cx="12" cy="10.5" r="3.2"/><circle cx="12" cy="10.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="21.5" font-size="6" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">17</text>`,
+    go_for_twenty_four:  `<circle cx="12" cy="10.5" r="6.5"/><circle cx="12" cy="10.5" r="3.2"/><circle cx="12" cy="10.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="21.5" font-size="6" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">24</text>`,
+    go_for_twenty_seven: `<circle cx="12" cy="10.5" r="6.5"/><circle cx="12" cy="10.5" r="3.2"/><circle cx="12" cy="10.5" r="0.7" fill="currentColor" stroke="none"/><text x="12" y="21.5" font-size="6" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">27</text>`,
 
     return: `<path d="M4 12a8 8 0 1 0 3-6.3"/><path d="M4 4v5h5"/>`,
     remove: `<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/>`,
@@ -958,8 +958,7 @@ function renderTableTrumpsDiff(containerId, oldTrumps, newTrumps) {
 
     for (let i = oldLen; i < newLen; i++) {
         const el = createTableTrumpElement(newTrumps[i]);
-        const isBloodshed = newTrumps[i].id === 'bloodshed';
-        el.classList.add('trump-new', isBloodshed ? 'bloodshed-land' : 'trump-landed-glow');
+        el.classList.add('trump-new', 'trump-landed-glow');
         container.appendChild(el);
     }
 }
@@ -1013,8 +1012,11 @@ function processTrumpFlashQueue() {
     pulseTrumpVignette();
     setTrumpFabCount(trumpFabDisplayedCount + 1);
     setTimeout(() => {
-        trumpFlashActive = false;
-        processTrumpFlashQueue();
+        document.getElementById('trump-flash-reveal').classList.remove('show');
+        setTimeout(() => {
+            trumpFlashActive = false;
+            processTrumpFlashQueue();
+        }, 250);
     }, 1300);
 }
 
@@ -2699,7 +2701,9 @@ socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
     forfeitAnimationPending = true;
     dealAnimationToken++;
     if (isDealingCards) forceFinishDeal();
-
+    trumpFlashQueue = [];
+    trumpFlashActive = false;
+    document.getElementById('trump-flash-reveal').classList.remove('show');
     const iForfeited = forfeitedByPlayerId === myPlayerId;
     const el = document.getElementById('round-banner');
     el.textContent = iForfeited ? 'You Forfeited' : `${forfeitedByName} Forfeited`;
@@ -2713,7 +2717,9 @@ socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
     forfeitAnimationPending = true;
     dealAnimationToken++;
     if (isDealingCards) forceFinishDeal();
-
+    trumpFlashQueue = [];
+    trumpFlashActive = false;
+    document.getElementById('trump-flash-reveal').classList.remove('show');
     const el = document.getElementById('round-banner');
     el.textContent = 'Your opponent disconnected';
     el.className = 'round-banner';
