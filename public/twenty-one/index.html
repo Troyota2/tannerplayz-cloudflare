@@ -2069,6 +2069,46 @@
         color: #f87171;
         text-shadow: 0 0 20px rgba(248,113,113,0.85), 0 0 46px rgba(248,113,113,0.45);
     }
+    .gameover-badge {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 14px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        box-sizing: border-box;
+    }
+    .gameover-badge svg { width: 100%; height: 100%; display: block; }
+    .gameover-badge.badge-win {
+        background: rgba(250,204,21,0.12);
+        color: #eab308;
+        box-shadow: 0 0 20px rgba(250,204,21,0.3);
+    }
+    .gameover-badge.badge-saw {
+        background: rgba(220,38,38,0.12);
+        color: #f87171;
+        box-shadow: 0 0 20px rgba(220,38,38,0.3);
+    }
+    .gameover-badge.badge-chair {
+        background: rgba(56,189,248,0.12);
+        color: #38bdf8;
+        box-shadow: 0 0 20px rgba(56,189,248,0.3);
+    }
+    .gameover-badge.badge-bomb {
+        background: rgba(245,158,11,0.12);
+        color: #f59e0b;
+        box-shadow: 0 0 20px rgba(245,158,11,0.3);
+    }
+    @keyframes gameoverBadgePop {
+        0% { transform: scale(0.4); opacity: 0; }
+        60% { transform: scale(1.12); opacity: 1; }
+        100% { transform: scale(1); }
+    }
+    .gameover-badge.pop {
+        animation: gameoverBadgePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
     .gameover-sub { text-align: center; font-size: 14px; color: var(--text-main); opacity: 0.75; margin: 0 0 16px; }
     .gameover-stats { display: flex; flex-direction: column; gap: 8px; margin: 0 auto 4px; max-width: 280px; }
     .gameover-stat-row {
@@ -2553,6 +2593,7 @@
             <div class="screen" id="screen-gameover">
                 <div class="divider"></div>
                 <div class="game-card" style="text-align:center;">
+                    <div class="gameover-badge" id="gameover-badge"></div>
                     <p class="gameover-headline" id="gameover-headline"></p>
                     <p class="gameover-sub" id="gameover-sub"></p>
                     <div class="gameover-stats" id="gameover-stats"></div>

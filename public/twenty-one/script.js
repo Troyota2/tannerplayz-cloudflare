@@ -47,6 +47,8 @@ let lastOpponentTableTrumps = [];
 let matchRoundsPlayed = 0;
 let closestCallFraction = 0;
 let closestCallLabel = 'N/A';
+let opponentClosestCallFraction = 0;
+let opponentClosestCallLabel = 'N/A';
 let roundEndBannerTimer = null;
 let gameOverScreenTimer = null;
 let isRoomPublic = false;
@@ -1802,13 +1804,19 @@ function getDangerDetail(data, myId) {
     return { fraction, label };
 }
 
-function updateDangerVignette(data, myId) {
+function updateDangerVignette(data, myId, oppId) {
     const { fraction, label } = getDangerDetail(data, myId);
     if (fraction >= closestCallFraction) {
         closestCallFraction = fraction;
         closestCallLabel = label;
     }
-
+    if (oppId) {
+        const oppDetail = getDangerDetail(data, oppId);
+        if (oppDetail.fraction >= opponentClosestCallFraction) {
+            opponentClosestCallFraction = oppDetail.fraction;
+            opponentClosestCallLabel = oppDetail.label;
+        }
+    }
     const vignette = document.getElementById('danger-vignette');
     if (!vignette) return;
     vignette.style.setProperty('--danger', fraction.toFixed(2));
@@ -1817,7 +1825,7 @@ function updateDangerVignette(data, myId) {
 }
 
 function renderKillerBar(data, myId, oppId, withFlourish = true) {
-    updateDangerVignette(data, myId);
+    updateDangerVignette(data, myId, oppId);
     document.getElementById('killer-status-bar').style.setProperty('--killer-glow-rgb', KILLER_GLOW_COLORS[data.matchConfig.killerType] || KILLER_GLOW_COLORS.saw);
     document.getElementById('killer-saw').style.display = 'none';
     document.getElementById('killer-chair').style.display = 'none';
@@ -1943,6 +1951,13 @@ function scrollToGameStart() {
 
 function showGameOverScreen(data) {
     const won = data.winner && data.winner.id === myPlayerId;
+    const badge = document.getElementById('gameover-badge');
+    const killerType = data.matchConfig.killerType;
+    const badgeIconKey = won ? 'win' : killerType;
+    badge.className = 'gameover-badge badge-' + badgeIconKey;
+    badge.innerHTML = DEATH_ICONS[badgeIconKey] || '';
+    void badge.offsetWidth;
+    badge.classList.add('pop');
     if (data.gameOver && !data.winner) {
         console.warn('[GameOver] gameOver=true but winner is missing', data);
     }
@@ -1960,10 +1975,12 @@ function showGameOverScreen(data) {
                 : 'The match has ended.');
 
     const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[data.matchConfig.killerType] || data.matchConfig.killerType;
+    const closestCallToShow = won ? closestCallLabel : opponentClosestCallLabel;
+    const closestCallRowLabel = won ? 'Closest Call' : "Opponent's Closest Call";
     document.getElementById('gameover-stats').innerHTML = `
         <div class="gameover-stat-row"><span>Rounds Played</span><span>${matchRoundsPlayed}</span></div>
         <div class="gameover-stat-row"><span>Killer</span><span>${killerLabel}</span></div>
-        <div class="gameover-stat-row"><span>Closest Call</span><span>${closestCallLabel}</span></div>
+        <div class="gameover-stat-row"><span>${closestCallRowLabel}</span><span>${closestCallToShow}</span></div>
     `;
 
     document.getElementById('gameover-rematch-btn').style.display = (myPlayerId === hostId) ? 'block' : 'none';
@@ -2227,7 +2244,7 @@ function renderGameState(data) {
         if (myTrumpNewCount > 0) {
             const newTrumps = data.trumps.slice(-myTrumpNewCount);
             newTrumps.forEach(t => queueTrumpFlash(t));
-        } else if (trumpFlashQueue.length === 0 && !trumpFlashActive) {
+        } else if (trumpFlashQueue.length === 0 && !trumpFlashActive && !pendingDealAnimation && !isDealingCards) {
             setTrumpFabCount(data.trumps.length);
         }
         updateTrumpHoardPulse(data.trumps, isMyTurn);
@@ -2558,6 +2575,8 @@ socket.on('reconnect_success', (data) => {
     matchRoundsPlayed = Math.max(0, (data.roundNumber ?? 1) - 1);
     closestCallFraction = 0;
     closestCallLabel = 'N/A';
+    opponentClosestCallFraction = 0;
+    opponentClosestCallLabel = 'N/A';
 
     showScreen('game');
 
@@ -2626,6 +2645,8 @@ socket.on('game_started', (data) => {
     matchRoundsPlayed = 0;
     closestCallFraction = 0;
     closestCallLabel = 'N/A';
+    opponentClosestCallFraction = 0;
+    opponentClosestCallLabel = 'N/A';
     lastForfeitedName = null;
     lastForfeitByPlayerId = null;
     lastForfeitByName = null;
