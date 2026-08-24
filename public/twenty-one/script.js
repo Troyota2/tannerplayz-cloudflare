@@ -1096,7 +1096,7 @@ function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
     const exitDelay = existingCards.length ? 300 : 0;
 
     setTimeout(() => {
-        if (myToken !== dealAnimationToken) return;
+        if (myToken !== dealAnimationToken) { isDealingCards = false; return; }
         myHandEl.innerHTML = '';
         oppHandEl.innerHTML = '';
         myTrumpsEl.innerHTML = '';
@@ -1105,7 +1105,7 @@ function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
         let i = 0;
 
         function playNextStep() {
-            if (myToken !== dealAnimationToken) return;
+            if (myToken !== dealAnimationToken) { isDealingCards = false; return; }
             if (i >= steps.length) {
                 lastMyHandLength = data.hand.length;
                 lastOpponentHandLength = data.opponentHand.length;
@@ -2558,8 +2558,11 @@ socket.on('reconnect_success', (data) => {
     myPlayerId = data.playerId;
     hostId = data.hostId;
     isRoomPublic = !!data.isPublic;
-
     dealAnimationToken++;
+    isDealingCards = false;
+    pendingDealAnimation = false;
+    trumpFlashQueue = [];
+    trumpFlashActive = false;
     lastMyHand = [];
     lastOpponentHand = [];
     lastMyHandLength = 0;
