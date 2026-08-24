@@ -21,7 +21,7 @@ const DEAL_STEP_DELAY_MS = 350;
 const STANDARD_BASE_TIME_MS = 30000;
 const BLITZ_BASE_TIME_MS = 45000;
 const KILLER_VOTE_TIME_MS = 20000;
-const REMATCH_WINDOW_MS = 60000;
+const REMATCH_WINDOW_MS = 90000;
 
 let currentPlayers = [];
 let lastBet = null;
@@ -36,6 +36,7 @@ let trumpPlayLocked = false;
 let lastMyHand = [];
 let lastOpponentHand = [];
 let isDealingCards = false;
+let pendingDealAnimation = false;
 let killerBarPinnedOpen = false;
 let killerBarAutoCollapseTimer = null;
 let lastMyTrumpCount = 0;
@@ -107,6 +108,97 @@ window.addEventListener('load', () => {
         localStorage.setItem(USERNAME_STORAGE_KEY, usernameInput.value.trim());
     });
 });
+
+// --- SOUND EFFECTS ---
+const SOUND_FILES = {
+    // UI
+    click: 'sounds/click.mp3',
+    invalid: 'sounds/invalid.mp3',
+    toggle: 'sounds/toggle.mp3',
+    screenTransition: 'sounds/screen-transition.mp3',
+
+    // Core gameplay
+    cardDeal: 'sounds/card-deal.mp3',
+    cardHit: 'sounds/card-hit.mp3',
+    bust: 'sounds/bust.mp3',
+    stand: 'sounds/stand.mp3',
+    targetChange: 'sounds/target-change.mp3',
+    betChange: 'sounds/bet-change.mp3',
+    yourTurn: 'sounds/your-turn.mp3',
+
+    // Trumps
+    trumpGrant: 'sounds/trump-grant.mp3',
+    trumpPlay: 'sounds/trump-play.mp3',
+    trumpFail: 'sounds/trump-fail.mp3',
+    tableTrumpLand: 'sounds/table-trump-land.mp3',
+    trumpRemoved: 'sounds/trump-removed.mp3',
+    drawerOpen: 'sounds/drawer-open.mp3',
+    drawerClose: 'sounds/drawer-close.mp3',
+
+    // Saw
+    sawIdle: 'sounds/saw-idle.mp3',
+    sawTick: 'sounds/saw-tick.mp3',
+    sawNearDeath: 'sounds/saw-near-death.mp3',
+
+    // Chair
+    chairSpark: 'sounds/chair-spark.mp3',
+    chairShock: 'sounds/chair-shock.mp3',
+    chairOverload: 'sounds/chair-overload.mp3',
+
+    // Bomb
+    wireSnip: 'sounds/wire-snip.mp3',
+    wireGood: 'sounds/wire-good.mp3',
+    wireBad: 'sounds/wire-bad.mp3',
+    bombFinalStrike: 'sounds/bomb-final-strike.mp3',
+
+    // Match flow
+    gameStart: 'sounds/game-start.mp3',
+    killerReveal: 'sounds/killer-reveal.mp3',
+    roundSuspense: 'sounds/round-suspense.mp3',
+    victory: 'sounds/victory.mp3',
+    defeat: 'sounds/defeat.mp3',
+    forfeit: 'sounds/forfeit.mp3',
+    reconnect: 'sounds/reconnect.mp3',
+
+    // Timer
+    timerLow: 'sounds/timer-low.mp3',
+    timerExpired: 'sounds/timer-expired.mp3',
+};
+
+let audioUnlocked = false;
+const soundElements = {};
+
+function initSounds() {
+    Object.entries(SOUND_FILES).forEach(([key, src]) => {
+        const audio = new Audio(src);
+        audio.preload = 'auto';
+        soundElements[key] = audio;
+    });
+}
+initSounds();
+
+function unlockAudio() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    Object.values(soundElements).forEach(audio => {
+        audio.play().then(() => {
+            audio.pause();
+            audio.currentTime = 0;
+        }).catch(() => {});
+    });
+}
+document.addEventListener('click', unlockAudio, { once: true });
+document.addEventListener('touchstart', unlockAudio, { once: true });
+
+function playSound(key, { volume = 1, loop = false } = {}) {
+    const template = soundElements[key];
+    if (!template) return null;
+    const instance = template.cloneNode();
+    instance.volume = volume;
+    instance.loop = loop;
+    instance.play().catch(() => {});
+    return instance;
+}
 
 // --- SCREEN MANAGEMENT ---
 
@@ -965,6 +1057,7 @@ function showTrumpImpactBanner(text) {
 }
 
 function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
+    pendingDealAnimation = false;
     const myHandEl = document.getElementById('my-hand');
     const oppHandEl = document.getElementById('opponent-hand');
     const myTrumpsEl = document.getElementById('my-trumps');
@@ -1042,6 +1135,7 @@ function forceFinishDeal() {
     lastMyTrumpCount = data.trumps.length;
     setTrumpFabCount(data.trumps.length);
     trumpFlashQueue = [];
+    pendingDealAnimation = false;
 
     dealAnimationToken++;
     isDealingCards = false;
@@ -1487,7 +1581,7 @@ function refreshActionButtons() {
     const activePlayerId = data.turnOrder[data.currentPlayerIndex];
     const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
     const isRoundEndNow = !!(data.roundEndInfo && data.opponentHandRevealed);
-    const isTransitioningNow = !!data.dealSequence || isDealingCards || isRoundEndNow || isActionCooldown;
+    const isTransitioningNow = !!data.dealSequence || pendingDealAnimation || isDealingCards || isRoundEndNow || isActionCooldown;
     document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioningNow;
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioningNow;
     document.getElementById('guess-input').disabled = !isMyTurn || isTransitioningNow;
@@ -1540,7 +1634,7 @@ function processTrumpToastQueue() {
 function updateTimerBar(fillEl, remainingSeconds, totalSeconds, animate) {
     if (!fillEl) return;
     const pct = Math.max(0, Math.min(100, (remainingSeconds / totalSeconds) * 100));
-    fillEl.style.transition = 'none';
+    fillEl.style.transition = animate ? 'none' : 'width 0.3s ease';
     fillEl.style.width = `${pct}%`;
     void fillEl.offsetWidth;
     fillEl.classList.toggle('critical', remainingSeconds <= totalSeconds * 0.15);
@@ -1615,6 +1709,19 @@ function renderStrikeTrack(containerId, strikes) {
         slot.className = cls;
         slot.innerHTML = '<span class="strike-slot-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span>';
         container.appendChild(slot);
+    }
+}
+
+function setHandValueHtml(elId, html, changed) {
+    const el = document.getElementById(elId);
+    el.innerHTML = html;
+    if (changed) {
+        const numEl = el.querySelector('.hand-value-num');
+        if (numEl) {
+            numEl.classList.remove('value-punch');
+            void numEl.offsetWidth;
+            numEl.classList.add('value-punch');
+        }
     }
 }
 
@@ -1931,6 +2038,8 @@ function renderGameState(data) {
 
     let refreshResetPlayerId = null;
     let misdealResetPlayerId = null;
+    let myHandValueChanged = false;
+    let oppHandValueChanged = false;
 
     if (data.lastTrumpPlays && data.lastTrumpPlays.length > 0) {
         const relevantPlays = data.lastTrumpPlays.filter(p => p.playerId !== myPlayerId || p.success === false || p.wasExact === false);
@@ -2029,7 +2138,7 @@ function renderGameState(data) {
         updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.turnRemainingSeconds, (STANDARD_BASE_TIME_MS / 1000) - 0.5, !isBotTurn);
     }
 
-    const isTransitioning = !!data.dealSequence || isDealingCards || isRoundEnd || isActionCooldown;
+    const isTransitioning = !!data.dealSequence || pendingDealAnimation || isDealingCards || isRoundEnd || isActionCooldown;
     document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning;
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning;
 
@@ -2055,6 +2164,7 @@ function renderGameState(data) {
 
     if (data.dealSequence) {
         dealAnimationToken++;
+        pendingDealAnimation = true;
         renderNextCardSlot(data.nextCardHighlight, data.deckSize > 0);
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
@@ -2068,13 +2178,15 @@ function renderGameState(data) {
         const token = dealAnimationToken;
         if (waitMs > 0) {
             setTimeout(() => {
-                if (dealAnimationToken !== token) return;
+                if (dealAnimationToken !== token) { pendingDealAnimation = false; return; }
                 animateDealSequence(data, isMyTurn, preDealTrumpCount);
             }, waitMs);
         } else {
             animateDealSequence(data, isMyTurn, preDealTrumpCount);
         }
 
+        myHandValueChanged = true;
+        oppHandValueChanged = true;
         lastMyHand = data.hand;
         lastOpponentHand = data.opponentHand;
         lastMyHandLength = data.hand.length;
@@ -2127,16 +2239,19 @@ function renderGameState(data) {
                 });
 
                 const revealedTotal = data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0);
-                document.getElementById('opponent-hand-value').innerHTML =
-                    `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
+                setHandValueHtml('opponent-hand-value',
+                    `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
+                    true);
             });
         } else if (refreshResetPlayerId === oppId || misdealResetPlayerId === oppId) {
             animateHandReset('opponent-hand', oppHandForRender);
         } else if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) {
             renderHandDiff('opponent-hand', lastOpponentHand, oppHandForRender, data.opponentHighlightIndex ?? null);
+            oppHandValueChanged = true;
         }
 
         const myChanged = JSON.stringify(data.hand) !== JSON.stringify(lastMyHand);
+        myHandValueChanged = myChanged;
         const myHandReset = refreshResetPlayerId === myPlayerId || misdealResetPlayerId === myPlayerId;
         if (myHandReset) {
             animateHandReset('my-hand', data.hand);
@@ -2157,14 +2272,16 @@ function renderGameState(data) {
 
     const targetFrac = `<span class="target-frac"> / <span class="target-num${targetChanged ? ' target-flash' : ''}">${data.targetNumber}</span></span>`;
 
-    document.getElementById('my-hand-value').innerHTML =
-        `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`;
+    setHandValueHtml('my-hand-value',
+        `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`,
+        myHandValueChanged);
 
     const oppValueText = isRoundEnd
         ? '?'
         : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
-    document.getElementById('opponent-hand-value').innerHTML =
-        `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`;
+    setHandValueHtml('opponent-hand-value',
+        `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
+        oppHandValueChanged);
     const finishRound = () => {
         if (data.roundEndInfo) {
             pendingRoundReset = true;

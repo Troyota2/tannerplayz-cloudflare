@@ -1511,6 +1511,16 @@
         color: var(--text-heading);
     }
 
+    @keyframes handValuePunch {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.25); color: #a855f7; }
+        100% { transform: scale(1); }
+    }
+    .hand-value-num.value-punch {
+        display: inline-block;
+        animation: handValuePunch 0.4s ease-out;
+    }
+
     .target-frac {
         color: var(--text-main);
         opacity: 0.55;
@@ -2274,13 +2284,6 @@
                     <div class="round-suspense-text">And the winner is...</div>
                 </div>
 
-                <div class="death-flash-overlay" id="death-flash-overlay">
-                    <div class="death-icon-wrap" id="death-icon-wrap">
-                        <span class="death-icon" id="death-icon"></span>
-                    </div>
-                </div>
-                <div class="death-flash-blast" id="death-flash-blast"></div>
-
                 <div class="trump-flash-reveal" id="trump-flash-reveal">
                     <div class="trump-flash-icon" id="trump-flash-icon"></div>
                     <div class="trump-flash-label" id="trump-flash-label"></div>
@@ -2465,5 +2468,13 @@
         </footer>
 
     </div>
+
+    <div class="death-flash-overlay" id="death-flash-overlay">
+        <div class="death-icon-wrap" id="death-icon-wrap">
+            <span class="death-icon" id="death-icon"></span>
+        </div>
+    </div>
+    <div class="death-flash-blast" id="death-flash-blast"></div>
+
 </body>
 </html>
