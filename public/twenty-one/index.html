@@ -1484,6 +1484,39 @@
         100% { stroke-dashoffset: -100; stroke-width: 2.5; }
     }
 
+    .matchmaking-spinner {
+        width: 44px;
+        height: 44px;
+        display: block;
+        margin: 4px auto 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: matchmakingSpin 2.2s cubic-bezier(0.45, 0, 0.15, 1) infinite;
+    }
+
+    .matchmaking-spinner circle {
+        fill: none;
+        stroke: var(--accent-blue);
+        stroke-width: 3;
+        stroke-linecap: round;
+        transform-origin: center;
+        animation: matchmakingArc 2.2s cubic-bezier(0.45, 0, 0.15, 1) infinite;
+    }
+
+    @keyframes matchmakingSpin {
+        0%   { transform: rotate(0deg); }
+        20%  { transform: rotate(160deg); }
+        50%  { transform: rotate(180deg); }
+        70%  { transform: rotate(340deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    @keyframes matchmakingArc {
+        0%   { stroke-dasharray: 14 100; }
+        50%  { stroke-dasharray: 78 100; }
+        100% { stroke-dasharray: 14 100; }
+    }
+
     .action-bar {
         display: flex;
         flex-direction: column;
@@ -2366,8 +2399,10 @@
                     </div>
 
                     <div id="waiting-for-opponent" style="display:none;text-align:center;padding:8px 0;">
-                        <p style="font-size:13px;color:var(--text-main);opacity:0.7;">Waiting for an opponent to join...</p>
-                        <button class="btn-secondary" id="waiting-play-bot-btn" style="margin-top:10px;">Play against a bot instead</button>
+                        <svg class="matchmaking-spinner" viewBox="0 0 44 44">
+                            <circle cx="22" cy="22" r="18" pathLength="100"></circle>
+                        </svg>
+                        <p style="font-size:13px;color:var(--text-main);opacity:0.7;margin-top:6px;">Waiting for an opponent to join...</p>
                     </div>
 
                     <div id="host-settings" style="display:none;">

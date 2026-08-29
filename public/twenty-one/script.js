@@ -513,10 +513,6 @@ document.getElementById('play-bot-btn').addEventListener('click', () => {
     openKillerPickModal('fresh');
 });
 
-document.getElementById('waiting-play-bot-btn').addEventListener('click', () => {
-    openKillerPickModal('fresh');
-});
-
 document.querySelectorAll('.killer-ban-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.killer-ban-btn').forEach(b => b.disabled = true);
