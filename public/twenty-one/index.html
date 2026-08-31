@@ -62,6 +62,31 @@
         margin-bottom: 1rem;
     }
 
+    .tutorial-instruction-card {
+        background: rgba(79,70,229,0.08);
+        border: 1px solid rgba(79,70,229,0.3);
+        border-radius: 14px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+    }
+    .tutorial-step-count {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--accent-blue);
+        margin: 0 0 6px;
+    }
+    .tutorial-instruction-text {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--text-main);
+        margin: 0 0 10px;
+    }
+    #tutorial-next-btn {
+        max-width: 160px;
+    }
+
     #match-info-bar {
         position: sticky;
         top: 0;
@@ -2471,7 +2496,7 @@
                     <div class="divider-line"></div>
                     <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">More ways to play</p>
                     <div class="lobby-wip-row">
-                        <button class="btn-secondary lobby-wip-btn" disabled>Tutorial <span class="wip-badge">WIP</span></button>
+                        <button class="btn-secondary" id="tutorial-basics-btn" style="flex:1;min-width:100px;">Tutorial</button>
                         <button class="btn-secondary lobby-wip-btn" disabled>Ranked <span class="wip-badge">WIP</span></button>
                         <button class="btn-secondary lobby-wip-btn" disabled>Daily Mode <span class="wip-badge">WIP</span></button>
                     </div>
@@ -2575,6 +2600,12 @@
             <!-- GAME SCREEN -->
             <div class="screen" id="screen-game">
                 <div class="divider"></div>
+
+                <div class="tutorial-instruction-card" id="tutorial-instruction-card" style="display:none;">
+                    <p class="tutorial-step-count" id="tutorial-step-count"></p>
+                    <p class="tutorial-instruction-text" id="tutorial-instruction-text"></p>
+                    <button class="btn-primary" id="tutorial-next-btn" style="display:none;">Next</button>
+                </div>
 
                 <div class="danger-vignette" id="danger-vignette"></div>
 

@@ -75,6 +75,7 @@ let trumpFlashQueue = [];
 let trumpFlashActive = false;
 let trumpFabDisplayedCount = 0;
 let lastOpponentTrumpCount = null;
+let isTutorialSession = false;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -511,6 +512,21 @@ document.getElementById('play-bot-btn').addEventListener('click', () => {
     }
     hideError('lobby-error');
     openKillerPickModal('fresh');
+});
+
+document.getElementById('tutorial-basics-btn').addEventListener('click', () => {
+    const username = document.getElementById('username-input').value.trim();
+    if (!username) {
+        showError('lobby-error', 'Please enter a username.');
+        return;
+    }
+    hideError('lobby-error');
+    isTutorialSession = true;
+    socket.emit('start_tutorial', { playerName: username, tutorialType: 'basics' });
+});
+
+document.getElementById('tutorial-next-btn').addEventListener('click', () => {
+    socket.emit('tutorial_next', { code: roomCode });
 });
 
 document.querySelectorAll('.killer-ban-btn').forEach(btn => {
@@ -2061,6 +2077,22 @@ document.getElementById('gameover-lobby-btn').addEventListener('click', () => {
 
 function renderGameState(data) {
     currentPlayers = data.players;
+
+    const tutorialCard = document.getElementById('tutorial-instruction-card');
+    if (data.tutorialComplete) {
+        tutorialCard.style.display = 'block';
+        document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
+        document.getElementById('tutorial-instruction-text').textContent = "That covers the basics — more lessons are coming soon. Head back to the lobby to try a real match.";
+        document.getElementById('tutorial-next-btn').style.display = 'none';
+    } else if (data.isTutorial && data.tutorialStep) {
+        tutorialCard.style.display = 'block';
+        document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
+        document.getElementById('tutorial-instruction-text').textContent = data.tutorialStep.instruction;
+        document.getElementById('tutorial-next-btn').style.display = data.tutorialStep.requiresAction === null ? 'block' : 'none';
+    } else {
+        tutorialCard.style.display = 'none';
+    }
+
     lastGameStateData = data;
     trumpPlayLocked = false;
 
@@ -2180,8 +2212,10 @@ function renderGameState(data) {
     }
 
     const isTransitioning = !!data.dealSequence || pendingDealAnimation || isDealingCards || isRoundEnd || isActionCooldown;
-    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning;
-    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning;
+    const tutorialAllowsHit = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('hit'));
+    const tutorialAllowsStand = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('stand'));
+    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning || !tutorialAllowsHit;
+    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning || !tutorialAllowsStand;
 
     const isMindReader = data.matchConfig.gameModes.includes('mind_reader');
     const guessRow = document.getElementById('guess-row');
