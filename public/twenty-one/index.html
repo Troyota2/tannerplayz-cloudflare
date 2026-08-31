@@ -2298,6 +2298,115 @@
     }
     .kofi-rainbow:hover { opacity: 0.8; text-decoration: none; }
 
+    .why-section {
+        background: var(--footer-bg);
+        border: 1px solid rgba(128,128,128,0.08);
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    .why-section h3 {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-heading);
+        margin: 0 0 10px;
+        letter-spacing: -0.01em;
+    }
+    .why-section p {
+        font-size: 14px;
+        line-height: 1.7;
+        color: var(--text-main);
+        margin: 0 0 10px;
+    }
+    .why-section p:last-child { margin-bottom: 0; }
+    .feature-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .feature-pill {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 12px;
+        border-radius: 99px;
+        background: rgba(79, 70, 229, 0.08);
+        color: var(--accent-blue);
+        border: 1px solid rgba(79, 70, 229, 0.18);
+    }
+    .rules-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .killers-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    .rules-section-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent-blue);
+        margin-bottom: 0.65rem;
+        display: block;
+    }
+    .rule-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .rule-list li {
+        font-size: 14px;
+        color: var(--text-main);
+        padding: 4px 0 4px 16px;
+        position: relative;
+        line-height: 1.55;
+    }
+    .rule-list li::before {
+        content: '–';
+        position: absolute;
+        left: 0;
+        color: var(--accent-blue);
+        font-weight: 700;
+    }
+    .kw {
+        font-weight: 700;
+        color: var(--text-heading);
+    }
+    .rules-divider-line {
+        height: 1px;
+        background: rgba(128,128,128,0.15);
+        margin: 1.25rem 0;
+    }
+    .killer-rule-card {
+        border-left: 3px solid var(--killer-accent, var(--accent-blue));
+    }
+    .killer-rule-card .rules-section-label { color: var(--killer-accent, var(--accent-blue)); }
+    .win-card {
+        text-align: center;
+        padding: 2rem !important;
+    }
+    .win-card .win-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-heading);
+        margin-bottom: 6px;
+    }
+    .win-card .win-sub {
+        font-size: 14px;
+        color: var(--text-main);
+    }
+    @media (max-width: 500px) {
+        .rules-grid, .killers-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
 </style>
 
 <body>
@@ -2682,16 +2791,127 @@
 
         <div class="divider"></div>
 
-        <h2>About Twenty One</h2>
-        <p>
-            Twenty One is a free, browser-based two-player card duel that takes the basic push-your-luck feel of blackjack and adds a killer that punishes whoever keeps losing. Hit or stand to get as close to the target number as you can without going over, and every round you lose pushes your side closer to elimination — whether that's a blade creeping down a track, a chair building charge, or a bomb with a wire that might be live.
+        <h2>Why I Built This</h2>
+        <div class="why-section">
+            <h3>Blackjack, but somebody has to lose something</h3>
+            <p>
+                I wanted a duel with the same push-your-luck tension as blackjack, but with real stakes attached to losing — not just points. That's where the killers came from: every round you lose pushes you closer to whichever one you're playing against, whether that's a blade creeping down a track, a chair racking up charge, or a bomb with a wire that might be live.
+            </p>
+            <p>
+                Trump cards layer strategy on top of that. As the match goes on, both players draw cards that can shift the target number, change the bet, or mess with an opponent's hand outright — and five different game modes change how those trumps behave, from Quickdraw firing them the instant they're drawn to Cipher hiding their identity until someone plays one.
+            </p>
+            <p>
+                It runs entirely in your browser, no account required, completely free and ad-free.
+            </p>
+            <div class="feature-pill-row">
+                <span class="feature-pill">✓ No ads</span>
+                <span class="feature-pill">✓ No account needed</span>
+                <span class="feature-pill">✓ Bot support</span>
+                <span class="feature-pill">✓ Works on mobile</span>
+                <span class="feature-pill">✓ 3 killers, 5 game modes</span>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <h2>How to Play Twenty One</h2>
+        <p style="font-size:15px;color:var(--text-main);margin-bottom:1.5rem;">
+            Twenty One is a two-player duel where hitting or standing gets you closer to the target number than your opponent — but every round you lose pushes you closer to the killer. Here's the complete breakdown.
         </p>
-        <p>
-            On top of that, trump cards drop into both players' hands as the match goes on, letting you shift the target number, change the bet, or mess with your opponent's hand entirely. Five different game modes change how trumps behave — from Quickdraw, where every trump fires the instant you draw it, to Cipher, where trump identities stay hidden until someone plays one.
-        </p>
-        <p>
-            No account is required to play. Create a private room to play with a friend and pick your own killer and game mode, jump into quick matchmaking for an instant duel, or play solo against a bot when nobody else is around. The site is completely free, ad-free, and works on both desktop and mobile.
-        </p>
+
+        <div class="rules-grid">
+            <div class="game-card">
+                <span class="rules-section-label">Overview</span>
+                <ul class="rule-list">
+                    <li><span class="kw">Players:</span> 2</li>
+                    <li><span class="kw">Deck:</span> One card each of value 1–11, reshuffled fresh every round</li>
+                    <li><span class="kw">Goal:</span> Get closer to the target number than your opponent without going over</li>
+                </ul>
+            </div>
+            <div class="game-card">
+                <span class="rules-section-label">Setup</span>
+                <ul class="rule-list">
+                    <li>Each player is dealt 1 hidden card and 1 shown card</li>
+                    <li>The target number starts at 21 and the bet starts at 1</li>
+                    <li>Starting round 2, both players also draw trump cards</li>
+                </ul>
+            </div>
+        </div>
+
+        <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Basic Play</h3>
+        <div class="game-card">
+            <span class="rules-section-label">Hit, Stand &amp; Winning a Round</span>
+            <ul class="rule-list">
+                <li><span class="kw">Hit</span> draws another card; <span class="kw">Stand</span> locks in your total for the round</li>
+                <li>Closest to the target without busting wins the round</li>
+                <li>If you both bust, whoever's over by the smaller amount still wins</li>
+                <li>Equal totals are a tie — nobody takes damage</li>
+                <li>Running out of time on your turn loses you the round outright</li>
+            </ul>
+        </div>
+
+        <div class="rules-divider-line"></div>
+
+        <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Killers</h3>
+        <div class="killers-grid">
+            <div class="game-card killer-rule-card" style="--killer-accent:#f87171;">
+                <span class="rules-section-label">The Saw</span>
+                <ul class="rule-list">
+                    <li>Sits at the center of a 10-space track between both players</li>
+                    <li>Every round you lose pushes the blade toward you by the current bet</li>
+                    <li>Get pushed the full 10 spaces and it reaches you</li>
+                </ul>
+            </div>
+            <div class="game-card killer-rule-card" style="--killer-accent:#38bdf8;">
+                <span class="rules-section-label">The Chair</span>
+                <ul class="rule-list">
+                    <li>Every round you lose adds charge equal to the current bet</li>
+                    <li>Charge maxes out at 16</li>
+                    <li>Hit max charge and it's over</li>
+                </ul>
+            </div>
+            <div class="game-card killer-rule-card" style="--killer-accent:#fbbf24;">
+                <span class="rules-section-label">The Bomb</span>
+                <ul class="rule-list">
+                    <li>Losing a round cuts one of your 14 wires at random</li>
+                    <li>The number of bad wires that round equals the current bet</li>
+                    <li>Two bad cuts and the match ends</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="rules-divider-line"></div>
+
+        <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Trump Cards &amp; Game Modes</h3>
+        <div class="rules-grid">
+            <div class="game-card">
+                <span class="rules-section-label">Trump Cards</span>
+                <ul class="rule-list">
+                    <li>Starting round 2, both players draw 2 trumps at the start of every round</li>
+                    <li>More can appear as you play — hitting has a chance to draw one too</li>
+                    <li>They can change the target number, the bet, your hand, or your opponent's</li>
+                    <li>Tap any trump card in your hand during a match to see exactly what it does</li>
+                </ul>
+            </div>
+            <div class="game-card">
+                <span class="rules-section-label">Game Modes</span>
+                <ul class="rule-list">
+                    <li><span class="kw">Quickdraw</span> — trumps play themselves the instant you get them</li>
+                    <li><span class="kw">Cipher</span> — trump identities are hidden as symbols until played</li>
+                    <li><span class="kw">Mind Reader</span> — guess your opponent's exact total to end the round instantly</li>
+                    <li><span class="kw">Mirror</span> — every trump you get, your opponent gets too</li>
+                    <li><span class="kw">Blitz</span> — a shared time bank instead of a per-turn timer</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="rules-divider-line"></div>
+
+        <div class="game-card win-card">
+            <span class="rules-section-label" style="display:block;text-align:center;">Winning the Match</span>
+            <p class="win-title">Outlast the killer and you win.</p>
+            <p class="win-sub">No points to tally — just don't run out of track, charge, or wires first.</p>
+        </div>
 
         <div class="divider"></div>
 
