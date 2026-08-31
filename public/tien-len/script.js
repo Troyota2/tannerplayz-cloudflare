@@ -291,38 +291,7 @@ window.addEventListener('load', () => {
 
 // --- ASSISTED MODE UI SETUP ---
 
-function setupAssistedButton() {
-  const findBtn = document.getElementById('find-match-btn');
-  if (!findBtn) return;
-  const container = findBtn.parentElement;
-  const btn = document.createElement('button');
-  btn.id = 'assisted-btn';
-  btn.innerHTML = `
-    <div style="font-size:16px;font-weight:700;">🎯 Play Assisted Practice Match</div>
-    <div style="font-size:12px;opacity:0.85;">Learn as you play — we guide your moves</div>
-  `;
-  btn.style.width = '100%';
-  btn.style.padding = '14px 16px';
-  btn.style.marginBottom = '10px';
-  btn.style.borderRadius = '12px';
-  btn.style.border = 'none';
-  btn.style.cursor = 'pointer';
-  btn.style.background = 'linear-gradient(135deg, #4f46e5, #22c55e)';
-  btn.style.color = '#fff';
-  btn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.25)';
-  btn.style.transition = 'transform 0.15s ease, box-shadow 0.15s ease';
-  btn.onmouseenter = () => {
-    btn.style.transform = 'translateY(-2px)';
-    btn.style.boxShadow = '0 10px 24px rgba(0,0,0,0.35)';
-  };
-  btn.onmouseleave = () => {
-    btn.style.transform = 'translateY(0)';
-    btn.style.boxShadow = '0 6px 18px rgba(0,0,0,0.25)';
-  };
-  container.insertBefore(btn, findBtn);
-  btn.addEventListener('click', startAssistMode);
-}
-window.addEventListener('load', setupAssistedButton);
+document.getElementById('play-bots-btn').addEventListener('click', startAssistMode);
 
 let assistMode = false;
 
@@ -557,7 +526,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       playSound('winGame');
     }
     renderGame();
-    showEndOverlay(winner);
+    showGameOverScreen(winner);
     prevLastSetWinnerId = lastSetWinnerId;
     prevPlayers = players.map(p => ({ ...p }));
 
@@ -990,15 +959,6 @@ document.getElementById('pass-btn').addEventListener('click', () => {
   renderHand();
 });
 
-document.getElementById('play-again-btn').addEventListener('click', () => {
-  goToLobby();
-});
-
-document.getElementById('overlay-play-again-btn').addEventListener('click', () => {
-  document.getElementById('gameover-overlay').style.display = 'none';
-  goToLobby();
-});
-
 // --- RENDER ---
 
 function renderWaitingPlayers(players) {
@@ -1315,27 +1275,23 @@ function renderHand() {
 }
 
 function resetGameUI() {
-  // 1. Hide Overlays
-  document.getElementById('gameover-overlay').style.display = 'none';
-  document.getElementById('end-overlay').style.display = 'none';
-
-  // 2. Hide Timer
+  // 1. Hide Timer
   document.getElementById('game-timer-container').style.display = 'none';
   clearInterval(turnTimerInterval);
   warningPlayed = false;
 
-  // 3. Clear Table
+  // 2. Clear Table
   const tableArea = document.getElementById('table-area');
   if (tableArea) tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
 
-  // 4. Clear assist hint text
+  // 3. Clear assist hint text
   suggestedCards = [];
   const reasonEl = document.getElementById('assist-reason');
   if (reasonEl) reasonEl.style.display = 'none';
   const passBtn = document.getElementById('pass-btn');
   if (passBtn) passBtn.style.boxShadow = '';
 
-  // 5. Reset State
+  // 4. Reset State
   myHand = [];
   selectedCards = [];
   currentGameState = null;
@@ -1400,58 +1356,57 @@ function makeCardEl(card, selected, disabled) {
   return el;
 }
 
-function showGameOver(winnerName) {
-  const me = currentGameState?.players.find(p => p.id === myPlayerId);
-  document.getElementById('winner-text').textContent =
-    winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
+function showGameOverScreen(winner) {
+  const won = winner?.id === myPlayerId;
+  const winnerName = winner?.name ?? winner; // handle both object and legacy string
+
+  const badge = document.getElementById('gameover-badge');
+  badge.className = 'gameover-badge ' + (won ? 'badge-win' : 'badge-lose');
+  badge.innerHTML = won
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H3v2a4 4 0 0 0 4 4M17 4h4v2a4 4 0 0 1-4 4"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="12" height="16" rx="2" transform="rotate(-8 10 14)"/><rect x="8" y="4" width="12" height="16" rx="2"/></svg>`;
+
+  const headline = document.getElementById('gameover-headline');
+  headline.textContent = won ? 'You Won!' : 'Game Over';
+  headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
+
+  document.getElementById('gameover-sub').textContent = won
+    ? 'You emptied your hand first.'
+    : `${winnerName} emptied their hand first.`;
+
+  const players = currentGameState?.players || [];
+  const sorted = [...players].sort((a, b) => (a.cardCount ?? 0) - (b.cardCount ?? 0));
+  document.getElementById('gameover-stats').innerHTML = sorted.map(p => `
+    <div class="gameover-stat-row">
+      <span>${escapeHtml(p.name)}${p.id === myPlayerId ? ' (You)' : ''}${p.id === winner?.id ? ' — Winner' : ''}</span>
+      <span>${p.cardCount ?? 0} cards left</span>
+    </div>
+  `).join('');
+
   showScreen('gameover');
 }
 
-function showEndOverlay(winner) {
-  const overlay = document.getElementById('end-overlay');
-  const text = document.getElementById('end-overlay-text');
-  const lobbyBtn = document.getElementById('end-overlay-lobby');
-
-  const me = currentGameState?.players.find(p => p.id === myPlayerId);
-  const winnerName = winner?.name ?? winner; // handle both object and legacy string
-  const winnerId = winner?.id;
-  text.textContent = winnerId === myPlayerId ? 'You won! 🎉' : `${winnerName} wins!`;
-  overlay.style.display = 'block';
-
-  lobbyBtn.onclick = () => {
-    overlay.style.display = 'none';
-    goToLobby();
-  };
-
-  const findBtn = document.getElementById('end-overlay-find');
-  findBtn.onclick = () => {
-    overlay.style.display = 'none';
-    goToLobby();
+document.getElementById('gameover-find-btn').addEventListener('click', () => {
+  goToLobby();
+  setTimeout(() => {
+    const username = document.getElementById('username-input').value.trim();
+    if (!username) return;
+    const btn = document.getElementById('find-match-btn');
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+    reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    localStorage.setItem('reconnectToken', reconnectToken);
+    socket.emit('find_match', { playerName: username, token: reconnectToken, deviceId: deviceId });
     setTimeout(() => {
-      const username = document.getElementById('username-input').value.trim();
-      if (!username) return;
-      const btn = document.getElementById('find-match-btn');
-      btn.disabled = true;
-      btn.textContent = 'Searching...';
-      reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
-      localStorage.setItem('reconnectToken', reconnectToken);
-      socket.emit('find_match', { playerName: username, token: reconnectToken, deviceId: deviceId });
-      setTimeout(() => {
-        btn.disabled = false;
-        btn.textContent = 'Find Match';
-      }, 1000);
-    }, 50);
-  };
-}
+      btn.disabled = false;
+      btn.textContent = 'Find Match';
+    }, 1000);
+  }, 50);
+});
 
-function showOverlayGameOver(winnerName) {
-  const me = currentGameState?.players.find(p => p.id === myPlayerId);
-
-  document.getElementById('overlay-winner-text').textContent =
-    winnerName === me?.name ? 'You won! 🎉' : `${winnerName} wins!`;
-
-  document.getElementById('gameover-overlay').style.display = 'flex';
-}
+document.getElementById('gameover-lobby-btn').addEventListener('click', () => {
+  goToLobby();
+});
 
 // --- UTILS ---
 

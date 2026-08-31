@@ -13,7 +13,6 @@
     <link rel="canonical" href="https://tannerplayz.com/twenty-one/">
     <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
     <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <script src="https://tannerplayz.com/theme.js"></script>
     <link rel="stylesheet" href="https://tannerplayz.com/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,35 +22,6 @@
 </head>
 
 <style>
-    .nav-pill-row {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 4px;
-    }
-    .nav-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 14px;
-        background: rgba(128,128,128,0.08);
-        color: var(--text-main);
-        border: 1px solid rgba(128,128,128,0.2);
-        border-radius: 999px;
-        font-size: 13px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: background 0.2s, border-color 0.2s;
-    }
-    .nav-pill:hover {
-        background: rgba(128,128,128,0.15);
-        border-color: rgba(128,128,128,0.35);
-    }
-    .nav-pill svg {
-        width: 15px;
-        height: 15px;
-        flex-shrink: 0;
-    }
-
     .screen { display: none; }
     .screen.active { display: block; }
 
@@ -208,10 +178,9 @@
         border-radius: 12px;
         padding: 16px;
         margin-bottom: 12px;
-        background: rgba(220,38,38,0.06);
+        background: rgba(220,38,38,0.1);
         box-shadow: 0 0 16px rgba(220,38,38,0.15);
     }
-    [data-theme="dark"] .killer-vote-card { background: rgba(220,38,38,0.1); }
     .killer-vote-heading { font-size: 16px; font-weight: 800; color: #dc2626; margin: 0 0 6px; }
     .killer-vote-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .killer-ban-btn {
@@ -224,70 +193,6 @@
     .killer-ban-icon { display:inline-flex; width:16px; height:16px; vertical-align:-3px; margin-right:5px; }
     .killer-ban-icon svg { width:100%; height:100%; }
     .killer-vote-countdown { font-size: 13px; font-weight: 700; color: #dc2626; margin: 6px 0 0; }
-
-    .killer-pick-backdrop, .confirm-modal-backdrop {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.5);
-        z-index: 200;
-    }
-    .killer-pick-backdrop.open, .confirm-modal-backdrop.open { display: block; }
-
-    .killer-pick-modal, .confirm-modal {
-        display: none;
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        width: min(340px, 88vw);
-        background: var(--bg-main);
-        border-radius: 16px;
-        padding: 1.5rem;
-        z-index: 210;
-        box-shadow: 0 12px 40px rgba(0,0,0,0.35);
-    }
-    .killer-pick-modal.open, .confirm-modal.open { display: block; }
-
-    .killer-pick-title {
-        font-size: 16px;
-        font-weight: 800;
-        text-align: center;
-        margin: 0 0 14px;
-        color: var(--text-heading);
-    }
-
-    .killer-pick-btn-row {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .killer-pick-btn {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 12px 14px;
-        font-size: 14px;
-        font-weight: 700;
-        border: 2px solid var(--accent-blue);
-        border-radius: 10px;
-        background: transparent;
-        color: var(--accent-blue);
-        cursor: pointer;
-        transition: background 0.15s, color 0.15s, box-shadow 0.15s;
-    }
-    .killer-pick-btn:hover { background: var(--accent-blue); color: #fff; box-shadow: 0 0 10px rgba(79,70,229,0.5); }
-    .killer-pick-btn-icon { display: inline-flex; width: 20px; height: 20px; }
-    .killer-pick-btn-icon svg { width: 100%; height: 100%; }
-
-    .confirm-modal { text-align: center; }
-    .confirm-modal-title { font-size: 16px; font-weight: 800; color: var(--text-heading); margin: 0 0 8px; }
-    .confirm-modal-body { font-size: 13px; color: var(--text-main); opacity: 0.8; margin: 0 0 18px; }
-    .confirm-modal-btn-row { display: flex; gap: 10px; }
-    .confirm-modal-btn-row button { flex: 1; }
-    .confirm-modal-btn-row .forfeit-confirm-btn { background: #dc2626; }
-    .confirm-modal-btn-row .forfeit-confirm-btn:hover { background: #b91c1c; }
 
     .guess-row {
         display: flex;
@@ -516,7 +421,6 @@
         height: 14px;
         vertical-align: -2px;
         margin-right: 4px;
-        cursor: pointer;
     }
     .killer-label-icon svg { width: 100%; height: 100%; }
 
@@ -545,13 +449,7 @@
         border-radius: 7px;
         background: linear-gradient(to right, #dc2626, rgba(128,128,128,0.15) 42%, rgba(128,128,128,0.15) 58%, #dc2626);
         margin: 6px 10px 0;
-        box-shadow: inset 0 0 0 1px rgba(128,128,128,0.15), 0 0 calc(var(--saw-intensity, 0) * 18px) rgba(220,38,38, calc(var(--saw-intensity, 0) * 0.7));
-        transition: box-shadow 0.4s ease;
-    }
-
-    @keyframes sawIntensityPulse {
-        0%, 100% { box-shadow: 0 0 calc(8px + var(--saw-intensity, 0) * 12px) rgba(220,38,38, calc(0.3 + var(--saw-intensity, 0) * 0.5)); }
-        50% { box-shadow: 0 0 calc(14px + var(--saw-intensity, 0) * 18px) rgba(220,38,38, calc(0.5 + var(--saw-intensity, 0) * 0.5)); }
+        box-shadow: inset 0 0 0 1px rgba(128,128,128,0.15);
     }
 
     .saw-marker {
@@ -569,7 +467,6 @@
         transform: translate(-50%, -50%);
         transition: left 0.5s ease;
         box-shadow: 0 0 8px rgba(79,70,229,0.5);
-        animation: sawIntensityPulse calc(2.6s - var(--saw-intensity, 0) * 1.8s) ease-in-out infinite;
     }
 
     .saw-marker svg {
@@ -651,7 +548,6 @@
     .voltage-panel {
         display: flex;
         gap: 2px;
-        position: relative;
     }
 
     .voltage-segment {
@@ -662,8 +558,16 @@
         transition: background 0.3s, box-shadow 0.3s;
     }
 
-    .voltage-segment.charged {
-        animation: chairFlicker calc(1.8s - var(--chair-intensity, 0) * 1.1s) infinite ease-in-out;
+    .voltage-segment.charged-low {
+        background: linear-gradient(180deg, #38bdf8, #0284c7);
+        box-shadow: 0 0 6px rgba(56,189,248,0.6);
+        animation: chairFlicker 1.6s infinite ease-in-out;
+    }
+
+    .voltage-segment.charged-high {
+        background: linear-gradient(180deg, #bae6fd, #0ea5e9);
+        box-shadow: 0 0 10px rgba(186,230,253,0.85);
+        animation: chairFlicker 0.8s infinite ease-in-out;
     }
 
     @keyframes chairFlicker {
@@ -682,6 +586,28 @@
     }
     .voltage-panel.shock {
         animation: chairShock 0.5s ease-in-out 2;
+    }
+
+    @keyframes clickBump {
+        0% { transform: scale(1); }
+        40% { transform: scale(0.85); }
+        100% { transform: scale(1); }
+    }
+    .click-bump {
+        animation: clickBump 0.22s ease-out;
+    }
+
+    /* The saw marker has its own permanent centering transform (translate(-50%, -50%)),
+       so it needs its own bump keyframe that keeps that translate throughout — otherwise
+       the generic .click-bump scale() above would briefly override it and the marker
+       would jump toward the corner of its box for the duration of the animation. */
+    @keyframes sawMarkerBump {
+        0% { transform: translate(-50%, -50%) scale(1); }
+        40% { transform: translate(-50%, -50%) scale(0.8); }
+        100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    .saw-marker.click-bump {
+        animation: sawMarkerBump 0.22s ease-out;
     }
 
     .bomb-player-block { margin-bottom: 16px; }
@@ -715,91 +641,73 @@
 
     .wire-panel {
         display: flex;
-        gap: 3px;
-        height: 36px;
-        position: relative;
-    }
-
-    .wire-backing {
-        background: rgba(0,0,0,0.18);
-        border: 1px solid rgba(255,255,255,0.06);
-        border-radius: 8px;
-        padding: 6px 8px;
+        gap: 2px;
         margin-bottom: 8px;
     }
 
-    .wire-cell {
+    .wire-strand {
         flex: 1;
+        height: 14px;
+        border-radius: 2px;
+        background: linear-gradient(180deg, #f59e0b, #b45309);
+        box-shadow: 0 0 4px rgba(245,158,11,0.5);
+        transition: opacity 0.3s, transform 0.3s, background 0.3s;
     }
 
-    .wire-panel svg {
-        overflow: visible;
-        filter: drop-shadow(0 0 calc(1px + var(--bomb-intensity, 0) * 3px) rgba(245,158,11, calc(0.4 + var(--bomb-intensity, 0) * 0.3)));
+    .wire-strand.cut {
+        transform: scaleY(0.4);
+    }
+
+    .wire-strand.wire-bad {
+        background: linear-gradient(180deg, #f87171, #b91c1c);
+        box-shadow: 0 0 4px rgba(220,38,38,0.5);
+        opacity: 0.85;
+    }
+
+    .wire-strand.wire-good {
+        background: linear-gradient(180deg, #4ade80, #16a34a);
+        box-shadow: 0 0 4px rgba(34,197,94,0.5);
+        opacity: 0.85;
     }
 
     @keyframes wireTeaseBad {
-        0%, 100% { stroke: #fbbf24; }
-        50% { stroke: #f87171; }
+        0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
+        50% { box-shadow: 0 0 8px 2px rgba(220,38,38,0.7); background: rgba(220,38,38,0.35); }
     }
     @keyframes wireTeaseGood {
-        0%, 100% { stroke: #fbbf24; }
-        50% { stroke: #4ade80; }
+        0%, 100% { box-shadow: 0 0 3px rgba(245,158,11,0.5); background: linear-gradient(180deg, #f59e0b, #b45309); }
+        50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.7); background: rgba(34,197,94,0.35); }
     }
-    .wire-core.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
-    .wire-core.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
+    .wire-strand.tease-bad { animation: wireTeaseBad 1s ease-in-out 2; }
+    .wire-strand.tease-good { animation: wireTeaseGood 1s ease-in-out 2; }
 
-    @keyframes wireBlinkGlow {
-        0%, 100% { filter: drop-shadow(0 0 2px currentColor); }
-        50% { filter: drop-shadow(0 0 7px currentColor); }
+    @keyframes wireBlinkBad {
+        0%, 100% { box-shadow: 0 0 3px rgba(220,38,38,0.5); opacity: 0.9; }
+        50% { box-shadow: 0 0 8px 2px rgba(220,38,38,0.8); opacity: 1; }
     }
-    .wire-panel svg.blink { animation: wireBlinkGlow 1s ease-in-out 2; }
+    @keyframes wireBlinkGood {
+        0%, 100% { box-shadow: 0 0 3px rgba(34,197,94,0.5); opacity: 0.9; }
+        50% { box-shadow: 0 0 8px 2px rgba(34,197,94,0.8); opacity: 1; }
+    }
+    .wire-strand.blink-bad { animation: wireBlinkBad 1s ease-in-out 2; }
+    .wire-strand.blink-good { animation: wireBlinkGood 1s ease-in-out 2; }
 
     .strike-track {
         display: flex;
-        gap: 8px;
+        gap: 6px;
     }
 
     .strike-slot {
         flex: 1;
-        height: 26px;
-        border-radius: 6px;
-        background: rgba(128,128,128,0.08);
-        border: 1.5px solid rgba(128,128,128,0.25);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(128,128,128,0.15);
+        transition: background 0.3s, box-shadow 0.3s;
     }
-
-    .strike-slot.final-strike {
-        border-color: rgba(220,38,38,0.4);
-    }
-
-    .strike-slot-icon {
-        width: 14px;
-        height: 14px;
-        opacity: 0;
-        transform: scale(0.5);
-        transition: opacity 0.25s, transform 0.25s;
-    }
-    .strike-slot-icon svg { width: 100%; height: 100%; display: block; color: #dc2626; }
 
     .strike-slot.triggered {
-        background: rgba(220,38,38,0.15);
-        border-color: #dc2626;
+        background: #dc2626;
         box-shadow: 0 0 10px rgba(220,38,38,0.6);
-    }
-    .strike-slot.triggered .strike-slot-icon {
-        opacity: 1;
-        transform: scale(1);
-    }
-
-    .bomb-strike-caption {
-        font-size: 10px;
-        color: var(--text-main);
-        opacity: 0.55;
-        text-align: center;
-        margin: -4px 0 10px;
     }
 
     .hand-owner-label {
@@ -810,19 +718,6 @@
         color: var(--text-main);
         opacity: 0.6;
         margin: 0 0 10px;
-    }
-
-    .opponent-trump-badge {
-        display: inline-flex;
-        align-items: center;
-        margin-left: 4px;
-        padding: 1px 8px;
-        border-radius: 999px;
-        background: rgba(168,85,247,0.14);
-        color: #a855f7;
-        font-size: 10px;
-        font-weight: 800;
-        vertical-align: middle;
     }
 
     .trump-section-header {
@@ -847,7 +742,6 @@
         overflow: hidden;
         max-height: 600px;
         opacity: 1;
-        padding-bottom: 14px;
         transition: max-height 0.3s ease, opacity 0.3s ease;
     }
     #killer-bar-content.collapsed {
@@ -889,7 +783,6 @@
         color: var(--text-heading);
         position: relative;
         overflow: hidden;
-        cursor: pointer;
     }
 
     @media (max-width: 400px) {
@@ -1054,17 +947,8 @@
 
     .trump-row-mini {
         display: flex;
-        flex: 1;
-        min-width: 0;
         gap: 4px;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        align-items: center;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-    }
-    .trump-row-mini::-webkit-scrollbar {
-        display: none;
+        flex-wrap: wrap;
     }
 
     #opponent-table-trumps {
@@ -1076,9 +960,6 @@
         height: 20px;
         padding: 0;
         border-radius: 5px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
     }
 
     .trump-card.mini .trump-icon {
@@ -1150,12 +1031,21 @@
     }
 
     @keyframes trumpLandedGlow {
-        0% { box-shadow: 0 0 0 0 rgba(234,179,8,0); }
-        30% { box-shadow: 0 0 14px 4px rgba(234,179,8,0.8); }
-        100% { box-shadow: 0 0 0 0 rgba(234,179,8,0); }
+        0% { box-shadow: 0 0 0 0 rgba(79,70,229,0); }
+        30% { box-shadow: 0 0 14px 4px rgba(79,70,229,0.8); }
+        100% { box-shadow: 0 0 0 0 rgba(79,70,229,0); }
     }
     .trump-card.trump-new.trump-landed-glow {
         animation: trumpFlipIn 0.35s ease-out, trumpLandedGlow 1s ease-out;
+    }
+
+    @keyframes bloodshedLandGlow {
+        0% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+        30% { box-shadow: 0 0 16px 5px rgba(220,38,38,0.85); }
+        100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+    }
+    .trump-card.trump-new.bloodshed-land {
+        animation: trumpFlipIn 0.35s ease-out, bloodshedLandGlow 1s ease-out;
     }
 
     .trump-card.playing {
@@ -1217,44 +1107,39 @@
         display: block;
     }
 
+    .action-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        position: sticky;
+        bottom: 0;
+        z-index: 40;
+        margin-bottom: 0;
+        padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+        box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    }
+
+    .trumps-fab-row {
+        display: flex;
+        justify-content: center;
+    }
+
     .trumps-fab {
-        position: relative;
-        background: rgba(168,85,247,0.16);
-        color: #a855f7;
-        border: 1.5px solid rgba(168,85,247,0.55);
+        background: transparent;
+        color: var(--accent-blue);
+        border: 1px solid var(--accent-blue);
         border-radius: 999px;
         padding: 8px 20px;
         font-size: 13px;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         display: flex;
         align-items: center;
         gap: 6px;
-        transition: background 0.25s, box-shadow 0.25s, color 0.25s, border-color 0.25s;
     }
-    .trumps-fab:hover { background: rgba(168,85,247,0.24); box-shadow: 0 0 12px rgba(168,85,247,0.35); }
-    .trumps-fab.empty {
-        background: rgba(168,85,247,0.06);
-        color: rgba(168,85,247,0.65);
-        border-color: rgba(168,85,247,0.25);
-    }
-    .trumps-fab.empty:hover { background: rgba(168,85,247,0.1); box-shadow: none; }
-    #trumps-fab-count {
+    .trumps-fab:hover { box-shadow: 0 0 12px rgba(79,70,229,0.45); }
+    .trumps-fab span:empty {
         display: none;
-        align-items: center;
-        justify-content: center;
-        min-width: 18px;
-        height: 18px;
-        padding: 0 5px;
-        border-radius: 999px;
-        background: #a855f7;
-        color: #fff;
-        font-size: 11px;
-        font-weight: 800;
-        line-height: 1;
-    }
-    #trumps-fab-count:not(:empty) {
-        display: inline-flex;
     }
 
     @keyframes fabPulse {
@@ -1265,33 +1150,6 @@
     .trumps-fab.fab-pulse {
         animation: fabPulse 0.4s ease-out;
     }
-
-    .trumps-fab-row {
-        display: flex;
-        justify-content: center;
-        gap: 10px;
-    }
-
-    @keyframes trumpFabCountBump {
-        0% { transform: scale(1); }
-        40% { transform: scale(1.35); }
-        100% { transform: scale(1); }
-    }
-    #trumps-fab-count.count-bump {
-        animation: trumpFabCountBump 0.35s ease-out;
-    }
-
-    .forfeit-btn {
-        background: transparent;
-        color: #dc2626;
-        border: 1px solid rgba(220,38,38,0.4);
-        border-radius: 999px;
-        padding: 8px 20px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-    }
-    .forfeit-btn:hover { background: rgba(220,38,38,0.08); box-shadow: 0 0 10px rgba(220,38,38,0.3); }
 
     .trumps-drawer-backdrop {
         display: none;
@@ -1344,179 +1202,6 @@
         padding: 8px 0;
     }
 
-    @keyframes trumpFlashPulse {
-        0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-        15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
-        25% { transform: translate(-50%, -50%) scale(1); }
-        80% { opacity: 1; }
-        100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
-    }
-    .trump-flash-reveal {
-        display: none;
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        z-index: 998;
-        pointer-events: none;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        text-align: center;
-    }
-    .trump-flash-reveal.show {
-        display: flex;
-        animation: trumpFlashPulse 1300ms ease-out forwards;
-    }
-    .trump-flash-icon {
-        width: 64px;
-        height: 64px;
-        color: #a855f7;
-        filter: drop-shadow(0 0 16px rgba(168,85,247,0.7));
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .trump-flash-icon .trump-icon {
-        width: 100%;
-        height: 100%;
-    }
-    .trump-flash-icon svg { width: 100%; height: 100%; }
-    .trump-flash-label {
-        font-size: 16px;
-        font-weight: 800;
-        color: #a855f7;
-        text-shadow: 0 0 12px rgba(168,85,247,0.6);
-        letter-spacing: 1px;
-        text-transform: uppercase;
-    }
-
-    @keyframes trumpVignettePulse {
-        0% { opacity: 0; }
-        30% { opacity: 0.55; }
-        100% { opacity: 0; }
-    }
-    .trump-vignette-pulse {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 29;
-        background: radial-gradient(ellipse at center, transparent 55%, rgba(168,85,247,0.55) 100%);
-        opacity: 0;
-    }
-    .trump-vignette-pulse.pulse {
-        animation: trumpVignettePulse 900ms ease-out;
-    }
-
-    #my-trumps {
-        gap: 12px;
-    }
-    #my-trumps .trump-card {
-        width: auto;
-        min-width: 64px;
-        height: auto;
-        min-height: 78px;
-        flex-direction: column;
-        gap: 6px;
-        padding: 10px 8px;
-        border-radius: 12px;
-        border: 1px solid rgba(168,85,247,0.35);
-        background: linear-gradient(160deg, rgba(168,85,247,0.10), rgba(168,85,247,0.02));
-        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-    #my-trumps .trump-card:not(.disabled):hover {
-        border-color: rgba(168,85,247,0.7);
-        box-shadow: 0 4px 14px rgba(168,85,247,0.25);
-        transform: translateY(-2px);
-    }
-    #my-trumps .trump-icon {
-        width: 28px;
-        height: 28px;
-    }
-    .trump-card-label {
-        font-size: 9.5px;
-        font-weight: 700;
-        color: var(--text-main);
-        opacity: 0.75;
-        line-height: 1.15;
-        text-align: center;
-        max-width: 68px;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-    }
-
-    #my-trumps .trump-card.trump-unseen::after {
-        content: '';
-        position: absolute;
-        top: -3px;
-        right: -3px;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        background: #a855f7;
-        box-shadow: 0 0 6px rgba(168,85,247,0.9);
-    }
-
-    .trumps-fab-ring {
-        position: absolute;
-        inset: -3px;
-        width: calc(100% + 6px);
-        height: calc(100% + 6px);
-        pointer-events: none;
-        display: none;
-        overflow: visible;
-    }
-    .trumps-fab.hoard-pulse .trumps-fab-ring { display: block; }
-    .trumps-fab-ring rect {
-        fill: none;
-        stroke: #a855f7;
-        stroke-width: 2.5;
-        stroke-linecap: round;
-        filter: drop-shadow(0 0 3px rgba(168,85,247,0.85));
-        animation: trumpHoardDash 2.2s cubic-bezier(0.45,0,0.15,1) infinite;
-    }
-    @keyframes trumpHoardDash {
-        0% { stroke-dashoffset: 0; stroke-width: 2.5; }
-        85% { stroke-width: 2.5; }
-        92% { stroke-width: 1.6; }
-        100% { stroke-dashoffset: -100; stroke-width: 2.5; }
-    }
-
-    .matchmaking-spinner {
-        width: 44px;
-        height: 44px;
-        display: block;
-        margin: 4px auto 0;
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: matchmakingSpin 2.2s cubic-bezier(0.45, 0, 0.15, 1) infinite;
-    }
-
-    .matchmaking-spinner circle {
-        fill: none;
-        stroke: var(--accent-blue);
-        stroke-width: 3;
-        stroke-linecap: round;
-        transform-origin: center;
-        animation: matchmakingArc 2.2s cubic-bezier(0.45, 0, 0.15, 1) infinite;
-    }
-
-    @keyframes matchmakingSpin {
-        0%   { transform: rotate(0deg); }
-        20%  { transform: rotate(160deg); }
-        50%  { transform: rotate(180deg); }
-        70%  { transform: rotate(340deg); }
-        100% { transform: rotate(360deg); }
-    }
-
-    @keyframes matchmakingArc {
-        0%   { stroke-dasharray: 14 100; }
-        50%  { stroke-dasharray: 78 100; }
-        100% { stroke-dasharray: 14 100; }
-    }
-
     .action-bar {
         display: flex;
         flex-direction: column;
@@ -1550,16 +1235,6 @@
     .hand-value-num {
         font-weight: 800;
         color: var(--text-heading);
-    }
-
-    @keyframes handValuePunch {
-        0% { transform: scale(1); }
-        40% { transform: scale(1.25); color: #a855f7; }
-        100% { transform: scale(1); }
-    }
-    .hand-value-num.value-punch {
-        display: inline-block;
-        animation: handValuePunch 0.4s ease-out;
     }
 
     .target-frac {
@@ -1742,19 +1417,10 @@
         animation: suspenseHandGlow 1400ms ease;
     }
 
-    @keyframes opponentTrumpBadgeBump {
-        0% { transform: scale(1); background: rgba(168,85,247,0.14); }
-        40% { transform: scale(1.25); background: rgba(168,85,247,0.35); }
-        100% { transform: scale(1); background: rgba(168,85,247,0.14); }
-    }
-    .opponent-trump-badge.badge-bump {
-        animation: opponentTrumpBadgeBump 0.5s ease-out;
-    }
-
     @keyframes killerPulse {
-        0% { box-shadow: 0 0 0 0 rgba(var(--killer-glow-rgb, 248,113,113), 0); }
-        35% { box-shadow: 0 0 24px 6px rgba(var(--killer-glow-rgb, 248,113,113), 0.85), 0 0 46px 14px rgba(var(--killer-glow-rgb, 248,113,113), 0.35); }
-        100% { box-shadow: 0 0 0 0 rgba(var(--killer-glow-rgb, 248,113,113), 0); }
+        0% { box-shadow: 0 0 0 0 rgba(248,113,113,0); }
+        35% { box-shadow: 0 0 24px 6px rgba(248,113,113,0.85), 0 0 46px 14px rgba(248,113,113,0.35); }
+        100% { box-shadow: 0 0 0 0 rgba(248,113,113,0); }
     }
 
     #killer-status-bar.pulse {
@@ -1769,137 +1435,6 @@
 
     #killer-status-bar.bless-pulse {
         animation: blessPulse 1.6s ease-out 2;
-    }
-
-    .death-flash-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 1500;
-        pointer-events: none;
-        opacity: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-    .death-flash-overlay.show-saw {
-        background: radial-gradient(ellipse at center, rgba(220,38,38,0.5) 0%, rgba(127,10,10,0.92) 100%);
-        animation: deathFlashPulse 5000ms ease-in-out forwards;
-    }
-    .death-flash-overlay.show-chair {
-        background: radial-gradient(ellipse at center, rgba(56,189,248,0.5) 0%, rgba(3,90,140,0.92) 100%);
-        animation: deathFlashPulse 5000ms ease-in-out forwards;
-    }
-    .death-flash-overlay.show-bomb {
-        background: radial-gradient(ellipse at center, rgba(245,158,11,0.55) 0%, rgba(154,52,18,0.92) 100%);
-        animation: deathFlashPulseDelayed 5000ms ease-in-out forwards;
-    }
-    .death-flash-overlay.show-win {
-        background: radial-gradient(ellipse at center, rgba(250,204,21,0.5) 0%, rgba(161,98,7,0.88) 100%);
-        animation: deathFlashPulse 5000ms ease-in-out forwards;
-    }
-    @keyframes deathFlashPulse {
-        0% { opacity: 0; }
-        8% { opacity: 1; }
-        14% { opacity: 0.8; }
-        20% { opacity: 1; }
-        86% { opacity: 1; }
-        100% { opacity: 0; }
-    }
-    @keyframes deathFlashPulseDelayed {
-        0%, 6% { opacity: 0; }
-        10% { opacity: 1; }
-        86% { opacity: 1; }
-        100% { opacity: 0; }
-    }
-
-    .death-flash-blast {
-        position: fixed;
-        inset: 0;
-        z-index: 1501;
-        background: #fff;
-        opacity: 0;
-        pointer-events: none;
-    }
-    .death-flash-blast.show {
-        animation: bombBlastFlash 350ms ease-out forwards;
-    }
-    @keyframes bombBlastFlash {
-        0% { opacity: 0; }
-        15% { opacity: 1; }
-        100% { opacity: 0; }
-    }
-
-    @keyframes gameRootShake {
-        0%, 100% { transform: translate(0,0); }
-        10% { transform: translate(-6px, 3px); }
-        20% { transform: translate(5px, -4px); }
-        30% { transform: translate(-4px, 4px); }
-        40% { transform: translate(6px, -2px); }
-        50% { transform: translate(-3px, 3px); }
-        60% { transform: translate(4px, -3px); }
-        70% { transform: translate(-2px, 2px); }
-        80% { transform: translate(2px, -1px); }
-        90% { transform: translate(-1px, 1px); }
-    }
-    #game-root.shake {
-        animation: gameRootShake 500ms ease-out;
-    }
-
-    .death-icon-wrap {
-        width: 100px;
-        height: 100px;
-        opacity: 0;
-        transform: scale(0.4);
-    }
-    .death-icon-wrap.reveal {
-        animation: deathIconRevealIn 550ms 900ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-    @keyframes deathIconRevealIn {
-        0% { opacity: 0; transform: scale(0.4); }
-        100% { opacity: 1; transform: scale(1); }
-    }
-
-    .death-icon {
-        display: block;
-        width: 100%;
-        height: 100%;
-        color: #fff;
-        filter: drop-shadow(0 0 18px rgba(255,255,255,0.6));
-    }
-    .death-icon svg { width: 100%; height: 100%; display: block; }
-
-    .death-icon-wrap.loop-saw .death-icon {
-        animation: deathIconSpin 1.7s linear 1450ms infinite;
-    }
-    @keyframes deathIconSpin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
-
-    .death-icon-wrap.loop-chair .death-icon {
-        animation: deathIconShudder 0.45s ease-in-out 1450ms infinite;
-    }
-    @keyframes deathIconShudder {
-        0%, 100% { transform: translateX(0) scale(1); filter: drop-shadow(0 0 18px rgba(255,255,255,0.6)); }
-        25% { transform: translateX(-3px) scale(1.03); filter: drop-shadow(0 0 26px rgba(255,255,255,0.9)); }
-        50% { transform: translateX(3px) scale(0.98); filter: drop-shadow(0 0 18px rgba(255,255,255,0.6)); }
-        75% { transform: translateX(-2px) scale(1.02); filter: drop-shadow(0 0 24px rgba(255,255,255,0.85)); }
-    }
-
-    .death-icon-wrap.loop-bomb .death-icon {
-        animation: deathIconPulseScale 0.6s ease-in-out 1450ms infinite;
-    }
-    @keyframes deathIconPulseScale {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.18); }
-    }
-
-    .death-icon-wrap.loop-win .death-icon {
-        animation: deathIconFloat 1.6s ease-in-out 1450ms infinite;
-    }
-    @keyframes deathIconFloat {
-        0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 18px rgba(250,204,21,0.7)); }
-        50% { transform: translateY(-8px) scale(1.06); filter: drop-shadow(0 0 28px rgba(250,204,21,1)); }
     }
 
     @keyframes betFlash {
@@ -1957,7 +1492,7 @@
         inset: 0;
         pointer-events: none;
         z-index: 30;
-        background: radial-gradient(ellipse at center, transparent 55%, rgba(var(--danger-color-rgb, 220,38,38), 0.55) 100%);
+        background: radial-gradient(ellipse at center, transparent 55%, rgba(220,38,38,0.55) 100%);
         opacity: var(--danger, 0);
         transition: opacity 0.6s ease;
     }
@@ -1965,124 +1500,6 @@
     @keyframes dangerPulse {
         0%, 100% { opacity: var(--danger, 0.6); }
         50% { opacity: calc(var(--danger, 0.6) * 1.3); }
-    }
-
-    @keyframes elementBump {
-        0% { transform: scale(1); }
-        35% { transform: scale(1.12); }
-        60% { transform: scale(0.96); }
-        100% { transform: scale(1); }
-    }
-    .bump-pulse {
-        animation: elementBump 0.35s ease-out;
-    }
-
-    @keyframes sawSpin {
-        0% { transform: translate(-50%, -50%) rotate(0deg); }
-        100% { transform: translate(-50%, -50%) rotate(360deg); }
-    }
-    .saw-marker.spin-click {
-        animation: sawIntensityPulse calc(2.6s - var(--saw-intensity, 0) * 1.8s) ease-in-out infinite, sawSpin 0.5s ease-in-out;
-    }
-
-    @keyframes chairJolt {
-        0%, 100% { transform: translateX(0) rotate(0deg); }
-        20% { transform: translateX(-2px) rotate(-5deg); }
-        40% { transform: translateX(2px) rotate(5deg); }
-        60% { transform: translateX(-2px) rotate(-3deg); }
-        80% { transform: translateX(1px) rotate(2deg); }
-    }
-    .killer-label-icon.jolt-click {
-        animation: chairJolt 0.4s ease-in-out;
-    }
-
-    @keyframes bombWobble {
-        0%, 100% { transform: scale(1) rotate(0deg); }
-        30% { transform: scale(1.15) rotate(-6deg); }
-        60% { transform: scale(1.05) rotate(6deg); }
-        100% { transform: scale(1) rotate(0deg); }
-    }
-    .killer-label-icon.wobble-click {
-        animation: bombWobble 0.4s ease-in-out;
-    }
-
-    @keyframes particleBurst {
-        0% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
-        100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.3); opacity: 0; }
-    }
-    .game-particle {
-        position: absolute;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        pointer-events: none;
-        animation: particleBurst 0.65s ease-out forwards;
-    }
-
-    @keyframes emberRise {
-        0% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
-        100% { transform: translate(calc(-50% + var(--dx)), calc(-50% - 34px)) scale(0.4); opacity: 0; }
-    }
-    .game-ember {
-        position: absolute;
-        width: 4px;
-        height: 9px;
-        border-radius: 2px;
-        pointer-events: none;
-        animation: emberRise 0.85s ease-out forwards;
-    }
-
-    .saw-marker.intro-sweep {
-        transform: translate(calc(-50% + var(--saw-intro-offset, 0px)), -50%);
-        animation: sawIntensityPulse 2.6s ease-in-out infinite;
-    }
-
-    @keyframes chairIntroScan {
-        0% { left: -20%; }
-        100% { left: 120%; }
-    }
-    .voltage-panel.intro-surge {
-        overflow: hidden;
-    }
-    .voltage-panel.intro-surge::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: -20%;
-        width: 20%;
-        background: linear-gradient(90deg, transparent, rgba(56,189,248,0.9), transparent);
-        animation: chairIntroScan 0.9s ease-in-out infinite alternate;   /* CHANGED — added alternate */
-        pointer-events: none;
-    }
-
-    @keyframes bombIntroArmSweep {
-        0% { left: -25%; }
-        100% { left: 125%; }
-    }
-    .wire-backing.intro-arm-sweep {
-        position: relative;
-        overflow: hidden;
-    }
-    .wire-backing.intro-arm-sweep::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: -25%;
-        width: 25%;
-        background: linear-gradient(90deg, transparent, rgba(245,158,11,0.85), transparent);
-        animation: bombIntroArmSweep 0.9s ease-in-out infinite alternate;
-        pointer-events: none;
-    }
-
-    @keyframes wireIntroArm {
-        0%, 100% { stroke: #fbbf24; }
-        33% { stroke: #f87171; }
-        66% { stroke: #4ade80; }
-    }
-    .wire-core.intro-arm {
-        animation: wireIntroArm 1.3s ease-in-out infinite;
     }
 
     .gameover-headline {
@@ -2102,179 +1519,14 @@
         color: #f87171;
         text-shadow: 0 0 20px rgba(248,113,113,0.85), 0 0 46px rgba(248,113,113,0.45);
     }
-    .gameover-badge {
-        width: 72px;
-        height: 72px;
-        margin: 0 auto 14px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 16px;
-        box-sizing: border-box;
-    }
-    .gameover-badge svg { width: 100%; height: 100%; display: block; }
-    .gameover-badge.badge-win {
-        background: rgba(250,204,21,0.12);
-        color: #eab308;
-        box-shadow: 0 0 20px rgba(250,204,21,0.3);
-    }
-    .gameover-badge.badge-saw {
-        background: rgba(220,38,38,0.12);
-        color: #f87171;
-        box-shadow: 0 0 20px rgba(220,38,38,0.3);
-    }
-    .gameover-badge.badge-chair {
-        background: rgba(56,189,248,0.12);
-        color: #38bdf8;
-        box-shadow: 0 0 20px rgba(56,189,248,0.3);
-    }
-    .gameover-badge.badge-bomb {
-        background: rgba(245,158,11,0.12);
-        color: #f59e0b;
-        box-shadow: 0 0 20px rgba(245,158,11,0.3);
-    }
-    @keyframes gameoverBadgePop {
-        0% { transform: scale(0.4); opacity: 0; }
-        60% { transform: scale(1.12); opacity: 1; }
-        100% { transform: scale(1); }
-    }
-    .gameover-badge.pop {
-        animation: gameoverBadgePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
     .gameover-sub { text-align: center; font-size: 14px; color: var(--text-main); opacity: 0.75; margin: 0 0 16px; }
-    .gameover-stats {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin: 0 auto 4px;
-        max-width: 360px;
-        width: 100%;
-    }
+    .gameover-stats { display: flex; flex-direction: column; gap: 8px; margin: 0 auto 4px; max-width: 280px; }
     .gameover-stat-row {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        font-size: 14px;
-        color: var(--text-main);
-        padding: 10px 14px;
-        border-radius: 8px;
+        display: flex; justify-content: space-between; font-size: 13px;
+        color: var(--text-main); padding: 8px 12px; border-radius: 8px;
         background: rgba(128,128,128,0.08);
     }
-    .gameover-stat-row span:first-child {
-        flex-shrink: 0;
-    }
-    .gameover-stat-row span:last-child {
-        font-weight: 700;
-        color: var(--text-heading);
-        text-align: right;
-    }
-
-    .lobby-info-row {
-        display: flex;
-        gap: 8px;
-        margin: 10px 0 4px;
-    }
-    .lobby-info-btn {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 10px 12px;
-        background: rgba(79,70,229,0.08);
-        color: var(--accent-blue);
-        border: 1px solid rgba(79,70,229,0.25);
-        border-radius: 10px;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-    }
-    .lobby-info-btn:hover { background: rgba(79,70,229,0.15); }
-    .lobby-info-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
-
-    .quick-rules-icon-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        background: rgba(79,70,229,0.08);
-        color: var(--accent-blue);
-        border: 1px solid rgba(79,70,229,0.25);
-        border-radius: 10px;
-        cursor: pointer;
-        flex-shrink: 0;
-    }
-    .quick-rules-icon-btn svg { width: 17px; height: 17px; }
-
-    .htp-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.6);
-        z-index: 2000;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-    .htp-overlay.open { display: flex; }
-    .htp-modal {
-        background: var(--footer-bg);
-        border: 1px solid rgba(128,128,128,0.2);
-        border-radius: 16px;
-        padding: 22px;
-        max-width: 460px;
-        width: 100%;
-        max-height: 80vh;
-        overflow-y: auto;
-    }
-    .htp-modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .htp-modal-title { font-size: 17px; font-weight: 800; color: var(--text-main); }
-    .htp-modal-close { background: none; border: none; color: var(--text-main); opacity: 0.6; font-size: 18px; cursor: pointer; }
-    .htp-section { margin-bottom: 18px; }
-    .htp-section:last-child { margin-bottom: 0; }
-    .htp-section-label {
-        font-size: 11px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.07em;
-        color: #a855f7;
-        margin-bottom: 8px;
-    }
-    .htp-section p { font-size: 13px; color: var(--text-main); line-height: 1.6; margin: 0 0 6px; }
-    .htp-killer-row { display: flex; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--text-main); line-height: 1.5; }
-    .htp-killer-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
-
-    .qr-strip-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0,0,0,0.5);
-        z-index: 2000;
-        align-items: flex-end;
-        justify-content: center;
-        padding: 16px;
-    }
-    .qr-strip-overlay.open { display: flex; }
-    .qr-strip {
-        background: var(--footer-bg);
-        border: 1px solid rgba(168,85,247,0.25);
-        border-radius: 14px;
-        padding: 14px 16px;
-        max-width: 440px;
-        width: 100%;
-        max-height: 70vh;
-        overflow-y: auto;
-    }
-    .qr-strip-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .qr-strip-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.07em; color: #a855f7; }
-    .qr-strip-close { background: none; border: none; color: var(--text-main); opacity: 0.6; font-size: 14px; cursor: pointer; }
-    .qr-strip-list { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--text-main); line-height: 1.5; }
-    .qr-strip-list b { color: var(--text-main); }
-    .qr-saw b { color: #f87171; }
-    .qr-chair b { color: #38bdf8; }
-    .qr-bomb b { color: #fbbf24; }
+    .gameover-stat-row span:last-child { font-weight: 700; color: var(--text-heading); }
 
     @keyframes rainbow-border {
         0%   { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
@@ -2305,16 +1557,7 @@
 <body>
     <div class="content-wrapper">
         <h1>Twenty One</h1>
-        <div class="nav-pill-row">
-            <a class="nav-pill" href="https://tannerplayz.com/games">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                Back to Games
-            </a>
-            <a class="nav-pill" target="_blank" href="https://servers.tannerplayz.com/twenty-one">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg>
-                Server Status
-            </a>
-        </div>
+        <a class="link" href="https://tannerplayz.com/games">Back to Games</a>
 
         <div id="game-root">
 
@@ -2323,16 +1566,6 @@
                 <div class="divider"></div>
                 <div class="game-card">
                     <p class="lobby-subtitle"><strong>Blackjack duel with killers &amp; trump cards &bull; 2 players</strong></p>
-                    <div class="lobby-info-row">
-                        <button class="lobby-info-btn" id="how-to-play-btn" type="button">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                            How to Play
-                        </button>
-                        <button class="lobby-info-btn" id="quick-rules-lobby-btn" type="button">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
-                            Quick Rules
-                        </button>
-                    </div>
                     <label class="form-label">Your username</label>
                     <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
 
@@ -2399,10 +1632,8 @@
                     </div>
 
                     <div id="waiting-for-opponent" style="display:none;text-align:center;padding:8px 0;">
-                        <svg class="matchmaking-spinner" viewBox="0 0 44 44">
-                            <circle cx="22" cy="22" r="18" pathLength="100"></circle>
-                        </svg>
-                        <p style="font-size:13px;color:var(--text-main);opacity:0.7;margin-top:6px;">Waiting for an opponent to join...</p>
+                        <p style="font-size:13px;color:var(--text-main);opacity:0.7;">Waiting for an opponent to join...</p>
+                        <button class="btn-secondary" id="waiting-play-bot-btn" style="margin-top:10px;">Play against a bot instead</button>
                     </div>
 
                     <div id="host-settings" style="display:none;">
@@ -2471,8 +1702,6 @@
 
                 <div class="danger-vignette" id="danger-vignette"></div>
 
-                <div class="trump-vignette-pulse" id="trump-vignette-pulse"></div>
-
                 <div class="game-card" id="match-info-bar">
                     <div class="match-info-row">
                         <div class="match-info-stat">
@@ -2520,11 +1749,6 @@
                     <div class="round-suspense-text">And the winner is...</div>
                 </div>
 
-                <div class="trump-flash-reveal" id="trump-flash-reveal">
-                    <div class="trump-flash-icon" id="trump-flash-icon"></div>
-                    <div class="trump-flash-label" id="trump-flash-label"></div>
-                </div>
-
                 <div class="game-card" id="killer-status-bar">
                     <div class="trump-section-header" id="killer-bar-toggle">
                         <p class="hand-owner-label" style="margin:0;">Killer Status</p>
@@ -2547,7 +1771,7 @@
                         </div>
 
                         <div class="killer-display" id="killer-chair">
-                            <p class="killer-label"><span class="killer-label-icon" id="chair-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</p>
+                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</p>
 
                             <div class="chair-player-block">
                                 <div class="chair-player-header">
@@ -2567,15 +1791,14 @@
                         </div>
 
                         <div class="killer-display" id="killer-bomb">
-                            <p class="killer-label"><span class="killer-label-icon" id="bomb-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</p>
-                            <p class="bomb-strike-caption">Two strikes end the match — there's no third chance.</p>
+                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</p>
 
                             <div class="bomb-player-block">
                                 <div class="bomb-player-header">
                                     <span id="bomb-name-me"></span>
                                     <span class="bomb-wire-count" id="bomb-wires-me"></span>
                                 </div>
-                                <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-me"></div></div>
+                                <div class="wire-panel" id="bomb-wire-panel-me"></div>
                                 <div class="strike-track" id="bomb-strike-track-me"></div>
                             </div>
 
@@ -2584,7 +1807,7 @@
                                     <span id="bomb-name-opp"></span>
                                     <span class="bomb-wire-count" id="bomb-wires-opp"></span>
                                 </div>
-                                <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-opp"></div></div>
+                                <div class="wire-panel" id="bomb-wire-panel-opp"></div>
                                 <div class="strike-track" id="bomb-strike-track-opp"></div>
                             </div>
                         </div>
@@ -2593,7 +1816,7 @@
 
                 <div class="game-card" id="hands-card">
                     <div class="hand-section" id="opponent-hand-section">
-                        <p class="hand-owner-label" id="opponent-hand-label"><span id="opponent-name-text">Opponent</span> <span class="opponent-trump-badge" id="opponent-trump-badge"></span> <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span></p>
+                        <p class="hand-owner-label" id="opponent-hand-label"><span id="opponent-name-text">Opponent</span> <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span></p>
                         <div class="hand-row" id="opponent-hand"></div>
                         <p class="hand-value" id="opponent-hand-value"></p>
                     </div>
@@ -2617,16 +1840,7 @@
 
                 <div class="game-card action-bar">
                     <div class="trumps-fab-row">
-                        <button class="trumps-fab" id="trumps-fab" type="button">
-                            Trumps <span id="trumps-fab-count"></span>
-                            <svg class="trumps-fab-ring" viewBox="0 0 130 40" preserveAspectRatio="none">
-                                <rect x="1.25" y="1.25" width="127.5" height="37.5" rx="19" ry="19" pathLength="100" stroke-dasharray="24 76"/>
-                            </svg>
-                        </button>
-                        <button class="quick-rules-icon-btn" id="quick-rules-game-btn" type="button" aria-label="Quick Rules">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
-                        </button>
-                        <button class="forfeit-btn" id="forfeit-btn" type="button">Forfeit</button>
+                        <button class="trumps-fab" id="trumps-fab" type="button">Trumps <span id="trumps-fab-count"></span></button>
                     </div>
                     <div class="mini-table-trumps-row">
                         <div class="trump-row-mini" id="my-table-trumps"></div>
@@ -2647,7 +1861,6 @@
             <div class="screen" id="screen-gameover">
                 <div class="divider"></div>
                 <div class="game-card" style="text-align:center;">
-                    <div class="gameover-badge" id="gameover-badge"></div>
                     <p class="gameover-headline" id="gameover-headline"></p>
                     <p class="gameover-sub" id="gameover-sub"></p>
                     <div class="gameover-stats" id="gameover-stats"></div>
@@ -2660,40 +1873,11 @@
                 </div>
             </div>
 
-            <div class="killer-pick-backdrop" id="killer-pick-backdrop"></div>
-            <div class="killer-pick-modal" id="killer-pick-modal">
-                <p class="killer-pick-title">Choose a killer</p>
-                <div class="killer-pick-btn-row">
-                    <button class="killer-pick-btn" data-killer="saw"><span class="killer-pick-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg></span> The Saw</button>
-                    <button class="killer-pick-btn" data-killer="chair"><span class="killer-pick-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</button>
-                    <button class="killer-pick-btn" data-killer="bomb"><span class="killer-pick-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</button>
-                </div>
-            </div>
-
-            <div class="confirm-modal-backdrop" id="forfeit-confirm-backdrop"></div>
-            <div class="confirm-modal" id="forfeit-confirm-modal">
-                <p class="confirm-modal-title">Forfeit the match?</p>
-                <p class="confirm-modal-body">This ends the game immediately and counts as a loss.</p>
-                <div class="confirm-modal-btn-row">
-                    <button class="btn-secondary" id="forfeit-cancel-btn" type="button">Cancel</button>
-                    <button class="btn-primary forfeit-confirm-btn" id="forfeit-confirm-btn" type="button">Forfeit</button>
-                </div>
-            </div>
-
         </div>
 
-        <div class="divider"></div>
-
-        <h2>About Twenty One</h2>
-        <p>
-            Twenty One is a free, browser-based two-player card duel that takes the basic push-your-luck feel of blackjack and adds a killer that punishes whoever keeps losing. Hit or stand to get as close to the target number as you can without going over, and every round you lose pushes your side closer to elimination — whether that's a blade creeping down a track, a chair building charge, or a bomb with a wire that might be live.
-        </p>
-        <p>
-            On top of that, trump cards drop into both players' hands as the match goes on, letting you shift the target number, change the bet, or mess with your opponent's hand entirely. Five different game modes change how trumps behave — from Quickdraw, where every trump fires the instant you draw it, to Cipher, where trump identities stay hidden until someone plays one.
-        </p>
-        <p>
-            No account is required to play. Create a private room to play with a friend and pick your own killer and game mode, jump into quick matchmaking for an instant duel, or play solo against a bot when nobody else is around. The site is completely free, ad-free, and works on both desktop and mobile.
-        </p>
+        <div style="display:flex;gap:10px;margin-top:8px;">
+            <a target="_blank" class="link" href="https://servers.tannerplayz.com/twenty-one" style="display:block;text-align:center;margin-top:8px;">Server Status</a>
+        </div>
 
         <div class="divider"></div>
 
@@ -2707,77 +1891,9 @@
                 <a href="https://servers.tannerplayz.com">Servers</a>
             </nav>
             <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
-            <div class="toggle-container">
-                <span>Dark Mode</span>
-                <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
-                    <div class="switch-handle"></div>
-                </button>
-            </div>
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
 
     </div>
-
-    <div class="death-flash-overlay" id="death-flash-overlay">
-        <div class="death-icon-wrap" id="death-icon-wrap">
-            <span class="death-icon" id="death-icon"></span>
-        </div>
-    </div>
-    <div class="death-flash-blast" id="death-flash-blast"></div>
-
-    <div class="htp-overlay" id="htp-overlay">
-        <div class="htp-modal">
-            <div class="htp-modal-header">
-                <span class="htp-modal-title">How to Play Twenty One</span>
-                <button class="htp-modal-close" id="htp-close" type="button" aria-label="Close">&#10005;</button>
-            </div>
-            <div class="htp-section">
-                <div class="htp-section-label">Overview</div>
-                <p>Two players duel head to head. Each round, hit or stand to get as close to the target number as possible without going over. Whoever loses a round pays for it against the killer — lose too many and you're out.</p>
-            </div>
-            <div class="htp-section">
-                <div class="htp-section-label">Basic play</div>
-                <p><b>Hit</b> draws another card. <b>Stand</b> locks in your total. Closest to the target without busting wins the round — if you both bust, whoever's over by the smaller amount still wins. Equal totals tie. Running out of time on your turn loses you the round outright.</p>
-            </div>
-            <div class="htp-section">
-                <div class="htp-section-label">Killers</div>
-                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#f87171;"></span><span><b style="color:var(--text-heading, #fff);">The Saw</b> — sits at the center of a 10-space track between both players. Every round you lose pushes the blade toward you by the current bet. Get pushed the full 10 spaces and it reaches you.</span></div>
-                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#38bdf8;"></span><span><b style="color:var(--text-heading, #fff);">The Chair</b> — every round you lose adds charge equal to the current bet. Hit 16 charges and it's over.</span></div>
-                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#fbbf24;"></span><span><b style="color:var(--text-heading, #fff);">The Bomb</b> — losing a round cuts one of your 14 wires at random. The number of bad wires that round equals the current bet, so a higher bet means a riskier cut. Two bad cuts and the match ends.</span></div>
-            </div>
-            <div class="htp-section">
-                <div class="htp-section-label">Trump cards</div>
-                <p>Starting round 2, you draw two trump cards at the beginning of every round, and more can appear as you play. They can change the target number, the bet, your hand, or your opponent's. There are dozens of them — tap any trump card in your hand during a match to see exactly what it does.</p>
-            </div>
-            <div class="htp-section">
-                <div class="htp-section-label">Game modes</div>
-                <p><b>Quickdraw</b> — trumps play themselves the instant you get them.</p>
-                <p><b>Cipher</b> — trump identities are hidden as symbols until played.</p>
-                <p><b>Mind Reader</b> — adds a third action: guess your opponent's exact total. Guess right and they lose the round instantly; guess wrong and you do.</p>
-                <p><b>Mirror</b> — every trump you get, your opponent gets too.</p>
-                <p><b>Blitz</b> — a shared time bank instead of a per-turn timer.</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="qr-strip-overlay" id="qr-strip-overlay">
-        <div class="qr-strip">
-            <div class="qr-strip-header">
-                <span class="qr-strip-title">Quick Rules</span>
-                <button class="qr-strip-close" id="qr-strip-close" type="button" aria-label="Close">&#10005;</button>
-            </div>
-            <div class="qr-strip-list">
-                <div><b>Goal</b> — Hit or Stand to get as close to the Target as possible without going over.</div>
-                <div><b>Hit</b> — draw another card. <b>Stand</b> — lock in your total for the round.</div>
-                <div>Closest to the Target without busting wins the round. If you both bust, whoever's over by less still wins. Equal totals tie.</div>
-                <div>Running out of time on your turn loses you the round outright.</div>
-                <div class="qr-saw"><b>The Saw</b> — the blade moves toward whoever's losing more, by the current bet. Get pushed 10 spaces and it reaches you.</div>
-                <div class="qr-chair"><b>The Chair</b> — losing rounds builds your charge. Max it out and you're out.</div>
-                <div class="qr-bomb"><b>The Bomb</b> — losing a round risks cutting a bad wire. 2 strikes and you're out.</div>
-                <div><b>Trump cards</b> — bend the rules in your favor. Tap any trump in your hand to see what it does.</div>
-            </div>
-        </div>
-    </div>
-
 </body>
 </html>

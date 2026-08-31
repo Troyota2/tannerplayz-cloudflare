@@ -13,7 +13,6 @@
     <link rel="canonical" href="https://tannerplayz.com/games">
     <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
     <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <script src="https://tannerplayz.com/theme.js"></script>
     <link rel="stylesheet" href="https://tannerplayz.com/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,8 +86,8 @@
         }
 
         .badge-live {
-            background: rgba(16, 185, 129, 0.12);
-            color: #059669;
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
             border: 1px solid rgba(16, 185, 129, 0.3);
         }
 
@@ -96,11 +95,6 @@
             background: rgba(128,128,128,0.1);
             color: var(--text-main);
             border: 1px solid rgba(128,128,128,0.2);
-        }
-
-        [data-theme="dark"] .badge-live {
-            background: rgba(16, 185, 129, 0.15);
-            color: #34d399;
         }
 
         .game-description {
@@ -198,6 +192,12 @@
 
         <div class="games-hero">
             <h1>Games</h1>
+            <div class="nav-pill-row">
+                <a class="nav-pill" href="https://tannerplayz.com">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    Home
+                </a>
+            </div>
             <p>A small collection of games made by and hosted on TannerPlayz.</p>
         </div>
 
@@ -273,12 +273,6 @@
                 <a href="https://servers.tannerplayz.com">Servers</a>
             </nav>
             <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
-            <div class="toggle-container">
-                <span>Dark Mode</span>
-                <button id="themeToggleBtn" type="button" aria-label="Toggle dark mode">
-                    <div class="switch-handle"></div>
-                </button>
-            </div>
             <p>&copy; 2026 TannerPlayz</p>
         </footer>
     </div>
