@@ -8,6 +8,17 @@ if (!localStorage.getItem('tienlen_device_id')) {
 }
 const deviceId = localStorage.getItem('tienlen_device_id');
 
+// Remember the last username used so players don't have to retype it
+const USERNAME_STORAGE_KEY = 'tienlen_last_username';
+window.addEventListener('load', () => {
+    const usernameInput = document.getElementById('username-input');
+    const savedName = localStorage.getItem(USERNAME_STORAGE_KEY);
+    if (savedName) usernameInput.value = savedName;
+    usernameInput.addEventListener('input', () => {
+        localStorage.setItem(USERNAME_STORAGE_KEY, usernameInput.value.trim());
+    });
+});
+
 // --- SOUNDS ---
 const SOUND_SRCS = {
   selectCard:   'https://tannerplayz.com/tien-len/assets/sound-effects/selectCard.wav',
@@ -707,7 +718,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   if (prevTimerActive !== nowTimerActive) {
     showTimerStatusToast(nowTimerActive
       ? '⏳ Turn timer enabled'
-      : '⏸ Turn timer paused — not enough players');
+      : '⏸ Turn timer paused');
       
     if (!nowTimerActive) {
       updateVisualTimer(false);
@@ -992,8 +1003,8 @@ function renderWaitingPlayers(players) {
     if (player) {
       const isDisconnected = player.status === 'disconnected';
       const isMe = player.id === myPlayerId;
-      const isHost = player.id === hostId;
-      const iAmHost = myPlayerId === hostId;
+      const isHost = player.id === hostId && !isRoomPublic;
+      const iAmHost = myPlayerId === hostId && !isRoomPublic;
       slot.style.opacity = isDisconnected ? '0.4' : '1';
       slot.innerHTML = `
         <div class="avatar ${isDisconnected ? 'empty' : ''}">${player.name[0].toUpperCase()}</div>
