@@ -63,11 +63,24 @@
     }
 
     .tutorial-instruction-card {
-        background: rgba(79,70,229,0.08);
-        border: 1px solid rgba(79,70,229,0.3);
-        border-radius: 14px;
-        padding: 14px 16px;
-        margin-bottom: 12px;
+        position: fixed;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(560px, calc(100vw - 24px));
+        background: var(--footer-bg);
+        border: 1px solid rgba(79,70,229,0.35);
+        border-top: none;
+        border-radius: 0 0 14px 14px;
+        padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+        z-index: 300;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+    }
+    .tutorial-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
     }
     .tutorial-step-count {
         font-size: 11px;
@@ -75,7 +88,19 @@
         text-transform: uppercase;
         letter-spacing: 0.07em;
         color: var(--accent-blue);
-        margin: 0 0 6px;
+        margin: 0;
+    }
+    #tutorial-card-body {
+        overflow: hidden;
+        max-height: 240px;
+        opacity: 1;
+        margin-top: 8px;
+        transition: max-height 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease;
+    }
+    #tutorial-card-body.collapsed {
+        max-height: 0;
+        opacity: 0;
+        margin-top: 0;
     }
     .tutorial-instruction-text {
         font-size: 14px;
@@ -2602,9 +2627,14 @@
                 <div class="divider"></div>
 
                 <div class="tutorial-instruction-card" id="tutorial-instruction-card" style="display:none;">
-                    <p class="tutorial-step-count" id="tutorial-step-count"></p>
-                    <p class="tutorial-instruction-text" id="tutorial-instruction-text"></p>
-                    <button class="btn-primary" id="tutorial-next-btn" style="display:none;">Next</button>
+                    <div class="tutorial-card-header" id="tutorial-card-header">
+                        <p class="tutorial-step-count" id="tutorial-step-count"></p>
+                        <span class="collapse-icon" id="tutorial-collapse-icon">▾</span>
+                    </div>
+                    <div id="tutorial-card-body">
+                        <p class="tutorial-instruction-text" id="tutorial-instruction-text"></p>
+                        <button class="btn-primary" id="tutorial-next-btn" style="display:none;">Next</button>
+                    </div>
                 </div>
 
                 <div class="danger-vignette" id="danger-vignette"></div>
@@ -2824,15 +2854,15 @@
 
         <h2>Why I Built This</h2>
         <div class="why-section">
-            <h3>Blackjack, but somebody has to lose something</h3>
+            <h3>Blackjack, but your life is on the line</h3>
             <p>
-                I wanted a duel with the same push-your-luck tension as blackjack, but with real stakes attached to losing — not just points. That's where the killers came from: every round you lose pushes you closer to whichever one you're playing against, whether that's a blade creeping down a track, a chair racking up charge, or a bomb with a wire that might be live.
+                I played a game called Twenty One on Roblox, which was itself inspired by the 21 minigame from Resident Evil 7, and loved the idea of blackjack with your life as the bet. The saw and electric chair were such cool mechanics that I decided to build on them with a bomb that goes off if you cut the wrong wire.
             </p>
             <p>
-                Trump cards layer strategy on top of that. As the match goes on, both players draw cards that can shift the target number, change the bet, or mess with an opponent's hand outright — and five different game modes change how those trumps behave, from Quickdraw firing them the instant they're drawn to Cipher hiding their identity until someone plays one.
+                Trump cards layer strategy on top of what's otherwise a luck-based gambling game. As the match goes on, both players draw cards that can shift the target number, change the bet, or mess with an opponent's hand outright. On top of that, I've added five different game modes that change how those trumps behave — from Quickdraw, which fires them the instant they're drawn, to Cipher, which hides their identity until someone plays one.
             </p>
             <p>
-                It runs entirely in your browser, no account required, completely free and ad-free.
+                Best of all, it runs entirely in your browser — no account required, completely free and ad-free — and fits snugly on your computer or phone screen.
             </p>
             <div class="feature-pill-row">
                 <span class="feature-pill">✓ No ads</span>

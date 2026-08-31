@@ -76,6 +76,7 @@ let trumpFlashActive = false;
 let trumpFabDisplayedCount = 0;
 let lastOpponentTrumpCount = null;
 let isTutorialSession = false;
+let lastTutorialStepId = null;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -528,6 +529,21 @@ document.getElementById('tutorial-basics-btn').addEventListener('click', () => {
 document.getElementById('tutorial-next-btn').addEventListener('click', () => {
     socket.emit('tutorial_next', { code: roomCode });
 });
+
+document.getElementById('tutorial-card-header').addEventListener('click', () => {
+    const body = document.getElementById('tutorial-card-body');
+    const icon = document.getElementById('tutorial-collapse-icon');
+    body.classList.toggle('collapsed');
+    icon.classList.toggle('collapsed');
+    syncTutorialCardOffset();
+});
+
+function syncTutorialCardOffset() {
+    const card = document.getElementById('tutorial-instruction-card');
+    const screenGame = document.getElementById('screen-game');
+    if (!card || !screenGame) return;
+    screenGame.style.paddingTop = card.style.display === 'none' ? '' : `${card.offsetHeight + 12}px`;
+}
 
 document.querySelectorAll('.killer-ban-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2079,19 +2095,33 @@ function renderGameState(data) {
     currentPlayers = data.players;
 
     const tutorialCard = document.getElementById('tutorial-instruction-card');
+    const tutorialCardBody = document.getElementById('tutorial-card-body');
+    const tutorialCollapseIcon = document.getElementById('tutorial-collapse-icon');
     if (data.tutorialComplete) {
         tutorialCard.style.display = 'block';
+        if (lastTutorialStepId !== 'complete') {
+            tutorialCardBody.classList.remove('collapsed');
+            tutorialCollapseIcon.classList.remove('collapsed');
+        }
+        lastTutorialStepId = 'complete';
         document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
         document.getElementById('tutorial-instruction-text').textContent = "That covers the basics — more lessons are coming soon. Head back to the lobby to try a real match.";
         document.getElementById('tutorial-next-btn').style.display = 'none';
     } else if (data.isTutorial && data.tutorialStep) {
         tutorialCard.style.display = 'block';
+        if (lastTutorialStepId !== data.tutorialStep.id) {
+            tutorialCardBody.classList.remove('collapsed');
+            tutorialCollapseIcon.classList.remove('collapsed');
+        }
+        lastTutorialStepId = data.tutorialStep.id;
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
         document.getElementById('tutorial-instruction-text').textContent = data.tutorialStep.instruction;
         document.getElementById('tutorial-next-btn').style.display = data.tutorialStep.requiresAction === null ? 'block' : 'none';
     } else {
         tutorialCard.style.display = 'none';
+        lastTutorialStepId = null;
     }
+    syncTutorialCardOffset();
 
     lastGameStateData = data;
     trumpPlayLocked = false;
@@ -2698,7 +2728,8 @@ socket.on('game_started', (data) => {
     trumpToastActive = false;
     document.getElementById('trump-toast').classList.remove('visible', 'toast-fail');
     botRematchReady = false;
-    pendingKillerBarIntro = true;
+    pendingKillerBarIntro = !isTutorialSession;
+    isTutorialSession = false;
     pendingAutoScroll = true;
     seenTrumpCount = 0;
     lastOpponentTrumpCount = null;
