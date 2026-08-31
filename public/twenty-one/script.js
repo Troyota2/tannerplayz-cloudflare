@@ -2675,6 +2675,11 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', (data) => {
+    if (data.code && data.tutorialPlayerId !== undefined) {
+        roomCode = data.code;
+        myPlayerId = data.tutorialPlayerId;
+        hostId = data.tutorialPlayerId;
+    }
     const banner = document.getElementById('round-banner');
     banner.classList.remove('visible', 'win', 'lose', 'tie');
     banner.textContent = '';
