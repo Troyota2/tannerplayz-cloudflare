@@ -115,6 +115,8 @@ function playSound(name) {
 let myPlayerId = null;
 let hostId = null;
 let roomCode = null;
+let isRoomPublic = false;
+let pendingMatchmakingCreate = false;
 let myHand = [];
 let selectedCards = [];
 let currentGameState = null;
@@ -135,6 +137,19 @@ let timerCurrentPlayerId = null;
 let prevTimerActive = null;
 let yourTurnSoundPlayedFor = null;
 let winGameSoundPlayed = false;
+let gameOverTransitionTimer = null;
+const GAME_OVER_TRANSITION_DELAY_MS = 3400;
+
+function showTlGameoverBanner(winner) {
+  const el = document.getElementById('tl-gameover-banner');
+  if (!el) return;
+  const won = winner?.id === myPlayerId;
+  const winnerName = winner?.name ?? winner;
+  el.textContent = won ? 'You Won!' : `${winnerName} Won!`;
+  el.className = 'tl-gameover-banner';
+  void el.offsetWidth;
+  el.classList.add('visible', won ? 'win' : 'lose');
+}
 function setActiveGameSession(val) {
   if (val) {
     sessionStorage.setItem('activeGameSession', '1');
@@ -216,66 +231,24 @@ function updateToggleVisual(prefix, isChecked, isBlue = false) {
   }
 }
 
-function updateLobbySettingsUI() {
-  const publicToggle = document.getElementById('public-toggle');
+// Syncs the visual state of the waiting-room's match-settings toggles.
+// The panel itself is only ever shown for private rooms (see updateStartButton),
+// so there's no public/private locking logic needed here anymore.
+function updateWaitingSettingsVisual() {
   const assistToggle = document.getElementById('assist-mode-toggle');
   const perfectBotsToggle = document.getElementById('perfect-bots-toggle');
   const timerToggle = document.getElementById('timer-toggle');
-
-  const assistContainer = document.getElementById('assist-mode-container');
-  const assistDesc = document.getElementById('assist-desc');
-  const botsContainer = document.getElementById('perfect-bots-container');
-  const botsDesc = document.getElementById('bots-desc');
-  const timerContainer = document.getElementById('timer-toggle-container');
-  const timerDesc = document.getElementById('timer-desc');
-
-  if (!publicToggle) return;
-
-  const isPublic = publicToggle.checked;
-  updateToggleVisual('public', isPublic, true);
-
-  if (isPublic) {
-    // LOCK private-only options
-    assistToggle.disabled = true;
-    perfectBotsToggle.disabled = true;
-    timerToggle.disabled = true;
-    
-    // Visual "Gray Out"
-    [assistContainer, assistDesc, botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => {
-      if(el) el.style.opacity = "0.5";
-    });
-
-    // Force Assist/Perfect Bots OFF
-    assistToggle.checked = false;
-    perfectBotsToggle.checked = false;
-    updateToggleVisual('assist', false);
-    updateToggleVisual('bots', false);
-
-    // Force Turn Timer ON
-    timerToggle.checked = true;
-    updateToggleVisual('timer', true);
-
-  } else {
-    // UNLOCK private-only options
-    [assistToggle, perfectBotsToggle, timerToggle].forEach(t => t.disabled = false);
-    
-    // Visual "Wake Up"
-    [assistContainer, assistDesc, botsContainer, botsDesc, timerContainer, timerDesc].forEach(el => {
-      if(el) el.style.opacity = "1";
-    });
-  }
+  if (assistToggle) updateToggleVisual('assist', assistToggle.checked);
+  if (perfectBotsToggle) updateToggleVisual('bots', perfectBotsToggle.checked);
+  if (timerToggle) updateToggleVisual('timer', timerToggle.checked);
 }
 
 // Attach listeners once the window loads
 window.addEventListener('load', () => {
-  const pub = document.getElementById('public-toggle');
   const perf = document.getElementById('perfect-bots-toggle');
   const assist = document.getElementById('assist-mode-toggle');
   const timer = document.getElementById('timer-toggle');
 
-  if (pub) {
-    pub.addEventListener('change', updateLobbySettingsUI);
-  }
   if (perf) {
     perf.addEventListener('change', () => updateToggleVisual('bots', perf.checked));
   }
@@ -286,14 +259,45 @@ window.addEventListener('load', () => {
     timer.addEventListener('change', () => updateToggleVisual('timer', timer.checked));
   }
 
-  updateLobbySettingsUI(); // Run once to set initial state
+  updateWaitingSettingsVisual(); // Run once to set initial state
 });
 
-// --- ASSISTED MODE UI SETUP ---
+// --- PLAY VS BOTS / PRACTICE MATCH SETUP ---
+// These are two distinct things: "Play vs Bots" is a normal match (real deal, no
+// hints) against bots filling the other seats. "Practice Match" is a scripted
+// learning mode — favorable cards plus move-by-move suggestions. They share the
+// same "create a private room, then auto fill+start" mechanic, but must never be
+// conflated: isPractice controls the favorable deal server-side, and only the
+// practice flow should ever set it true.
 
-document.getElementById('play-bots-btn').addEventListener('click', startAssistMode);
+document.getElementById('play-bots-btn').addEventListener('click', startBotMatch);
+document.getElementById('practice-match-btn').addEventListener('click', startAssistMode);
 
 let assistMode = false;
+let isBotSession = false;
+
+function startBotMatch() {
+  if (roomCode) {
+    return;
+  }
+  const usernameInput = document.getElementById('username-input');
+  const username = usernameInput.value.trim();
+  if (!username) {
+    showError('lobby-error', 'Please enter a username.');
+    playSound('error');
+    return;
+  }
+  isBotSession = true;
+  socket.emit('create_room', {
+    playerName: username,
+    token: reconnectToken,
+    deviceId: deviceId,
+    isPublic: false,
+    assistMode: false,
+    isPractice: false,
+    timerEnabled: true,
+  });
+}
 
 function startAssistMode() {
   if (roomCode) {
@@ -391,6 +395,8 @@ socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
   roomCode = code;
   myPlayerId = player.id;
   hostId = player.id;
+  isRoomPublic = pendingMatchmakingCreate;
+  pendingMatchmakingCreate = false;
   document.getElementById('display-room-code').textContent = code;
   document.getElementById('player-count').textContent = 1;
   renderWaitingPlayers([{ id: player.id, name: player.name }]);
@@ -399,16 +405,22 @@ socket.on('room_created', ({ code, player, assistMode: serverAssist }) => {
   if (isPracticeSession) {
     localStorage.setItem('hasAttemptedPractice', 'true');
     setTimeout(() => {
-      socket.emit('fill_and_start', code);
+      socket.emit('fill_and_start', { code, assistMode: true, perfectBotPlays: false, timerEnabled: false });
       isPracticeSession = false;
+    }, 400);
+  } else if (isBotSession) {
+    setTimeout(() => {
+      socket.emit('fill_and_start', { code, assistMode: false, perfectBotPlays: false, timerEnabled: true });
+      isBotSession = false;
     }, 400);
   }
 });
 
-socket.on('join_ack', ({ code, player }) => {
+socket.on('join_ack', ({ code, player, isPublic }) => {
   resetGameUI();
   roomCode = code;
   myPlayerId = player.id;
+  isRoomPublic = !!isPublic;
   document.getElementById('display-room-code').textContent = code;
   showScreen('waiting');
 });
@@ -446,6 +458,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
   if (!found) {
     hideError('lobby-error');
     const username = document.getElementById('username-input').value.trim();
+    pendingMatchmakingCreate = true;
     socket.emit('create_room', { 
       playerName: username, 
       token: reconnectToken, 
@@ -459,6 +472,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
   roomCode = code;
   myPlayerId = player.id;
   hostId = (serverHostId !== undefined) ? serverHostId : 0;
+  isRoomPublic = true;
   document.getElementById('display-room-code').textContent = code;
   showScreen('waiting'); 
   hideError('lobby-error');
@@ -526,7 +540,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       playSound('winGame');
     }
     renderGame();
-    showGameOverScreen(winner);
+    showTlGameoverBanner(winner);
     prevLastSetWinnerId = lastSetWinnerId;
     prevPlayers = players.map(p => ({ ...p }));
 
@@ -536,6 +550,13 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       clearInterval(turnTimerInterval);
       turnTimerInterval = null;
     }
+
+    // Let the final play sit on screen for a beat before cutting to the summary screen
+    if (gameOverTransitionTimer) clearTimeout(gameOverTransitionTimer);
+    gameOverTransitionTimer = setTimeout(() => {
+      gameOverTransitionTimer = null;
+      showGameOverScreen(winner);
+    }, GAME_OVER_TRANSITION_DELAY_MS);
 
     return;
   }
@@ -844,26 +865,21 @@ document.getElementById('create-btn').addEventListener('click', () => {
       playSound('error');
       return;
     }
-    
-    const isPublic = document.getElementById('public-toggle').checked;
-    const perfectBots = document.getElementById('perfect-bots-toggle').checked;
-    const useAssist = document.getElementById('assist-mode-toggle').checked;
-    const useTimer = document.getElementById('timer-toggle').checked;
 
     hideError('lobby-error');
 
     reconnectToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
     localStorage.setItem('reconnectToken', reconnectToken);
 
+    // Private rooms only from here — hints, bot strength, and the timer are
+    // set from the waiting room once everyone's in, not at creation time.
     socket.emit('create_room', { 
       playerName: username, 
       token: reconnectToken, 
       deviceId: deviceId,
-      isPublic,
-      perfectBots,
-      assistMode: useAssist,
+      isPublic: false,
       isPractice: false,
-      timerEnabled: useTimer,
+      timerEnabled: true,
     });
   }
 });
@@ -911,9 +927,14 @@ document.getElementById('join-btn').addEventListener('click', () => {
 
 document.getElementById('start-btn').addEventListener('click', () => {
   const startBtn = document.getElementById('start-btn');
+  const settings = {
+    assistMode: document.getElementById('assist-mode-toggle').checked,
+    perfectBotPlays: document.getElementById('perfect-bots-toggle').checked,
+    timerEnabled: document.getElementById('timer-toggle').checked,
+  };
   if (startBtn.dataset.mode === 'fill') {
     if (startBtn.dataset.armed === 'true') {
-      socket.emit('fill_and_start', roomCode);
+      socket.emit('fill_and_start', { code: roomCode, ...settings });
       startBtn.dataset.armed = 'false';
     } else {
       const emptySlots = 4 - parseInt(document.getElementById('player-count').textContent);
@@ -927,7 +948,7 @@ document.getElementById('start-btn').addEventListener('click', () => {
       }, 3000);
     }
   } else {
-    socket.emit('start_game', roomCode);
+    socket.emit('start_game', { code: roomCode, ...settings });
   }
 });
 
@@ -1027,7 +1048,22 @@ function renderWaitingPlayers(players) {
 
 function updateStartButton(players) {
   const startBtn = document.getElementById('start-btn');
-  if (myPlayerId !== hostId) { startBtn.style.display = 'none'; return; }
+  const hostSettings = document.getElementById('host-settings');
+
+  if (isRoomPublic) {
+    // Public matches auto-start once full — no manual start, no settings panel.
+    startBtn.style.display = 'none';
+    if (hostSettings) hostSettings.style.display = 'none';
+    return;
+  }
+
+  if (myPlayerId !== hostId) {
+    startBtn.style.display = 'none';
+    if (hostSettings) hostSettings.style.display = 'none';
+    return;
+  }
+
+  if (hostSettings) hostSettings.style.display = 'block';
   startBtn.style.display = 'block';
   startBtn.disabled = false;
   if (players.length === 4) {
@@ -1425,7 +1461,7 @@ function showScreen(name) {
     if (quickRulesBtn) quickRulesBtn.disabled = true;
   }
 
-  if (name === 'lobby') updateLobbySettingsUI();
+  if (name === 'waiting') updateWaitingSettingsVisual();
 }
 
 function showError(id, msg) {

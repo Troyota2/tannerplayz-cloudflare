@@ -152,6 +152,7 @@
         .lobby-path-match { border-left: 3px solid var(--accent-blue); }
         .lobby-path-private { border-left: 3px solid #a855f7; }
         .lobby-path-bot { border-left: 3px solid #64748b; }
+        .lobby-path-practice { border-left: 3px solid #22c55e; }
         .lobby-path-title {
             font-size: 15px;
             font-weight: 800;
@@ -641,6 +642,40 @@
         .gameover-stat-row span:first-child { flex-shrink: 0; }
         .gameover-stat-row span:last-child { font-weight: 700; color: var(--text-heading); text-align: right; }
 
+        .tl-gameover-banner {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            pointer-events: none;
+            padding: 0 24px;
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        .tl-gameover-banner.visible {
+            display: flex;
+            animation: tlBannerFade 3.6s ease-in-out forwards;
+        }
+        .tl-gameover-banner.win {
+            color: #4ade80;
+            text-shadow: 0 0 20px rgba(74,222,128,0.85), 0 0 46px rgba(74,222,128,0.45);
+        }
+        .tl-gameover-banner.lose {
+            color: #f87171;
+            text-shadow: 0 0 20px rgba(248,113,113,0.85), 0 0 46px rgba(248,113,113,0.45);
+        }
+        @keyframes tlBannerFade {
+            0% { opacity: 0; transform: scale(0.85); }
+            12% { opacity: 1; transform: scale(1); }
+            85% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
         /* Rules section styles */
         .rules-grid {
             display: grid;
@@ -928,49 +963,8 @@
 
                     <div class="lobby-path-card lobby-path-private">
                         <p class="lobby-path-title">Private Room</p>
-                        <p class="lobby-path-desc">Create a room and share the code with friends. Choose whether it's public, and tune hints, bot strength, and the turn timer.</p>
-
-                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                            <span style="font-size:13px;color:var(--text-main);">Enable Public Room</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="public-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="public-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="public-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
-                            </label>
-                        </div>
-                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Public rooms appear in Find Match</p>
-
-                        <div id="assist-mode-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s; opacity: 0.5;">
-                            <span id="assist-text" style="font-size:13px;color:var(--text-main);">Enable Hints (Assisted Mode)</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="assist-mode-toggle" disabled style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="assist-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="assist-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
-                            </label>
-                        </div>
-                        <p id="assist-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px; transition: opacity 0.2s; opacity: 0.5;">All players receive suggestions. (Private only)</p>
-
-                        <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s; opacity: 0.5;">
-                            <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic 🧠</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="perfect-bots-toggle" disabled style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
-                            </label>
-                        </div>
-                        <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px; transition: opacity 0.2s; opacity: 0.5;">Bots play with master-level strategy. (Private only)</p>
-
-                        <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;transition: opacity 0.2s;">
-                            <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer ⏳</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
-                            </label>
-                        </div>
-                        <p id="timer-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px; transition: opacity 0.2s;">30-second auto-pass to prevent stalling. (Private only)</p>
-
-                        <button class="btn-primary" id="create-btn" style="margin-top:8px;">Create room</button>
+                        <p class="lobby-path-desc">Create a room and share the code with friends. You'll be able to tune hints, bot strength, and the turn timer once you're both in the room.</p>
+                        <button class="btn-primary" id="create-btn">Create room</button>
                         <div class="join-row" style="margin-top:10px;">
                             <input class="form-input" id="join-code-input" type="text" placeholder="Have a code? Join..." maxlength="4" />
                             <button class="join-btn" id="join-btn">Join</button>
@@ -979,8 +973,14 @@
 
                     <div class="lobby-path-card lobby-path-bot">
                         <p class="lobby-path-title">Play vs Bots</p>
-                        <p class="lobby-path-desc">Nobody around? Jump into a solo practice match with guided hints &mdash; bots fill the other three seats automatically.</p>
+                        <p class="lobby-path-desc">A normal solo match — bots fill the other three seats and play for real, no hints or scripted hands.</p>
                         <button class="btn-secondary" id="play-bots-btn">Play against bots</button>
+                    </div>
+
+                    <div class="lobby-path-card lobby-path-practice">
+                        <p class="lobby-path-title">Practice Match</p>
+                        <p class="lobby-path-desc">A guided match for learning the game &mdash; you're dealt a favorable hand and we suggest what to play each turn.</p>
+                        <button class="btn-secondary" id="practice-match-btn">Start practice match</button>
                     </div>
                 </div>
             </div>
@@ -997,6 +997,42 @@
                     <div class="divider-line"></div>
                     <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/4)</p>
                     <div id="player-list"></div>
+
+                    <div id="host-settings" style="display:none;">
+                        <div class="divider-line"></div>
+                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Match settings</p>
+
+                        <div id="assist-mode-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
+                            <span id="assist-text" style="font-size:13px;color:var(--text-main);">Enable Hints (Assisted Mode)</span>
+                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                                <input type="checkbox" id="assist-mode-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
+                                <span id="assist-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
+                                <span id="assist-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
+                            </label>
+                        </div>
+                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">All players receive suggestions.</p>
+
+                        <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
+                            <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic 🧠</span>
+                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                                <input type="checkbox" id="perfect-bots-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
+                                <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
+                                <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
+                            </label>
+                        </div>
+                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots play with master-level strategy.</p>
+
+                        <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
+                            <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer ⏳</span>
+                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
+                                <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
+                                <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
+                                <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
+                            </label>
+                        </div>
+                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">30-second auto-pass to prevent stalling.</p>
+                    </div>
+
                     <p class="error-msg" id="waiting-error"></p>
                     <button class="btn-primary" id="start-btn" disabled style="margin-top:16px;">
                         Start game (need 4 players)
@@ -1010,6 +1046,7 @@
             <!-- GAME SCREEN -->
             <div class="screen" id="screen-game">
                 <div class="divider"></div>
+                <div class="tl-gameover-banner" id="tl-gameover-banner"></div>
                 <div class="others-grid" id="others-grid"></div>
                 <!-- QUICK RULES STRIP -->
                 <div id="quick-rules-strip" style="
