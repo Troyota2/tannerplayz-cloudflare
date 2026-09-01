@@ -78,6 +78,7 @@ let lastOpponentTrumpCount = null;
 let isTutorialSession = false;
 let lastTutorialStepId = null;
 let tutorialHighlightedEls = [];
+let tutorialAwaitingNextShown = false;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -537,6 +538,7 @@ document.getElementById('tutorial-card-header').addEventListener('click', () => 
     body.classList.toggle('collapsed');
     icon.classList.toggle('collapsed');
     syncTutorialCardOffset();
+    setTimeout(syncTutorialCardOffset, 260);
 });
 
 function syncTutorialCardOffset() {
@@ -545,10 +547,12 @@ function syncTutorialCardOffset() {
     if (!card || !screenGame) return;
     if (card.style.display === 'none') {
         screenGame.style.paddingTop = '';
+        document.documentElement.style.setProperty('--tutorial-offset', '0px');
         return;
     }
     const rect = card.getBoundingClientRect();
     screenGame.style.paddingTop = `${rect.bottom + 12}px`;
+    document.documentElement.style.setProperty('--tutorial-offset', `${rect.bottom + 8}px`);
 }
 
 function showTutorialSuccessToast(text) {
@@ -558,13 +562,19 @@ function showTutorialSuccessToast(text) {
     const el = document.createElement('div');
     el.id = 'tutorial-success-toast';
     el.className = 'tutorial-success-toast';
-    el.innerHTML = `<span class="tutorial-success-icon">✓</span>${escapeHtml(text)}`;
+    el.innerHTML = `<span class="tutorial-success-icon">✓</span>${escapeHtml(text)}<div class="tutorial-toast-continue">Tap to continue →</div>`;
+    el.addEventListener('click', () => {
+        socket.emit('tutorial_next', { code: roomCode });
+    });
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add('show'));
-    setTimeout(() => {
-        el.classList.remove('show');
-        setTimeout(() => el.remove(), 300);
-    }, 1800);
+}
+
+function hideTutorialSuccessToast() {
+    const el = document.getElementById('tutorial-success-toast');
+    if (!el) return;
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 300);
 }
 
 function applyTutorialHighlights(elementIds = [], buttonId = null) {
@@ -2144,6 +2154,8 @@ function renderGameState(data) {
             tutorialCard.classList.remove('step-pulse');
             void tutorialCard.offsetWidth;
             tutorialCard.classList.add('step-pulse');
+            hideTutorialSuccessToast();
+            tutorialAwaitingNextShown = false;
         }
         lastTutorialStepId = 'complete';
         document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
@@ -2152,21 +2164,39 @@ function renderGameState(data) {
         applyTutorialHighlights([], null);
     } else if (data.isTutorial && data.tutorialStep) {
         tutorialCard.style.display = 'block';
-        if (lastTutorialStepId !== data.tutorialStep.id) {
+        const stepChanged = lastTutorialStepId !== data.tutorialStep.id;
+        if (stepChanged) {
             tutorialCardBody.classList.remove('collapsed');
             tutorialCollapseIcon.classList.remove('collapsed');
             tutorialCard.classList.remove('step-pulse');
             void tutorialCard.offsetWidth;
             tutorialCard.classList.add('step-pulse');
+            hideTutorialSuccessToast();
+            tutorialAwaitingNextShown = false;
         }
         lastTutorialStepId = data.tutorialStep.id;
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
         document.getElementById('tutorial-instruction-text').textContent = data.tutorialStep.instruction;
-        document.getElementById('tutorial-next-btn').style.display = data.tutorialStep.requiresAction === null ? 'block' : 'none';
-        applyTutorialHighlights(data.tutorialStep.highlightElements || [], data.tutorialStep.highlightButton || null);
+
+        const canManuallyAdvance = data.tutorialStep.requiresAction === null || data.tutorialAwaitingNext;
+        document.getElementById('tutorial-next-btn').style.display = canManuallyAdvance ? 'block' : 'none';
+
+        applyTutorialHighlights(
+            data.tutorialStep.highlightElements || [],
+            data.tutorialAwaitingNext ? null : (data.tutorialStep.highlightButton || null)
+        );
+
+        if (data.tutorialAwaitingNext && !tutorialAwaitingNextShown) {
+            tutorialAwaitingNextShown = true;
+            showTutorialSuccessToast(data.tutorialStep.successMessage || 'Nice! Tap to continue.');
+        } else if (!data.tutorialAwaitingNext) {
+            tutorialAwaitingNextShown = false;
+        }
     } else {
         tutorialCard.style.display = 'none';
         lastTutorialStepId = null;
+        tutorialAwaitingNextShown = false;
+        hideTutorialSuccessToast();
         applyTutorialHighlights([], null);
     }
     syncTutorialCardOffset();
@@ -2520,17 +2550,11 @@ document.getElementById('guess-input').addEventListener('keydown', (e) => {
 });
 
 document.getElementById('hit-btn').addEventListener('click', () => {
-    if (lastGameStateData && lastGameStateData.isTutorial && lastGameStateData.tutorialStep && lastGameStateData.tutorialStep.requiresAction === 'hit') {
-        showTutorialSuccessToast(lastGameStateData.tutorialStep.successMessage);
-    }
     startActionCooldown(TIMING.actionPause);
     socket.emit('hit', roomCode);
 });
 
 document.getElementById('stand-btn').addEventListener('click', () => {
-    if (lastGameStateData && lastGameStateData.isTutorial && lastGameStateData.tutorialStep && lastGameStateData.tutorialStep.requiresAction === 'stand') {
-        showTutorialSuccessToast(lastGameStateData.tutorialStep.successMessage);
-    }
     startActionCooldown(TIMING.actionPause);
     socket.emit('stand', roomCode);
 });
