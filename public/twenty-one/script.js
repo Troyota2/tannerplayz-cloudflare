@@ -537,22 +537,12 @@ document.getElementById('tutorial-card-header').addEventListener('click', () => 
     const icon = document.getElementById('tutorial-collapse-icon');
     body.classList.toggle('collapsed');
     icon.classList.toggle('collapsed');
-    syncTutorialCardOffset();
-    setTimeout(syncTutorialCardOffset, 260);
 });
 
-function syncTutorialCardOffset() {
-    const card = document.getElementById('tutorial-instruction-card');
-    const screenGame = document.getElementById('screen-game');
-    if (!card || !screenGame) return;
-    if (card.style.display === 'none') {
-        screenGame.style.paddingTop = '';
-        document.documentElement.style.setProperty('--tutorial-offset', '0px');
-        return;
-    }
-    const rect = card.getBoundingClientRect();
-    screenGame.style.paddingTop = `${rect.bottom + 12}px`;
-    document.documentElement.style.setProperty('--tutorial-offset', `${rect.bottom + 8}px`);
+function syncStickyOffsets() {
+    const matchInfoBar = document.getElementById('match-info-bar');
+    if (!matchInfoBar) return;
+    document.documentElement.style.setProperty('--match-info-height', `${matchInfoBar.offsetHeight}px`);
 }
 
 function showTutorialSuccessToast(text) {
@@ -2159,7 +2149,7 @@ function renderGameState(data) {
         }
         lastTutorialStepId = 'complete';
         document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
-        document.getElementById('tutorial-instruction-text').textContent = "That covers the basics — more lessons are coming soon. Head back to the lobby to try a real match.";
+        document.getElementById('tutorial-instruction-text').textContent = "That covers the basics! The Chair and Bomb work the same way as the Saw — lose enough rounds and you're out, just with a different meter. Head back to the lobby to try a real match, or wait for the Killers tutorial for a closer look at each one.";
         document.getElementById('tutorial-next-btn').style.display = 'none';
         applyTutorialHighlights([], null);
     } else if (data.isTutorial && data.tutorialStep) {
@@ -2178,8 +2168,8 @@ function renderGameState(data) {
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
         document.getElementById('tutorial-instruction-text').textContent = data.tutorialStep.instruction;
 
-        const canManuallyAdvance = data.tutorialStep.requiresAction === null || data.tutorialAwaitingNext;
-        document.getElementById('tutorial-next-btn').style.display = canManuallyAdvance ? 'block' : 'none';
+        const showNextBtn = data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance;
+        document.getElementById('tutorial-next-btn').style.display = showNextBtn ? 'block' : 'none';
 
         applyTutorialHighlights(
             data.tutorialStep.highlightElements || [],
@@ -2199,7 +2189,7 @@ function renderGameState(data) {
         hideTutorialSuccessToast();
         applyTutorialHighlights([], null);
     }
-    syncTutorialCardOffset();
+    syncStickyOffsets();
 
     lastGameStateData = data;
     trumpPlayLocked = false;
