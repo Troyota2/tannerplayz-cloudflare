@@ -2102,6 +2102,9 @@ function renderGameState(data) {
         if (lastTutorialStepId !== 'complete') {
             tutorialCardBody.classList.remove('collapsed');
             tutorialCollapseIcon.classList.remove('collapsed');
+            tutorialCard.classList.remove('step-pulse');
+            void tutorialCard.offsetWidth;
+            tutorialCard.classList.add('step-pulse');
         }
         lastTutorialStepId = 'complete';
         document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
@@ -2112,6 +2115,9 @@ function renderGameState(data) {
         if (lastTutorialStepId !== data.tutorialStep.id) {
             tutorialCardBody.classList.remove('collapsed');
             tutorialCollapseIcon.classList.remove('collapsed');
+            tutorialCard.classList.remove('step-pulse');
+            void tutorialCard.offsetWidth;
+            tutorialCard.classList.add('step-pulse');
         }
         lastTutorialStepId = data.tutorialStep.id;
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
