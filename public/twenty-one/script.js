@@ -78,6 +78,7 @@ let lastOpponentTrumpCount = null;
 let isTutorialSession = false;
 let lastTutorialStepId = null;
 let tutorialHighlightedEls = [];
+let lastRoundEndRevealKey = null;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -566,31 +567,42 @@ document.getElementById('tutorial-exit-btn').addEventListener('click', (e) => {
 let tutorialTypewriterTimer = null;
 let lastTutorialDisplayedText = null;
 
-function typeTutorialText(text) {
+function typeTutorialText(text, onComplete) {
     const el = document.getElementById('tutorial-instruction-text');
-    if (!el) return;
+    if (!el) { if (onComplete) onComplete(); return; }
     if (tutorialTypewriterTimer) {
-        clearInterval(tutorialTypewriterTimer);
+        clearTimeout(tutorialTypewriterTimer);
         tutorialTypewriterTimer = null;
     }
-    if (text === lastTutorialDisplayedText) return;
+    if (text === lastTutorialDisplayedText) {
+        if (onComplete) onComplete();
+        return;
+    }
     lastTutorialDisplayedText = text;
     el.textContent = '';
-    if (!text) return;
+    if (!text) { if (onComplete) onComplete(); return; }
+
     let i = 0;
-    tutorialTypewriterTimer = setInterval(() => {
+    function typeNext() {
         i++;
         el.textContent = text.slice(0, i);
         if (i >= text.length) {
-            clearInterval(tutorialTypewriterTimer);
             tutorialTypewriterTimer = null;
+            if (onComplete) onComplete();
+            return;
         }
-    }, 20);
+        const prevChar = text[i - 1];
+        let delay = 20;
+        if ('.!?'.includes(prevChar)) delay = 480;
+        else if (',;:'.includes(prevChar)) delay = 160;
+        tutorialTypewriterTimer = setTimeout(typeNext, delay);
+    }
+    typeNext();
 }
 
 function resetTutorialTypewriter() {
     if (tutorialTypewriterTimer) {
-        clearInterval(tutorialTypewriterTimer);
+        clearTimeout(tutorialTypewriterTimer);
         tutorialTypewriterTimer = null;
     }
     lastTutorialDisplayedText = null;
@@ -2233,10 +2245,12 @@ function renderGameState(data) {
         const displayText = (data.tutorialAwaitingNext && data.tutorialStep.successMessage)
             ? data.tutorialStep.successMessage
             : data.tutorialStep.instruction;
-        typeTutorialText(displayText);
-
         const showNextBtn = (data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance) || data.tutorialAwaitingNext;
-        document.getElementById('tutorial-next-btn').style.display = showNextBtn ? 'block' : 'none';
+        const nextBtnEl = document.getElementById('tutorial-next-btn');
+        nextBtnEl.style.display = 'none';
+        typeTutorialText(displayText, () => {
+            nextBtnEl.style.display = showNextBtn ? 'block' : 'none';
+        });
 
         applyTutorialHighlights(
             data.tutorialStep.highlightElements || [],
@@ -2409,6 +2423,7 @@ function renderGameState(data) {
         dealAnimationToken++;
         pendingDealAnimation = true;
         clearRoundOutcomeGlow();
+        lastRoundEndRevealKey = null;
         renderNextCardSlot(data.nextCardHighlight, data.deckSize > 0);
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
@@ -2465,24 +2480,28 @@ function renderGameState(data) {
         const oppHandForRender = isRoundEnd ? data.opponentHandRevealed : data.opponentHand;
 
         if (isRoundEnd) {
-            showRoundSuspense(() => {
-                const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
-                renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
-                if (data.opponentHasLoserCard) {
-                    document.getElementById('opponent-hand').appendChild(createLoserCardElement());
-                }
-                (data.roundEndInfo.underhandDraws || []).forEach(d => {
-                    const who = d.targetId === myPlayerId ? 'You' : getPlayerName(d.targetId);
-                    queueInfoToast(`Underhand: ${who} drew a ${d.card.value}.`);
+            const revealKey = JSON.stringify(data.roundEndInfo) + '|' + JSON.stringify(data.opponentHandRevealed);
+            if (revealKey !== lastRoundEndRevealKey) {
+                lastRoundEndRevealKey = revealKey;
+                showRoundSuspense(() => {
+                    const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
+                    renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
+                    if (data.opponentHasLoserCard) {
+                        document.getElementById('opponent-hand').appendChild(createLoserCardElement());
+                    }
+                    (data.roundEndInfo.underhandDraws || []).forEach(d => {
+                        const who = d.targetId === myPlayerId ? 'You' : getPlayerName(d.targetId);
+                        queueInfoToast(`Underhand: ${who} drew a ${d.card.value}.`);
+                    });
+
+                    const revealedTotal = data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0);
+                    setHandValueHtml('opponent-hand-value',
+                        `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
+                        true);
+
+                    applyRoundOutcomeGlow(data, myPlayerId, oppId);
                 });
-
-                const revealedTotal = data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0);
-                setHandValueHtml('opponent-hand-value',
-                    `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
-                    true);
-
-                applyRoundOutcomeGlow(data, myPlayerId, oppId);
-            });
+            }
         } else if (refreshResetPlayerId === oppId || misdealResetPlayerId === oppId) {
             animateHandReset('opponent-hand', oppHandForRender);
         } else if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) {
