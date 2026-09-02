@@ -1751,7 +1751,7 @@ function refreshActionButtons() {
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioningNow || !tutorialAllowsStand;
     document.getElementById('guess-input').disabled = !isMyTurn || isTransitioningNow;
     document.getElementById('guess-btn').disabled = !isMyTurn || isTransitioningNow;
-    document.getElementById('forfeit-btn').classList.toggle('lobby-wip-btn', !!data.isTutorial);
+    document.getElementById('forfeit-btn').classList.toggle('forfeit-tutorial-disabled', !!data.isTutorial);
 }
 
 function showRoundSuspense(onReveal) {
