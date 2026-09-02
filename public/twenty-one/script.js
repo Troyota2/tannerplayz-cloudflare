@@ -566,10 +566,10 @@ document.getElementById('tutorial-exit-btn').addEventListener('click', (e) => {
 
 let tutorialTypewriterTimer = null;
 let lastTutorialDisplayedText = null;
-let tutorialPendingText = null;
-let tutorialPendingCallback = null;
+let tutorialPendingJob = null;
 
-function typeTutorialText(text, onComplete) {
+function typeTutorialText(text, isOutcome, onComplete, opts) {
+    const { pauseMs = 900, skipCurrent = false } = opts || {};
     const el = document.getElementById('tutorial-instruction-text');
     if (!el) { if (onComplete) onComplete(); return; }
 
@@ -579,17 +579,25 @@ function typeTutorialText(text, onComplete) {
     }
 
     if (tutorialTypewriterTimer) {
-        tutorialPendingText = text;
-        tutorialPendingCallback = onComplete || null;
+        if (skipCurrent) {
+            clearTimeout(tutorialTypewriterTimer);
+            tutorialTypewriterTimer = null;
+            tutorialPendingJob = null;
+            if (lastTutorialDisplayedText) el.textContent = lastTutorialDisplayedText;
+            tutorialTypewriterTimer = setTimeout(() => startTypingTutorialText(text, isOutcome, onComplete), pauseMs);
+        } else {
+            tutorialPendingJob = { text, isOutcome, onComplete: onComplete || null, pauseMs };
+        }
         return;
     }
 
-    startTypingTutorialText(text, onComplete);
+    startTypingTutorialText(text, isOutcome, onComplete);
 }
 
-function startTypingTutorialText(text, onComplete) {
+function startTypingTutorialText(text, isOutcome, onComplete) {
     const el = document.getElementById('tutorial-instruction-text');
     lastTutorialDisplayedText = text;
+    el.classList.toggle('tutorial-text-outcome', !!isOutcome);
     el.textContent = '';
     if (!text) { if (onComplete) onComplete(); return; }
 
@@ -600,12 +608,10 @@ function startTypingTutorialText(text, onComplete) {
         if (i >= text.length) {
             tutorialTypewriterTimer = null;
             if (onComplete) onComplete();
-            if (tutorialPendingText !== null) {
-                const nextText = tutorialPendingText;
-                const nextCallback = tutorialPendingCallback;
-                tutorialPendingText = null;
-                tutorialPendingCallback = null;
-                tutorialTypewriterTimer = setTimeout(() => startTypingTutorialText(nextText, nextCallback), 900);
+            if (tutorialPendingJob !== null) {
+                const job = tutorialPendingJob;
+                tutorialPendingJob = null;
+                tutorialTypewriterTimer = setTimeout(() => startTypingTutorialText(job.text, job.isOutcome, job.onComplete), job.pauseMs);
             }
             return;
         }
@@ -624,8 +630,7 @@ function resetTutorialTypewriter() {
         tutorialTypewriterTimer = null;
     }
     lastTutorialDisplayedText = null;
-    tutorialPendingText = null;
-    tutorialPendingCallback = null;
+    tutorialPendingJob = null;
 }
 
 function setTutorialCardAttachment(attached) {
@@ -1746,6 +1751,7 @@ function refreshActionButtons() {
     document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioningNow || !tutorialAllowsStand;
     document.getElementById('guess-input').disabled = !isMyTurn || isTransitioningNow;
     document.getElementById('guess-btn').disabled = !isMyTurn || isTransitioningNow;
+    document.getElementById('forfeit-btn').classList.toggle('lobby-wip-btn', !!data.isTutorial);
 }
 
 function showRoundSuspense(onReveal) {
@@ -2262,12 +2268,12 @@ function renderGameState(data) {
         lastTutorialStepId = data.tutorialStep.id;
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
 
-        const displayText = (data.tutorialAwaitingNext && data.tutorialStep.successMessage)
-            ? data.tutorialStep.successMessage
-            : data.tutorialStep.instruction;
+        const isOutcomeText = data.tutorialAwaitingNext && !!data.tutorialStep.successMessage;
+        const displayText = isOutcomeText ? data.tutorialStep.successMessage : data.tutorialStep.instruction;
         const showNextBtn = (data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance) || data.tutorialAwaitingNext;
         const nextBtnEl = document.getElementById('tutorial-next-btn');
-        const textEl = document.getElementById('tutorial-instruction-text');
+
+        const isPlayerTriggeredSwap = isOutcomeText && !!data.tutorialStep.requiresAction;
 
         const isRevealing = !!(data.roundEndInfo && !data.tutorialAwaitingNext);
         if (isRevealing) {
@@ -2278,9 +2284,11 @@ function renderGameState(data) {
             tutorialCardBody.classList.remove('collapsed');
             tutorialCollapseIcon.classList.remove('collapsed');
             nextBtnEl.style.display = 'none';
-            textEl.classList.toggle('tutorial-text-outcome', data.tutorialAwaitingNext && !!data.tutorialStep.successMessage);
-            typeTutorialText(displayText, () => {
+            typeTutorialText(displayText, isOutcomeText, () => {
                 nextBtnEl.style.display = showNextBtn ? 'block' : 'none';
+            }, {
+                pauseMs: isPlayerTriggeredSwap ? 350 : 2800,
+                skipCurrent: isPlayerTriggeredSwap,
             });
         }
 
@@ -2709,7 +2717,7 @@ document.getElementById('killer-bar-toggle').addEventListener('click', () => {
 });
 
 document.getElementById('forfeit-btn').addEventListener('click', () => {
-    if (!roomCode || !lastGameStateData || lastGameStateData.gameOver) return;
+    if (!roomCode || !lastGameStateData || lastGameStateData.gameOver || lastGameStateData.isTutorial) return;
     document.getElementById('forfeit-confirm-backdrop').classList.add('open');
     document.getElementById('forfeit-confirm-modal').classList.add('open');
 });
