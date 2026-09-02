@@ -78,7 +78,6 @@ let lastOpponentTrumpCount = null;
 let isTutorialSession = false;
 let lastTutorialStepId = null;
 let tutorialHighlightedEls = [];
-let tutorialAwaitingNextShown = false;
 
 const TIMING = {
     actionPause: 650,               // minimum pause after you hit/stand before buttons re-enable
@@ -559,32 +558,42 @@ document.getElementById('tutorial-exit-btn').addEventListener('click', (e) => {
     myPlayerId = null;
     isTutorialSession = false;
     lastTutorialStepId = null;
-    tutorialAwaitingNextShown = false;
-    hideTutorialSuccessToast();
+    resetTutorialTypewriter();
     applyTutorialHighlights([], null);
     showScreen('lobby');
 });
 
-function showTutorialSuccessToast(text) {
+let tutorialTypewriterTimer = null;
+let lastTutorialDisplayedText = null;
+
+function typeTutorialText(text) {
+    const el = document.getElementById('tutorial-instruction-text');
+    if (!el) return;
+    if (tutorialTypewriterTimer) {
+        clearInterval(tutorialTypewriterTimer);
+        tutorialTypewriterTimer = null;
+    }
+    if (text === lastTutorialDisplayedText) return;
+    lastTutorialDisplayedText = text;
+    el.textContent = '';
     if (!text) return;
-    const existing = document.getElementById('tutorial-success-toast');
-    if (existing) existing.remove();
-    const el = document.createElement('div');
-    el.id = 'tutorial-success-toast';
-    el.className = 'tutorial-success-toast';
-    el.innerHTML = `<span class="tutorial-success-icon">✓</span>${escapeHtml(text)}<div class="tutorial-toast-continue">Tap to continue →</div>`;
-    el.addEventListener('click', () => {
-        socket.emit('tutorial_next', { code: roomCode });
-    });
-    document.body.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('show'));
+    let i = 0;
+    tutorialTypewriterTimer = setInterval(() => {
+        i++;
+        el.textContent = text.slice(0, i);
+        if (i >= text.length) {
+            clearInterval(tutorialTypewriterTimer);
+            tutorialTypewriterTimer = null;
+        }
+    }, 20);
 }
 
-function hideTutorialSuccessToast() {
-    const el = document.getElementById('tutorial-success-toast');
-    if (!el) return;
-    el.classList.remove('show');
-    setTimeout(() => el.remove(), 300);
+function resetTutorialTypewriter() {
+    if (tutorialTypewriterTimer) {
+        clearInterval(tutorialTypewriterTimer);
+        tutorialTypewriterTimer = null;
+    }
+    lastTutorialDisplayedText = null;
 }
 
 function setTutorialCardAttachment(attached) {
@@ -787,13 +796,10 @@ function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
     }
 }
 
-function showMyLoserCardIfMissing(afterRefresh) {
-    const apply = () => {
-        if (!document.querySelector('#my-hand .loser-card-front')) {
-            document.getElementById('my-hand').appendChild(createLoserCardElement());
-        }
-    };
-    afterRefresh ? setTimeout(apply, 350) : apply();
+function showOpponentLoserCardIfMissing() {
+    if (!document.querySelector('#opponent-hand .loser-card-front')) {
+        document.getElementById('opponent-hand').appendChild(createLoserCardElement());
+    }
 }
 
 function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
@@ -2072,7 +2078,10 @@ function revealKillerBarIntro(killerType) {
 function scrollToGameStart() {
     const target = document.getElementById('killer-status-bar');
     if (!target) return;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const stickyGroup = document.getElementById('sticky-header-group');
+    const headerHeight = stickyGroup ? stickyGroup.getBoundingClientRect().height : 0;
+    const targetTop = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
 }
 
 function showGameOverScreen(data) {
@@ -2199,12 +2208,11 @@ function renderGameState(data) {
             tutorialCard.classList.remove('step-pulse');
             void tutorialCard.offsetWidth;
             tutorialCard.classList.add('step-pulse');
-            hideTutorialSuccessToast();
-            tutorialAwaitingNextShown = false;
+            resetTutorialTypewriter();
         }
         lastTutorialStepId = 'complete';
         document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
-        document.getElementById('tutorial-instruction-text').textContent = "That's the basics. You know how to play, how to lose, and what happens when you do. The Chair and the Bomb work the same way as the Saw — different meter, same ending if you're careless. Go on, try it for real — or wait for me to walk you through the others.";
+        typeTutorialText("That's the basics. You know how to play, how to lose, and what happens when you do. The Chair and the Bomb work the same way as the Saw — different meter, same ending if you're careless. Go on, try it for real — or wait for me to walk you through the others.");
         document.getElementById('tutorial-next-btn').style.display = 'none';
         applyTutorialHighlights([], null);
     } else if (data.isTutorial && data.tutorialStep) {
@@ -2217,27 +2225,23 @@ function renderGameState(data) {
             tutorialCard.classList.remove('step-pulse');
             void tutorialCard.offsetWidth;
             tutorialCard.classList.add('step-pulse');
-            hideTutorialSuccessToast();
-            tutorialAwaitingNextShown = false;
+            resetTutorialTypewriter();
         }
         lastTutorialStepId = data.tutorialStep.id;
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
-        document.getElementById('tutorial-instruction-text').textContent = data.tutorialStep.instruction;
 
-        const showNextBtn = data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance;
+        const displayText = (data.tutorialAwaitingNext && data.tutorialStep.successMessage)
+            ? data.tutorialStep.successMessage
+            : data.tutorialStep.instruction;
+        typeTutorialText(displayText);
+
+        const showNextBtn = (data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance) || data.tutorialAwaitingNext;
         document.getElementById('tutorial-next-btn').style.display = showNextBtn ? 'block' : 'none';
 
         applyTutorialHighlights(
             data.tutorialStep.highlightElements || [],
             data.tutorialAwaitingNext ? null : (data.tutorialStep.highlightButton || null)
         );
-
-        if (data.tutorialAwaitingNext && !tutorialAwaitingNextShown) {
-            tutorialAwaitingNextShown = true;
-            showTutorialSuccessToast(data.tutorialStep.successMessage || 'Nice! Tap to continue.');
-        } else if (!data.tutorialAwaitingNext) {
-            tutorialAwaitingNextShown = false;
-        }
 
         if (data.roundEndInfo) {
             tutorialCardBody.classList.add('collapsed');
@@ -2247,8 +2251,7 @@ function renderGameState(data) {
         tutorialCard.style.display = 'none';
         setTutorialCardAttachment(false);
         lastTutorialStepId = null;
-        tutorialAwaitingNextShown = false;
-        hideTutorialSuccessToast();
+        resetTutorialTypewriter();
         applyTutorialHighlights([], null);
     }
 
@@ -2497,6 +2500,9 @@ function renderGameState(data) {
         }
         if (data.hasLoserCard) {
             showMyLoserCardIfMissing(myChanged);
+        }
+        if (data.isTutorial && data.opponentHasLoserCard) {
+            showOpponentLoserCardIfMissing();
         }
 
         lastMyHand = data.hand;
