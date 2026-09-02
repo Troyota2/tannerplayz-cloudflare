@@ -566,18 +566,29 @@ document.getElementById('tutorial-exit-btn').addEventListener('click', (e) => {
 
 let tutorialTypewriterTimer = null;
 let lastTutorialDisplayedText = null;
+let tutorialPendingText = null;
+let tutorialPendingCallback = null;
 
 function typeTutorialText(text, onComplete) {
     const el = document.getElementById('tutorial-instruction-text');
     if (!el) { if (onComplete) onComplete(); return; }
-    if (tutorialTypewriterTimer) {
-        clearTimeout(tutorialTypewriterTimer);
-        tutorialTypewriterTimer = null;
-    }
+
     if (text === lastTutorialDisplayedText) {
         if (onComplete) onComplete();
         return;
     }
+
+    if (tutorialTypewriterTimer) {
+        tutorialPendingText = text;
+        tutorialPendingCallback = onComplete || null;
+        return;
+    }
+
+    startTypingTutorialText(text, onComplete);
+}
+
+function startTypingTutorialText(text, onComplete) {
+    const el = document.getElementById('tutorial-instruction-text');
     lastTutorialDisplayedText = text;
     el.textContent = '';
     if (!text) { if (onComplete) onComplete(); return; }
@@ -589,6 +600,13 @@ function typeTutorialText(text, onComplete) {
         if (i >= text.length) {
             tutorialTypewriterTimer = null;
             if (onComplete) onComplete();
+            if (tutorialPendingText !== null) {
+                const nextText = tutorialPendingText;
+                const nextCallback = tutorialPendingCallback;
+                tutorialPendingText = null;
+                tutorialPendingCallback = null;
+                tutorialTypewriterTimer = setTimeout(() => startTypingTutorialText(nextText, nextCallback), 900);
+            }
             return;
         }
         const prevChar = text[i - 1];
@@ -606,6 +624,8 @@ function resetTutorialTypewriter() {
         tutorialTypewriterTimer = null;
     }
     lastTutorialDisplayedText = null;
+    tutorialPendingText = null;
+    tutorialPendingCallback = null;
 }
 
 function setTutorialCardAttachment(attached) {
