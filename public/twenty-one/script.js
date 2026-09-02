@@ -524,8 +524,21 @@ document.getElementById('tutorial-basics-btn').addEventListener('click', () => {
         return;
     }
     hideError('lobby-error');
+    document.getElementById('tutorial-pick-backdrop').classList.add('open');
+    document.getElementById('tutorial-pick-modal').classList.add('open');
+});
+
+document.getElementById('tutorial-pick-basics').addEventListener('click', () => {
+    document.getElementById('tutorial-pick-backdrop').classList.remove('open');
+    document.getElementById('tutorial-pick-modal').classList.remove('open');
+    const username = document.getElementById('username-input').value.trim();
     isTutorialSession = true;
     socket.emit('start_tutorial', { playerName: username, tutorialType: 'basics' });
+});
+
+document.getElementById('tutorial-pick-backdrop').addEventListener('click', () => {
+    document.getElementById('tutorial-pick-backdrop').classList.remove('open');
+    document.getElementById('tutorial-pick-modal').classList.remove('open');
 });
 
 document.getElementById('tutorial-next-btn').addEventListener('click', () => {
@@ -539,11 +552,18 @@ document.getElementById('tutorial-card-header').addEventListener('click', () => 
     icon.classList.toggle('collapsed');
 });
 
-function syncStickyOffsets() {
-    const matchInfoBar = document.getElementById('match-info-bar');
-    if (!matchInfoBar) return;
-    document.documentElement.style.setProperty('--match-info-height', `${matchInfoBar.offsetHeight}px`);
-}
+document.getElementById('tutorial-exit-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    socket.emit('leave_lobby', roomCode);
+    roomCode = null;
+    myPlayerId = null;
+    isTutorialSession = false;
+    lastTutorialStepId = null;
+    tutorialAwaitingNextShown = false;
+    hideTutorialSuccessToast();
+    applyTutorialHighlights([], null);
+    showScreen('lobby');
+});
 
 function showTutorialSuccessToast(text) {
     if (!text) return;
@@ -1180,8 +1200,7 @@ function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
                 lastMyHandLength = data.hand.length;
                 lastOpponentHandLength = data.opponentHand.length;
                 isDealingCards = false;
-                document.getElementById('hit-btn').disabled = !isMyTurn;
-                document.getElementById('stand-btn').disabled = !isMyTurn;
+                refreshActionButtons();
                 renderTrumpHand('my-trumps', data.trumps, isMyTurn, 0);
                 if (pendingAutoScroll) {
                     pendingAutoScroll = false;
@@ -1236,8 +1255,7 @@ function forceFinishDeal() {
 
     dealAnimationToken++;
     isDealingCards = false;
-    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard;
-    document.getElementById('stand-btn').disabled = !isMyTurn;
+    refreshActionButtons();
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1679,8 +1697,10 @@ function refreshActionButtons() {
     const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
     const isRoundEndNow = !!(data.roundEndInfo && data.opponentHandRevealed);
     const isTransitioningNow = !!data.dealSequence || pendingDealAnimation || isDealingCards || isRoundEndNow || isActionCooldown;
-    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioningNow;
-    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioningNow;
+    const tutorialAllowsHit = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('hit'));
+    const tutorialAllowsStand = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('stand'));
+    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioningNow || !tutorialAllowsHit;
+    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioningNow || !tutorialAllowsStand;
     document.getElementById('guess-input').disabled = !isMyTurn || isTransitioningNow;
     document.getElementById('guess-btn').disabled = !isMyTurn || isTransitioningNow;
 }
@@ -2149,7 +2169,7 @@ function renderGameState(data) {
         }
         lastTutorialStepId = 'complete';
         document.getElementById('tutorial-step-count').textContent = 'Tutorial complete!';
-        document.getElementById('tutorial-instruction-text').textContent = "That covers the basics! The Chair and Bomb work the same way as the Saw — lose enough rounds and you're out, just with a different meter. Head back to the lobby to try a real match, or wait for the Killers tutorial for a closer look at each one.";
+        document.getElementById('tutorial-instruction-text').textContent = "That's the basics. You know how to play, how to lose, and what happens when you do. The Chair and the Bomb work the same way as the Saw — different meter, same ending if you're careless. Go on, try it for real — or wait for me to walk you through the others.";
         document.getElementById('tutorial-next-btn').style.display = 'none';
         applyTutorialHighlights([], null);
     } else if (data.isTutorial && data.tutorialStep) {
@@ -2182,6 +2202,11 @@ function renderGameState(data) {
         } else if (!data.tutorialAwaitingNext) {
             tutorialAwaitingNextShown = false;
         }
+
+        if (data.roundEndInfo) {
+            tutorialCardBody.classList.add('collapsed');
+            tutorialCollapseIcon.classList.add('collapsed');
+        }
     } else {
         tutorialCard.style.display = 'none';
         lastTutorialStepId = null;
@@ -2189,7 +2214,6 @@ function renderGameState(data) {
         hideTutorialSuccessToast();
         applyTutorialHighlights([], null);
     }
-    syncStickyOffsets();
 
     lastGameStateData = data;
     trumpPlayLocked = false;
@@ -2264,6 +2288,12 @@ function renderGameState(data) {
         betEl.classList.remove('flash');
         void betEl.offsetWidth;
         betEl.classList.add('flash');
+        if (data.isTutorial) {
+            betEl.classList.remove('tutorial-spotlight');
+            void betEl.offsetWidth;
+            betEl.classList.add('tutorial-spotlight');
+            setTimeout(() => betEl.classList.remove('tutorial-spotlight'), 2400);
+        }
     }
     betEl.textContent = data.bet;
     lastBet = data.bet;
@@ -2277,13 +2307,18 @@ function renderGameState(data) {
     const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
 
     const isBlitzMode = data.matchConfig.gameModes.includes('blitz');
-    const showTimer = data.timerEnabled && data.timerActive && !data.gameOver && !data.roundEndInfo && !isBotTurn;
+    const tutorialTimerShowing = data.isTutorial && data.tutorialTimerActive;
+    const showTimer = tutorialTimerShowing || (data.timerEnabled && data.timerActive && !data.gameOver && !data.roundEndInfo && !isBotTurn);
     const timerStandardEl = document.getElementById('timer-bar-standard');
     const timerBlitzEl = document.getElementById('timer-bar-blitz');
 
     if (!showTimer) {
         timerStandardEl.style.display = 'none';
         timerBlitzEl.style.display = 'none';
+    } else if (tutorialTimerShowing) {
+        timerBlitzEl.style.display = 'none';
+        timerStandardEl.style.display = 'block';
+        updateTimerBar(document.getElementById('timer-bar-standard-fill'), data.tutorialTimerRemainingSeconds, data.tutorialTimerDurationSeconds, true);
     } else if (isBlitzMode) {
         timerStandardEl.style.display = 'none';
         timerBlitzEl.style.display = 'flex';
@@ -2310,16 +2345,11 @@ function renderGameState(data) {
     }
 
     const isTransitioning = !!data.dealSequence || pendingDealAnimation || isDealingCards || isRoundEnd || isActionCooldown;
-    const tutorialAllowsHit = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('hit'));
-    const tutorialAllowsStand = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('stand'));
-    document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioning || !tutorialAllowsHit;
-    document.getElementById('stand-btn').disabled = !isMyTurn || isTransitioning || !tutorialAllowsStand;
+    refreshActionButtons();
 
     const isMindReader = data.matchConfig.gameModes.includes('mind_reader');
     const guessRow = document.getElementById('guess-row');
     guessRow.style.display = isMindReader ? 'flex' : 'none';
-    document.getElementById('guess-input').disabled = !isMyTurn || isTransitioning;
-    document.getElementById('guess-btn').disabled = !isMyTurn || isTransitioning;
     document.getElementById('guess-input').max = data.targetNumber - 1;
 
     if (!isRoundEnd) {

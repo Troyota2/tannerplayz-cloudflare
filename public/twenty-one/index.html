@@ -63,20 +63,27 @@
     }
 
     .tutorial-instruction-card {
-        position: sticky;
-        top: var(--match-info-height, 0px);
-        width: 100%;
         background: linear-gradient(165deg, var(--footer-bg) 0%, rgba(79,70,229,0.07) 100%);
         border: 1px solid rgba(79,70,229,0.3);
         border-top: none;
         border-radius: 0 0 14px 14px;
         padding: 12px 16px;
-        z-index: 42;
         box-shadow: 0 6px 16px rgba(0,0,0,0.28);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         margin-bottom: 10px;
     }
+    .tutorial-exit-btn {
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(220,38,38,0.12);
+        color: #f87171;
+        border: 1px solid rgba(220,38,38,0.3);
+        cursor: pointer;
+    }
+    .tutorial-exit-btn:hover { background: rgba(220,38,38,0.22); }
     .tutorial-card-header {
         display: flex;
         justify-content: space-between;
@@ -165,6 +172,8 @@
     }
     .tutorial-spotlight {
         border-radius: 8px;
+        padding: 3px 8px;
+        margin: -3px -8px;
         animation: tutorialSpotlightPulse 1.6s ease-in-out infinite;
     }
 
@@ -176,10 +185,12 @@
         animation: tutorialButtonPulse 1.3s ease-in-out infinite;
     }
 
-    #match-info-bar {
+    .sticky-header-group {
         position: sticky;
         top: 0;
         z-index: 45;
+    }
+    #match-info-bar {
         box-shadow: 0 4px 14px rgba(0,0,0,0.3);
         border-bottom: 1px solid rgba(128,128,128,0.2);
         backdrop-filter: blur(8px);
@@ -2700,6 +2711,7 @@
 
                 <div class="trump-vignette-pulse" id="trump-vignette-pulse"></div>
 
+                <div class="sticky-header-group" id="sticky-header-group">
                 <div class="game-card" id="match-info-bar">
                     <div class="match-info-row">
                         <div class="match-info-stat">
@@ -2740,12 +2752,16 @@
                 <div class="tutorial-instruction-card" id="tutorial-instruction-card" style="display:none;">
                     <div class="tutorial-card-header" id="tutorial-card-header">
                         <p class="tutorial-step-count" id="tutorial-step-count"></p>
-                        <span class="collapse-icon" id="tutorial-collapse-icon">▾</span>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <button class="tutorial-exit-btn" id="tutorial-exit-btn" type="button">Exit</button>
+                            <span class="collapse-icon" id="tutorial-collapse-icon">▾</span>
+                        </div>
                     </div>
                     <div id="tutorial-card-body">
                         <p class="tutorial-instruction-text" id="tutorial-instruction-text"></p>
                         <button class="btn-primary" id="tutorial-next-btn" style="display:none;">Next</button>
                     </div>
+                </div>
                 </div>
 
                 <div class="trump-toast" id="trump-toast"></div>
@@ -2897,6 +2913,24 @@
                     </p>
                 </div>
             </div>
+
+            <div class="killer-pick-backdrop" id="tutorial-pick-backdrop"></div>
+            <div class="killer-pick-modal" id="tutorial-pick-modal">
+                <p class="killer-pick-title">Pick a lesson</p>
+                <div class="killer-pick-btn-row">
+                    <button class="killer-pick-btn" id="tutorial-pick-basics" type="button">
+                        <span class="killer-pick-btn-icon">📖</span> Basics
+                    </button>
+                    <button class="killer-pick-btn" disabled style="opacity:0.45;cursor:not-allowed;" type="button">
+                        <span class="killer-pick-btn-icon">💀</span> Killers <span class="wip-badge" style="margin-left:auto;">WIP</span>
+                    </button>
+                    <button class="killer-pick-btn" disabled style="opacity:0.45;cursor:not-allowed;" type="button">
+                        <span class="killer-pick-btn-icon">🃏</span> Trump Abilities <span class="wip-badge" style="margin-left:auto;">WIP</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="killer-pick-backdrop" id="killer-pick-backdrop"></div>
 
             <div class="killer-pick-backdrop" id="killer-pick-backdrop"></div>
             <div class="killer-pick-modal" id="killer-pick-modal">
