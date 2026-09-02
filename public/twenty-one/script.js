@@ -587,6 +587,11 @@ function hideTutorialSuccessToast() {
     setTimeout(() => el.remove(), 300);
 }
 
+function setTutorialCardAttachment(attached) {
+    const matchInfoBar = document.getElementById('match-info-bar');
+    if (matchInfoBar) matchInfoBar.classList.toggle('tutorial-attached', attached);
+}
+
 function applyTutorialHighlights(elementIds = [], buttonId = null) {
     tutorialHighlightedEls.forEach(el => el.classList.remove('tutorial-spotlight'));
     tutorialHighlightedEls = [];
@@ -1696,7 +1701,7 @@ function refreshActionButtons() {
     const activePlayerId = data.turnOrder[data.currentPlayerIndex];
     const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
     const isRoundEndNow = !!(data.roundEndInfo && data.opponentHandRevealed);
-    const isTransitioningNow = !!data.dealSequence || pendingDealAnimation || isDealingCards || isRoundEndNow || isActionCooldown;
+    const isTransitioningNow = pendingDealAnimation || isDealingCards || isRoundEndNow || isActionCooldown;
     const tutorialAllowsHit = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('hit'));
     const tutorialAllowsStand = !data.isTutorial || (data.tutorialStep && data.tutorialStep.allowedActions.includes('stand'));
     document.getElementById('hit-btn').disabled = !isMyTurn || data.hasLoserCard || isTransitioningNow || !tutorialAllowsHit;
@@ -2158,6 +2163,7 @@ function renderGameState(data) {
     const tutorialCollapseIcon = document.getElementById('tutorial-collapse-icon');
     if (data.tutorialComplete) {
         tutorialCard.style.display = 'block';
+        setTutorialCardAttachment(true);
         if (lastTutorialStepId !== 'complete') {
             tutorialCardBody.classList.remove('collapsed');
             tutorialCollapseIcon.classList.remove('collapsed');
@@ -2174,6 +2180,7 @@ function renderGameState(data) {
         applyTutorialHighlights([], null);
     } else if (data.isTutorial && data.tutorialStep) {
         tutorialCard.style.display = 'block';
+        setTutorialCardAttachment(true);
         const stepChanged = lastTutorialStepId !== data.tutorialStep.id;
         if (stepChanged) {
             tutorialCardBody.classList.remove('collapsed');
@@ -2209,6 +2216,7 @@ function renderGameState(data) {
         }
     } else {
         tutorialCard.style.display = 'none';
+        setTutorialCardAttachment(false);
         lastTutorialStepId = null;
         tutorialAwaitingNextShown = false;
         hideTutorialSuccessToast();
