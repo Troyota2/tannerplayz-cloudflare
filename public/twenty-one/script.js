@@ -159,6 +159,7 @@ const SOUND_FILES = {
 
     // Match flow
     gameStart: 'sounds/game-start.mp3',
+    ambience: 'sounds/ambience.mp3',
     killerReveal: 'sounds/killer-reveal.mp3',
     roundSuspense: 'sounds/round-suspense.mp3',
     victory: 'sounds/victory.mp3',
@@ -169,6 +170,11 @@ const SOUND_FILES = {
     // Timer
     timerLow: 'sounds/timer-low.mp3',
     timerExpired: 'sounds/timer-expired.mp3',
+
+    // Tutorial
+    tutorialTextBlip: 'sounds/tutorial-text-blip.mp3',
+    tutorialStepReady: 'sounds/tutorial-step-ready.mp3',
+    tutorialHighlight: 'sounds/tutorial-highlight.mp3',
 };
 
 let audioUnlocked = false;
