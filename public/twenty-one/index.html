@@ -100,7 +100,7 @@
     }
     #tutorial-card-body {
         overflow: hidden;
-        max-height: 240px;
+        max-height: 320px;
         opacity: 1;
         margin-top: 8px;
         transition: max-height 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease;
@@ -110,11 +110,28 @@
         opacity: 0;
         margin-top: 0;
     }
+    @media (max-width: 480px) {
+        .tutorial-instruction-card {
+            padding: 10px 14px;
+        }
+        .tutorial-instruction-text {
+            font-size: 13px;
+            line-height: 1.55;
+        }
+        #tutorial-card-body {
+            max-height: 42vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+    }
     .tutorial-instruction-text {
         font-size: 14px;
-        line-height: 1.6;
+        line-height: 1.65;
         color: var(--text-main);
         margin: 0 0 10px;
+    }
+    .tutorial-instruction-text.tutorial-text-outcome {
+        color: #fca5a5;
     }
     #tutorial-next-btn {
         max-width: 160px;

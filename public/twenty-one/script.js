@@ -597,7 +597,7 @@ function typeTutorialText(text, onComplete) {
         else if (',;:'.includes(prevChar)) delay = 160;
         tutorialTypewriterTimer = setTimeout(typeNext, delay);
     }
-    typeNext();
+    tutorialTypewriterTimer = setTimeout(typeNext, 450);
 }
 
 function resetTutorialTypewriter() {
@@ -2247,20 +2247,27 @@ function renderGameState(data) {
             : data.tutorialStep.instruction;
         const showNextBtn = (data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance) || data.tutorialAwaitingNext;
         const nextBtnEl = document.getElementById('tutorial-next-btn');
-        nextBtnEl.style.display = 'none';
-        typeTutorialText(displayText, () => {
-            nextBtnEl.style.display = showNextBtn ? 'block' : 'none';
-        });
+        const textEl = document.getElementById('tutorial-instruction-text');
+
+        const isRevealing = !!(data.roundEndInfo && !data.tutorialAwaitingNext);
+        if (isRevealing) {
+            tutorialCardBody.classList.add('collapsed');
+            tutorialCollapseIcon.classList.add('collapsed');
+            nextBtnEl.style.display = 'none';
+        } else {
+            tutorialCardBody.classList.remove('collapsed');
+            tutorialCollapseIcon.classList.remove('collapsed');
+            nextBtnEl.style.display = 'none';
+            textEl.classList.toggle('tutorial-text-outcome', data.tutorialAwaitingNext && !!data.tutorialStep.successMessage);
+            typeTutorialText(displayText, () => {
+                nextBtnEl.style.display = showNextBtn ? 'block' : 'none';
+            });
+        }
 
         applyTutorialHighlights(
             data.tutorialStep.highlightElements || [],
             data.tutorialAwaitingNext ? null : (data.tutorialStep.highlightButton || null)
         );
-
-        if (data.roundEndInfo) {
-            tutorialCardBody.classList.add('collapsed');
-            tutorialCollapseIcon.classList.add('collapsed');
-        }
     } else {
         tutorialCard.style.display = 'none';
         setTutorialCardAttachment(false);
