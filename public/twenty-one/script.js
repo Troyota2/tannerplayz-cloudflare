@@ -2272,7 +2272,10 @@ function renderGameState(data) {
     lastGameStateData = data;
     trumpPlayLocked = false;
 
-    if (pendingRoundReset) {
+    const isRoundEnd = !!(data.roundEndInfo && data.opponentHandRevealed);
+    let isNewRoundEndReveal = false;
+
+    if (pendingRoundReset && !isRoundEnd) {
         lastMyHandLength = 0;
         lastOpponentHandLength = 0;
         lastMyHand = [];
@@ -2281,7 +2284,6 @@ function renderGameState(data) {
         lastOpponentTableTrumps = [];
         pendingRoundReset = false;
     }
-    const isRoundEnd = !!(data.roundEndInfo && data.opponentHandRevealed);
     const oppId = data.turnOrder.find(id => id !== myPlayerId);
     syncOpponentTrumpCount(data, oppId);
 
@@ -2483,6 +2485,7 @@ function renderGameState(data) {
             const revealKey = JSON.stringify(data.roundEndInfo) + '|' + JSON.stringify(data.opponentHandRevealed);
             if (revealKey !== lastRoundEndRevealKey) {
                 lastRoundEndRevealKey = revealKey;
+                isNewRoundEndReveal = true;
                 showRoundSuspense(() => {
                     const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
                     renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
@@ -2605,10 +2608,12 @@ function renderGameState(data) {
     };
 
     if (isRoundEnd) {
-        roundEndBannerTimer = setTimeout(() => {
-            roundEndBannerTimer = null;
-            finishRound();
-        }, TIMING.roundEndBannerDelay);
+        if (isNewRoundEndReveal) {
+            roundEndBannerTimer = setTimeout(() => {
+                roundEndBannerTimer = null;
+                finishRound();
+            }, TIMING.roundEndBannerDelay);
+        }
     } else {
         finishRound();
     }
