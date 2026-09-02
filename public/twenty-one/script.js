@@ -1847,6 +1847,35 @@ function setHandValueHtml(elId, html, changed) {
     }
 }
 
+function applyRoundOutcomeGlow(data, myId, oppId) {
+    const info = data.roundEndInfo;
+    if (!info) return;
+    let myClass, oppClass;
+    if (info.tie) {
+        myClass = 'outcome-tie';
+        oppClass = 'outcome-tie';
+    } else if (info.loserId === myId) {
+        myClass = 'outcome-lose';
+        oppClass = 'outcome-win';
+    } else {
+        myClass = 'outcome-win';
+        oppClass = 'outcome-lose';
+    }
+    const myNumEl = document.querySelector('#my-hand-value .hand-value-num');
+    const oppNumEl = document.querySelector('#opponent-hand-value .hand-value-num');
+    [[myNumEl, myClass], [oppNumEl, oppClass]].forEach(([el, cls]) => {
+        if (!el) return;
+        el.classList.remove('outcome-win', 'outcome-lose', 'outcome-tie', 'outcome-reveal');
+        void el.offsetWidth;
+        el.classList.add(cls, 'outcome-reveal');
+    });
+}
+
+function clearRoundOutcomeGlow() {
+    document.querySelectorAll('.hand-value-num.outcome-win, .hand-value-num.outcome-lose, .hand-value-num.outcome-tie')
+        .forEach(el => el.classList.remove('outcome-win', 'outcome-lose', 'outcome-tie', 'outcome-reveal'));
+}
+
 const KILLER_GLOW_COLORS = {
     saw: '248,113,113',
     chair: '56,189,248',
@@ -2376,6 +2405,7 @@ function renderGameState(data) {
     if (data.dealSequence) {
         dealAnimationToken++;
         pendingDealAnimation = true;
+        clearRoundOutcomeGlow();
         renderNextCardSlot(data.nextCardHighlight, data.deckSize > 0);
         renderTableTrumps('my-table-trumps', data.tableTrumps);
         renderTableTrumps('opponent-table-trumps', data.opponentTableTrumps);
@@ -2447,6 +2477,8 @@ function renderGameState(data) {
                 setHandValueHtml('opponent-hand-value',
                     `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
                     true);
+
+                applyRoundOutcomeGlow(data, myPlayerId, oppId);
             });
         } else if (refreshResetPlayerId === oppId || misdealResetPlayerId === oppId) {
             animateHandReset('opponent-hand', oppHandForRender);

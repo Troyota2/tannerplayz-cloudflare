@@ -1697,6 +1697,27 @@
         display: inline-block;
         animation: handValuePunch 0.4s ease-out;
     }
+        .hand-value-num.outcome-win {
+        color: #4ade80;
+        text-shadow: 0 0 8px rgba(74,222,128,0.85), 0 0 18px rgba(74,222,128,0.45);
+    }
+    .hand-value-num.outcome-lose {
+        color: #f87171;
+        text-shadow: 0 0 8px rgba(248,113,113,0.85), 0 0 18px rgba(248,113,113,0.45);
+    }
+    .hand-value-num.outcome-tie {
+        color: #eab308;
+        text-shadow: 0 0 8px rgba(234,179,8,0.85), 0 0 18px rgba(234,179,8,0.45);
+    }
+    @keyframes outcomeRevealPop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.4); }
+        100% { transform: scale(1); }
+    }
+    .hand-value-num.outcome-reveal {
+        display: inline-block;
+        animation: outcomeRevealPop 0.5s ease-out;
+    }
 
     .target-frac {
         color: var(--text-main);
