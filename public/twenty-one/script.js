@@ -556,6 +556,11 @@ document.getElementById('tutorial-pick-backdrop').addEventListener('click', () =
 });
 
 document.getElementById('tutorial-next-btn').addEventListener('click', () => {
+    if (lastGameStateData && lastGameStateData.isTutorial && lastGameStateData.tutorialStep
+        && lastGameStateData.tutorialStep.holdFinalReveal && lastGameStateData.gameOver) {
+        transitionToGameOver(lastGameStateData);
+        return;
+    }
     socket.emit('tutorial_next', { code: roomCode });
 });
 
@@ -2294,10 +2299,19 @@ function renderGameState(data) {
         lastTutorialStepId = data.tutorialStep.id;
         document.getElementById('tutorial-step-count').textContent = `Step ${data.tutorialStep.stepNumber} of ${data.tutorialStep.totalSteps}`;
 
+        if (stepChanged && data.tutorialStep.requiresAction === 'killer_bar_opened' && !data.tutorialAwaitingNext) {
+            const killerContentEl = document.getElementById('killer-bar-content');
+            const willBeOpen = data.tutorialKillerIntro || (killerContentEl && !killerContentEl.classList.contains('collapsed'));
+            if (willBeOpen) {
+                socket.emit('tutorial_ui_action', { code: roomCode, action: 'killer_bar_opened' });
+            }
+        }
+
         const isOutcomeText = data.tutorialAwaitingNext && !!data.tutorialStep.successMessage;
         const displayText = isOutcomeText ? data.tutorialStep.successMessage : data.tutorialStep.instruction;
         const showNextBtn = (data.tutorialStep.requiresAction === null && !data.tutorialStep.noManualAdvance) || data.tutorialAwaitingNext;
         const nextBtnEl = document.getElementById('tutorial-next-btn');
+        nextBtnEl.textContent = (data.tutorialStep.holdFinalReveal && data.gameOver) ? 'Finish' : 'Next';
 
         const isPlayerTriggeredSwap = isOutcomeText && !!data.tutorialStep.requiresAction;
 
@@ -2601,16 +2615,20 @@ function renderGameState(data) {
 
     const targetFrac = `<span class="target-frac"> / <span class="target-num${targetChanged ? ' target-flash' : ''}">${data.targetNumber}</span></span>`;
 
-    setHandValueHtml('my-hand-value',
-        `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`,
-        myHandValueChanged);
+    const alreadyRevealedThisRoundEnd = isRoundEnd && !isNewRoundEndReveal;
 
-    const oppValueText = isRoundEnd
-        ? '?'
-        : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
-    setHandValueHtml('opponent-hand-value',
-        `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
-        oppHandValueChanged);
+    if (!alreadyRevealedThisRoundEnd) {
+        setHandValueHtml('my-hand-value',
+            `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`,
+            myHandValueChanged);
+
+        const oppValueText = isRoundEnd
+            ? '?'
+            : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
+        setHandValueHtml('opponent-hand-value',
+            `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
+            oppHandValueChanged);
+    }
     const finishRound = () => {
         if (data.roundEndInfo) {
             pendingRoundReset = true;
@@ -2646,13 +2664,16 @@ function renderGameState(data) {
                 killerBarAutoCollapseTimer = null;
             }, TIMING.killerBarHold);
 
-            if (data.gameOver) {
+            const holdForTutorialFinish = !!(data.isTutorial && data.tutorialStep && data.tutorialStep.holdFinalReveal);
+
+            if (data.gameOver && !holdForTutorialFinish) {
                 gameOverScreenTimer = setTimeout(() => {
                     gameOverScreenTimer = null;
                     transitionToGameOver(data);
                 }, TIMING.gameOverDelay);
             }
         } else if (data.gameOver) {
+            const holdForTutorialFinish = !!(data.isTutorial && data.tutorialStep && data.tutorialStep.holdFinalReveal);
             if (forfeitAnimationPending) {
                 forfeitAnimationPending = false;
                 const killerContent = document.getElementById('killer-bar-content');
@@ -2664,8 +2685,10 @@ function renderGameState(data) {
                 killerBar.classList.remove('pulse', 'bless-pulse');
                 void killerBar.offsetWidth;
                 killerBar.classList.add('pulse');
-                setTimeout(() => transitionToGameOver(data), 3200);
-            } else {
+                if (!holdForTutorialFinish) {
+                    setTimeout(() => transitionToGameOver(data), 3200);
+                }
+            } else if (!holdForTutorialFinish) {
                 transitionToGameOver(data);
             }
         }
@@ -2736,12 +2759,18 @@ document.getElementById('trumps-drawer-close').addEventListener('click', closeTr
 document.getElementById('trumps-drawer-backdrop').addEventListener('click', closeTrumpsDrawer);
 
 document.getElementById('killer-bar-toggle').addEventListener('click', () => {
-    document.getElementById('killer-bar-content').classList.toggle('collapsed');
-    document.getElementById('killer-bar-icon').classList.toggle('collapsed');
-    killerBarPinnedOpen = !document.getElementById('killer-bar-content').classList.contains('collapsed');
+    const contentEl = document.getElementById('killer-bar-content');
+    const iconEl = document.getElementById('killer-bar-icon');
+    const isNowCollapsed = contentEl.classList.toggle('collapsed');
+    iconEl.classList.toggle('collapsed');
+    killerBarPinnedOpen = !isNowCollapsed;
     if (killerBarAutoCollapseTimer) {
         clearTimeout(killerBarAutoCollapseTimer);
         killerBarAutoCollapseTimer = null;
+    }
+    if (!isNowCollapsed && lastGameStateData && lastGameStateData.isTutorial && lastGameStateData.tutorialStep
+        && lastGameStateData.tutorialStep.requiresAction === 'killer_bar_opened' && !lastGameStateData.tutorialAwaitingNext) {
+        socket.emit('tutorial_ui_action', { code: roomCode, action: 'killer_bar_opened' });
     }
 });
 
