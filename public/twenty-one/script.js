@@ -542,6 +542,14 @@ document.getElementById('tutorial-pick-basics').addEventListener('click', () => 
     socket.emit('start_tutorial', { playerName: username, tutorialType: 'basics' });
 });
 
+document.getElementById('tutorial-pick-killers').addEventListener('click', () => {
+    document.getElementById('tutorial-pick-backdrop').classList.remove('open');
+    document.getElementById('tutorial-pick-modal').classList.remove('open');
+    const username = document.getElementById('username-input').value.trim();
+    isTutorialSession = true;
+    socket.emit('start_tutorial', { playerName: username, tutorialType: 'killers' });
+});
+
 document.getElementById('tutorial-pick-backdrop').addEventListener('click', () => {
     document.getElementById('tutorial-pick-backdrop').classList.remove('open');
     document.getElementById('tutorial-pick-modal').classList.remove('open');
@@ -2143,15 +2151,23 @@ function showGameOverScreen(data) {
 
     const headline = document.getElementById('gameover-headline');
     const sub = document.getElementById('gameover-sub');
-    headline.textContent = won ? 'You Survived' : 'You Died';
-    headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
-    sub.textContent = lastForfeitedName
-        ? `${lastForfeitedName} disconnected and didn't return.`
-        : lastForfeitByPlayerId !== null
-            ? (lastForfeitByPlayerId === myPlayerId ? 'You forfeited the match.' : `${lastForfeitByName} forfeited the match.`)
-            : (data.winner
-                ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
-                : 'The match has ended.');
+    if (data.isTutorial) {
+        headline.textContent = 'Lesson Complete';
+        headline.className = 'gameover-headline win';
+        sub.textContent = data.tutorialType === 'killers'
+            ? "You've seen how all three killers finish the job. Same rule every time — keep losing, and the bet decides how fast it happens."
+            : "That's the tutorial. You know how to play — go find out if you're any good at it.";
+    } else {
+        headline.textContent = won ? 'You Survived' : 'You Died';
+        headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
+        sub.textContent = lastForfeitedName
+            ? `${lastForfeitedName} disconnected and didn't return.`
+            : lastForfeitByPlayerId !== null
+                ? (lastForfeitByPlayerId === myPlayerId ? 'You forfeited the match.' : `${lastForfeitByName} forfeited the match.`)
+                : (data.winner
+                    ? `${won ? 'You' : getPlayerName(data.winner.id)} outlasted the killer.`
+                    : 'The match has ended.');
+    }
 
     const killerLabel = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' }[data.matchConfig.killerType] || data.matchConfig.killerType;
     const closestCallToShow = won ? closestCallLabel : opponentClosestCallLabel;
@@ -2162,19 +2178,23 @@ function showGameOverScreen(data) {
         <div class="gameover-stat-row"><span>${closestCallRowLabel}</span><span>${closestCallToShow}</span></div>
     `;
 
-    document.getElementById('gameover-rematch-btn').style.display = (myPlayerId === hostId) ? 'block' : 'none';
     const rematchBtn = document.getElementById('gameover-rematch-btn');
     if (rematchDisableTimer) { clearTimeout(rematchDisableTimer); rematchDisableTimer = null; }
-    if (lastForfeitedName) {
-        rematchBtn.disabled = true;
-        rematchBtn.textContent = 'Opponent disconnected';
+    if (data.isTutorial) {
+        rematchBtn.style.display = 'none';
     } else {
-        rematchBtn.disabled = false;
-        rematchBtn.textContent = 'Rematch';
-        rematchDisableTimer = setTimeout(() => {
+        rematchBtn.style.display = (myPlayerId === hostId) ? 'block' : 'none';
+        if (lastForfeitedName) {
             rematchBtn.disabled = true;
-            rematchBtn.textContent = 'Rematch unavailable';
-        }, REMATCH_WINDOW_MS);
+            rematchBtn.textContent = 'Opponent disconnected';
+        } else {
+            rematchBtn.disabled = false;
+            rematchBtn.textContent = 'Rematch';
+            rematchDisableTimer = setTimeout(() => {
+                rematchBtn.disabled = true;
+                rematchBtn.textContent = 'Rematch unavailable';
+            }, REMATCH_WINDOW_MS);
+        }
     }
 
     showScreen('gameover');
@@ -2453,6 +2473,9 @@ function renderGameState(data) {
         renderKillerBar(data, myPlayerId, oppId);
         if (pendingKillerBarIntro) {
             pendingKillerBarIntro = false;
+            revealKillerBarIntro(data.matchConfig.killerType);
+        }
+        if (data.tutorialKillerIntro) {
             revealKillerBarIntro(data.matchConfig.killerType);
         }
     }
