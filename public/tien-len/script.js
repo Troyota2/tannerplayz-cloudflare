@@ -1202,6 +1202,22 @@ function seatMarkup(p, currentPlayerId) {
     </div>`;
 }
 
+// Long plays overlap like a fanned hand instead of shrinking until unreadable
+function fitTableCards() {
+  const area = document.getElementById('table-area');
+  const n = area.querySelectorAll('.tl-card').length;
+  if (!n) return;
+  const tmax = parseFloat(getComputedStyle(area).getPropertyValue('--tmax')) || 80;
+  const avail = area.clientWidth - 16;
+  const fit = (avail + 8) / n - 8;               // width if cards sit side by side
+  let w, ov;
+  if (fit >= tmax * 0.85 || n === 1) { w = Math.min(tmax, fit); ov = 8; }
+  else { w = Math.min(tmax, avail / (1 + (n - 1) * 0.55)); ov = -w * 0.45; }   // overlap 45%
+  area.style.setProperty('--tw', `${Math.max(34, w).toFixed(1)}px`);
+  area.style.setProperty('--ov', `${ov.toFixed(1)}px`);
+}
+window.addEventListener('resize', fitTableCards);
+
 function renderTable(currentPlay, currentPlayIsBomb) {
   const gs = currentGameState;
   const felt = document.getElementById('table-felt');
@@ -1224,9 +1240,13 @@ function renderTable(currentPlay, currentPlayIsBomb) {
     const sorted = tlSorted(currentPlay);
     const { heat, glow } = heatColors(currentPlay);
     area.innerHTML = sorted.map(cardMarkup).join('');
+    area.style.setProperty('--n', sorted.length);
+    fitTableCards();
     area.querySelectorAll('.tl-card').forEach(el => {
-      el.style.setProperty('--heat', heat);
-      el.style.setProperty('--heat-glow', glow);
+      if (!currentPlayIsBomb) {
+        el.style.setProperty('--heat', heat);
+        el.style.setProperty('--heat-glow', glow);
+      }
       if (currentPlayIsBomb) el.classList.add('bomb-card');
       if (gs.gameOver) el.classList.add('winner-card');
       el.classList.add(currentPlayIsBomb ? 'slamming' : 'landing');

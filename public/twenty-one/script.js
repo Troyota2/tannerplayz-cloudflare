@@ -1067,8 +1067,9 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
         if (index >= trumps.length - newCount) div.classList.add('trump-new');
         const title = trump.symbol ? trump.symbol : trump.name;
         const desc = trump.symbol ? 'Hidden until played' : trump.description;
-        div.innerHTML = trumpCardInnerHtml(trump)
-            + `<span class="trump-card-label">${escapeHtml(title)}</span>`
+        // very long words get a soft hyphen in the middle so they can break cleanly
+        const label = escapeHtml(title).replace(/[A-Za-z]{10,}/g, w => w.slice(0, Math.ceil(w.length / 2)) + '\u00AD' + w.slice(Math.ceil(w.length / 2)));
+        div.innerHTML = `<span class="trump-card-top"><span class="trump-card-label">${label}</span>${trumpCardInnerHtml(trump)}</span>`
             + `<span class="trump-card-desc">${escapeHtml(desc)}</span>`;
         div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
         div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
