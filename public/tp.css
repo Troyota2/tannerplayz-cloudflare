@@ -274,3 +274,29 @@ a:hover { color: var(--tp-indigo-pale); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Focus mode (full screen button in the games) ----------
+   While a match is on screen: hide everything but the game, lock page scrolling,
+   and let the game area scroll on its own only if it's taller than the screen. */
+.tp-focus-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tp-focus-btn svg { width: 16px; height: 16px; flex: none; }
+.tp-focus-btn .tp-focus-exit { display: none; }
+body.tp-focus .tp-focus-btn .tp-focus-enter { display: none; }
+body.tp-focus .tp-focus-btn .tp-focus-exit { display: block; }
+html:has(body.tp-focus #screen-game.active),
+body.tp-focus:has(#screen-game.active) { overflow: hidden; overscroll-behavior: none; }
+body.tp-focus:has(#screen-game.active) .tp-stripe,
+body.tp-focus:has(#screen-game.active) .tp-header,
+body.tp-focus:has(#screen-game.active) .tp-footer,
+body.tp-focus:has(#screen-game.active) .content-wrapper > :not(#game-root) { display: none !important; }
+body.tp-focus:has(#screen-game.active) .content-wrapper { padding-top: 0 !important; padding-bottom: 0 !important; }
+body.tp-focus:has(#screen-game.active) #game-root {
+    height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(10px, env(safe-area-inset-bottom));
+    box-sizing: border-box; scrollbar-width: none;
+}
+body.tp-focus:has(#screen-game.active) #game-root::-webkit-scrollbar { display: none; }
+@media (max-width: 640px) {
+    .tp-focus-btn { padding: 6px 8px !important; align-self: center !important; }
+    .tp-focus-btn svg { width: 14px; height: 14px; }
+}

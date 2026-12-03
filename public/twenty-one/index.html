@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="/tp.css">
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script src="script.js" defer></script>
+    <script src="/tp-focus.js" defer></script>
 </head>
 
 <style>
@@ -2970,6 +2971,8 @@
     .forfeit-tutorial-disabled { opacity: .35; pointer-events: none; }
     .tw-narrow { display: none; }
     .tw-chips { display: flex; gap: 14px; align-items: center; }
+    .tw-topbar-right { display: flex; gap: 8px; align-items: center; }
+    .tw-topbar-right .tp-focus-btn { padding-left: 10px; padding-right: 10px; align-self: stretch; }
     .tw-chip {
         display: flex;
         flex-direction: column;
@@ -4035,7 +4038,10 @@
                             <div class="tw-chip tw-chip-bet"><span class="stat-label">BET</span><span class="stat-value" id="current-bet">1</span></div>
                             <div class="tw-chip tw-chip-next" title="Next card in the deck"><span class="stat-label">NEXT</span><div class="next-card-slot" id="next-card-slot"></div></div>
                         </div>
-                        <button class="tw-ghost-btn" id="quick-rules-game-btn" type="button" aria-label="Quick rules"><span class="tw-wide">QUICK RULES</span><span class="tw-narrow">RULES</span></button>
+                        <div class="tw-topbar-right">
+                            <button class="tw-ghost-btn" id="quick-rules-game-btn" type="button" aria-label="Quick rules"><span class="tw-wide">QUICK RULES</span><span class="tw-narrow">RULES</span></button>
+                            <button class="tw-ghost-btn tp-focus-btn" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen"><svg class="tp-focus-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg><svg class="tp-focus-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 1v4H1M15 5h-4V1M11 15v-4h4M1 11h4v4"/></svg></button>
+                        </div>
                     </div>
 
                     <div class="tutorial-instruction-card" id="tutorial-instruction-card" style="display:none;">
