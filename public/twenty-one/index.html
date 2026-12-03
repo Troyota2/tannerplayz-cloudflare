@@ -2946,222 +2946,362 @@
     .toggle input:focus-visible + .toggle-track { outline: 3px solid var(--tp-indigo-light); outline-offset: 2px; }
     .toggle-thumb { position: absolute; left: 5px; top: 5px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; pointer-events: none; }
 
-    /* ---------- Game screen ---------- */
-    #screen-game { padding-top: 12px; }
-    .game-card { background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
+    /* ---------- Game screen: the table ---------- */
+    #screen-game.active { display: flex; flex-direction: column; gap: 20px; padding-top: 12px; }
+    #screen-game { max-width: 1120px; }
 
-    #match-info-bar { background: rgba(10, 10, 20, .9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-    .match-info-row { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 10px; }
-    .match-info-stat {
-        flex: 0 0 auto;
-        min-width: 92px;
-        padding: 6px 18px;
-        border: none;
+    .tw-topbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+    .tw-ghost-btn {
+        background: transparent;
+        border: 2px solid var(--tp-line);
+        color: var(--tp-indigo-pale);
+        padding: 10px 18px;
+        border-radius: 6px;
+        font-family: var(--tp-font-body);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s, border-color .15s, color .15s;
+    }
+    .tw-ghost-btn:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 24px rgba(129, 140, 248, .55); }
+    .tw-ghost-btn:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+    .forfeit-btn:hover { border-color: #ef4444; color: #fecaca; box-shadow: 0 0 0 2px #ef4444, 0 0 24px rgba(239, 68, 68, .45); }
+    .forfeit-tutorial-disabled { opacity: .35; pointer-events: none; }
+    .tw-narrow { display: none; }
+    .tw-chips { display: flex; gap: 14px; align-items: center; }
+    .tw-chip {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         border-radius: 10px;
-        background: var(--tp-ivory);
-        color: var(--tp-ink);
+        padding: 8px 22px;
         text-align: center;
-        box-shadow: 0 10px 22px rgba(0, 0, 0, .5);
-        transform: rotate(-2deg);
         transition: transform .35s cubic-bezier(.2, .8, .3, 1);
     }
-    .match-info-stat:nth-child(2) { background: var(--tp-indigo); color: #fff; transform: rotate(2deg); box-shadow: 0 0 22px rgba(99, 102, 241, .5); }
-    .match-info-stat.next-card-stat { background: var(--tp-bg-deep); border: 1px solid var(--tp-line); color: var(--tp-indigo-pale); transform: rotate(-1deg); box-shadow: none; }
-    .match-info-stat:hover { transform: rotate(0deg) translateY(-2px); }
-    .match-info-stat .stat-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--tp-ink-soft); opacity: 1; }
-    .match-info-stat:nth-child(2) .stat-label { color: #e0e7ff; }
-    .match-info-stat.next-card-stat .stat-label { color: #a5a8c8; }
-    .match-info-stat .stat-value { font-family: var(--tp-font-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: inherit; }
-    .next-card-slot { background: repeating-linear-gradient(45deg, #4f46e5 0 5px, #3730a3 5px 10px); border: 2px solid var(--tp-ivory); border-radius: 5px; color: var(--tp-ivory); font-family: var(--tp-font-display); }
-    .next-card-slot.empty-deck { background: transparent; border: 2px dashed var(--tp-line); }
-    .turn-indicator { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #a5b4fc; text-align: center; margin: 0 0 8px; }
-    .timer-bar-wrap { height: 8px; border-radius: 4px; background: #1b1c3a; border: none; overflow: hidden; }
-    .timer-bar-fill { background: var(--tp-indigo-light); box-shadow: 0 0 12px var(--tp-indigo-light); border-radius: 4px; }
-    .blitz-timer-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #a5a8c8; }
+    .tw-chip:hover { transform: rotate(0deg) translateY(-2px) !important; }
+    .tw-chip .stat-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; }
+    .tw-chip .stat-value { font-family: var(--tp-font-display); font-weight: 900; font-size: 30px; line-height: 1.1; }
+    .tw-chip-target { background: var(--tp-ivory); color: var(--tp-ink); transform: rotate(-2deg); box-shadow: 0 10px 22px rgba(0, 0, 0, .5); }
+    .tw-chip-target .stat-label { color: var(--tp-ink-soft); }
+    .tw-chip-bet { background: var(--tp-indigo); color: #fff; transform: rotate(2deg); box-shadow: 0 0 22px rgba(99, 102, 241, .5); }
+    .tw-chip-bet .stat-label { color: #e0e7ff; }
+    .tw-chip-next { background: transparent; border: 1px dashed var(--tp-line); color: var(--tp-indigo-pale); transform: rotate(-1deg); padding: 8px 14px; gap: 4px; }
+    .tw-chip-next .stat-label { color: #a5a8c8; }
+    .next-card-slot { width: 26px; height: 34px; border-radius: 4px; background: repeating-linear-gradient(45deg, #4f46e5 0 4px, #3730a3 4px 8px); border: 2px solid var(--tp-ivory); display: flex; align-items: center; justify-content: center; color: var(--tp-ivory); font-size: 11px; }
+    .next-card-slot.empty-deck { background: none; border: 2px dashed var(--tp-line); color: var(--tp-text-dim); }
+    @keyframes tw-next-spot { 0%, 100% { box-shadow: 0 0 6px 1px rgba(253, 230, 138, .6); } 50% { box-shadow: 0 0 14px 4px rgba(253, 230, 138, .9); } }
+    @keyframes tw-next-low { 0%, 100% { box-shadow: 0 0 6px 1px rgba(165, 180, 252, .6); } 50% { box-shadow: 0 0 14px 4px rgba(165, 180, 252, .9); } }
+    .next-card-slot.spotlight-highlight { border-color: #fde68a; animation: tw-next-spot 2s ease-in-out infinite; }
+    .next-card-slot.lowlight-highlight { border-color: #a5b4fc; animation: tw-next-low 2s ease-in-out infinite; }
+    .next-card-slot.consuming { animation: nextCardConsume .3s ease-in forwards; }
+    .next-card-slot.refilling { animation: nextCardRefill .35s ease-out; }
 
-    .tutorial-instruction-card { background: var(--tp-panel); border-color: var(--tp-indigo-light); }
+    .tutorial-instruction-card { margin-top: 14px; background: var(--tp-panel); border: 1px solid var(--tp-indigo-light); border-radius: 12px; }
     .tutorial-step-count { color: var(--tp-indigo-light); letter-spacing: 2px; }
     .tutorial-instruction-text { color: var(--tp-heading); }
     .tutorial-exit-btn { font-family: var(--tp-font-body); letter-spacing: 1px; }
 
-    /* Killer status */
-    #killer-status-bar .trump-section-header { cursor: pointer; }
-    #killer-status-bar .hand-owner-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; letter-spacing: 2px; color: var(--tp-heading); opacity: 1; }
-    .collapse-icon { color: var(--tp-indigo-light); }
-    .killer-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--tp-indigo-light); margin: 14px 0 12px; }
-    .killer-label-icon { width: 18px; height: 18px; vertical-align: -3px; }
-
-    .saw-danger-labels { margin: 0 2px; font-size: 12px; }
-    .saw-danger-left, .saw-danger-right { color: #a5a8c8; opacity: 1; }
-    .saw-danger-left.critical, .saw-danger-right.critical { color: #fca5a5; }
-    .saw-track {
-        height: 6px;
-        border-radius: 3px;
-        margin: 26px 16px 0;
-        background:
-            linear-gradient(#8b8da8, #8b8da8) center / 2px 24px no-repeat,
-            repeating-linear-gradient(90deg, #2f3060 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
-        overflow: visible;
+    /* Killer status panel */
+    .tw-killer { background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .tw-killer-head { display: flex; justify-content: space-between; align-items: center; font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; letter-spacing: 2px; color: var(--tp-heading); }
+    .tw-killer-name { color: var(--tp-indigo-light); }
+    #killer-status-bar.pulse { animation: killerPulse .9s ease-out; }
+    #killer-status-bar.bless-pulse { animation: blessPulse 1.2s ease-out; }
+    #killer-bar-content.collapsed { display: block; }
+    .killer-caption { font-size: 12px; color: #a5a8c8; text-align: center; margin-top: 12px; }
+    .tone-safe { color: #86efac; }
+    .tone-warn { color: #fde68a; }
+    .tone-danger { color: #fca5a5; }
+    .fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 3; }
+    .fx-spark { position: absolute; border-radius: 50%; pointer-events: none; }
+    @keyframes tw-spark {
+        0% { opacity: 0; transform: translate(-50%, -50%) translate(0, 0) scale(1); }
+        4% { opacity: 1; }
+        70% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(.15); }
     }
-    .saw-track::before, .saw-track::after {
-        content: "✕";
+
+    /* Saw */
+    .saw-rail { position: relative; height: 92px; margin: 0 72px; }
+    .saw-track { position: absolute; left: 0; right: 0; top: 27px; height: 6px; border-radius: 3px; background: repeating-linear-gradient(90deg, #2f3060 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); }
+    .saw-center { position: absolute; left: 50%; top: 18px; width: 2px; height: 24px; margin-left: -1px; background: #8b8da8; }
+    .saw-fill { position: absolute; top: 27px; height: 6px; background: var(--tp-indigo-light); box-shadow: 0 0 10px var(--tp-indigo-light); transition: left .5s ease, width .5s ease; }
+    #killer-saw[style*="--saw-intensity: 0.7"] .saw-fill, #killer-saw[style*="--saw-intensity: 0.8"] .saw-fill, #killer-saw[style*="--saw-intensity: 0.9"] .saw-fill { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .saw-cap { position: absolute; top: 14px; width: 32px; height: 32px; margin-left: -16px; border-radius: 6px; background: #5b1d24; border: 2px solid var(--tp-red); display: flex; align-items: center; justify-content: center; }
+    .saw-cap svg { width: 12px; height: 12px; stroke: #fca5a5; stroke-width: 2.4; stroke-linecap: round; }
+    .saw-cap-left { left: 0; }
+    .saw-cap-right { left: 100%; }
+    .saw-end { position: absolute; top: 54px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; font-size: 12px; font-weight: 700; }
+    .saw-end > span:first-child { color: var(--tp-heading); letter-spacing: 1px; }
+    .saw-end-left { left: 0; }
+    .saw-end-right { left: 100%; max-width: 160px; }
+    #saw-name-right { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+    .saw-marker {
         position: absolute;
-        top: 50%;
-        width: 30px;
-        height: 30px;
-        border-radius: 6px;
-        background: #5b1d24;
-        border: 2px solid var(--tp-red);
-        color: #fca5a5;
-        font-size: 13px;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transform: translate(-50%, -50%);
+        top: 8px;
+        width: 44px;
+        height: 44px;
+        margin-left: -22px;
+        cursor: pointer;
+        z-index: 2;
+        transform: translateX(var(--saw-intro-offset, 0px));
+        transition: left .5s cubic-bezier(.3, .9, .4, 1);
+        filter: drop-shadow(0 0 8px rgba(129, 140, 248, .8));
     }
-    .saw-track::before { left: 0; }
-    .saw-track::after { left: 100%; }
-    .saw-marker { width: 36px; height: 36px; background: none; border: none; z-index: 1; cursor: pointer; filter: drop-shadow(0 0 8px rgba(129, 140, 248, .8)); }
-    .saw-marker svg { width: 36px; height: 36px; color: inherit; }
-    .saw-marker:hover svg { animation: tw-spin .5s linear infinite; }
-    .saw-labels { margin-top: 24px; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--tp-heading); }
+    .saw-marker svg { width: 44px; height: 44px; display: block; transition: filter .2s; }
+    .saw-marker:hover svg { animation: tw-spin .5s linear infinite; filter: drop-shadow(0 0 14px rgba(129, 140, 248, 1)); }
+    .saw-marker.spinning svg { animation: tw-spin .35s linear infinite; }
 
-    .chair-player-header, .bomb-player-header { font-size: 12px; margin-bottom: 8px; }
-    .chair-player-header span:first-child, .bomb-player-header span:first-child { font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--tp-heading); }
-    .chair-charge-count, .bomb-wire-count { font-family: var(--tp-font-display); font-weight: 900; font-size: 14px; color: var(--tp-heading); opacity: 1; }
-    .chair-charge-count.danger, .bomb-wire-count.danger { color: #fca5a5; }
-    .voltage-panel { gap: 4px; }
-    .voltage-segment { height: 26px; border-radius: 4px; background: #1b1c3a; border: 1px solid var(--tp-panel-border); }
-    .voltage-segment:nth-child(n+14):not(.charged) { background: #2a1218; border-color: #7f1d1d; }
-    .voltage-segment.charged { border-color: transparent; }
-    @keyframes tw-zap2 { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.3px, 1px); } 50% { transform: translate(1.3px, -1px); } 75% { transform: translate(-1px, -1.3px); } }
-    @keyframes tw-zap3 { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-2px, 1.5px) rotate(-2deg); } 50% { transform: translate(2px, -1.5px) rotate(2deg); } 75% { transform: translate(-1.5px, -2px) rotate(-1deg); } }
-    @keyframes tw-zap4 { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-3px, 2px) rotate(-4deg); } 50% { transform: translate(3px, -2px) rotate(4deg); } 75% { transform: translate(-2px, -3px) rotate(-3deg); } }
-    .voltage-panel .voltage-segment:hover { animation: tw-zap4 .17s linear infinite; filter: brightness(1.5); }
-    .voltage-panel .voltage-segment:hover + .voltage-segment,
-    .voltage-panel .voltage-segment:has(+ .voltage-segment:hover) { animation: tw-zap3 .15s linear infinite; }
-    .voltage-panel .voltage-segment:hover + .voltage-segment + .voltage-segment,
-    .voltage-panel .voltage-segment:has(+ .voltage-segment + .voltage-segment:hover) { animation: tw-zap2 .13s linear infinite; }
+    /* Chair */
+    .chair-row { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+    .chair-who { width: 160px; flex: none; display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 700; }
+    .chair-who > span:first-child { color: var(--tp-heading); letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chair-meter { position: relative; flex: 1; min-width: 0; }
+    .voltage-panel { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 4px; }
+    .voltage-segment { height: 30px; border-radius: 4px; background: #1b1c3a; border: 1px solid var(--tp-panel-border); }
+    .voltage-segment.danger { background: #2a1218; border-color: #7f1d1d; }
+    .voltage-segment.charged { border-color: transparent; background: linear-gradient(#c7d2fe, #6366f1); box-shadow: 0 0 10px rgba(129, 140, 248, .6); }
+    .voltage-segment.charged.danger { background: linear-gradient(#fca5a5, #c62f3a); box-shadow: 0 0 10px rgba(198, 47, 58, .7); }
+    .voltage-segment.dead { background: #fff !important; box-shadow: 0 0 18px #c7d2fe !important; }
+    @keyframes tw-charge { 0% { filter: brightness(3) saturate(0); transform: scaleY(1.35); } 100% { filter: none; transform: none; } }
+    .voltage-segment.charging { animation: tw-charge .6s ease-out both; }
+    .voltage-segment.jolting { animation: tw-zap2 .1s linear 5; }
+    .voltage-panel.intro-surge .voltage-segment { animation: tw-zap2 .12s linear infinite; }
+    .chair-bolt { position: absolute; left: 0; top: -4px; width: 100%; height: 40px; pointer-events: none; overflow: visible; opacity: 0; }
+    .chair-bolt polyline { fill: none; stroke: #e0e7ff; stroke-width: 2.5; stroke-linejoin: round; filter: drop-shadow(0 0 4px #818cf8) drop-shadow(0 0 10px #818cf8); }
+    @keyframes tw-bolt { 0%, 100% { opacity: 0; } 8%, 30%, 52% { opacity: 1; } 18%, 42% { opacity: .15; } }
+    .chair-bolt.flash { animation: tw-bolt .6s linear both; }
+    .chair-bolt.flash-long { animation: tw-bolt 1.2s linear both; }
+    .chair-charge-count { width: 64px; flex: none; text-align: right; font-family: var(--tp-font-display); font-weight: 900; font-size: 16px; color: var(--tp-heading); }
+    .chair-charge-count.danger { color: #fca5a5; }
 
+    /* Bomb */
+    .bomb-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .bomb-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .bomb-side-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; }
+    .bomb-side-head > span:first-child { color: var(--tp-heading); letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bomb-wire-count { font-family: var(--tp-font-display); font-weight: 900; font-size: 12px; letter-spacing: 1px; color: var(--tp-heading); }
+    .bomb-wire-count.danger { color: #fca5a5; }
     .wire-backing {
+        position: relative;
         border: 2px solid #2f3060;
         border-radius: 12px;
-        padding: 16px 16px;
+        padding: 12px 14px;
         background:
-            linear-gradient(#4b4d80, #2f3060) top / 100% 8px no-repeat,
-            linear-gradient(#2f3060, #4b4d80) bottom / 100% 8px no-repeat,
+            linear-gradient(#4b4d80, #2f3060) top 10px left 14px / calc(100% - 28px) 8px no-repeat,
+            linear-gradient(#2f3060, #4b4d80) bottom 10px left 14px / calc(100% - 28px) 8px no-repeat,
             #0c0c1c;
-        transition: border-color .2s, box-shadow .2s;
     }
-    @keyframes tw-fuse { 0%, 100% { border-color: #2f3060; box-shadow: none; } 50% { border-color: #c62f3a; box-shadow: 0 0 22px rgba(198, 47, 58, .55); } }
     .wire-backing:hover { animation: tw-fuse 1s ease-in-out infinite; }
-    .wire-panel { height: 52px; }
-    .strike-track { gap: 10px; justify-content: center; }
-    .strike-slot { flex: none; width: 32px; height: 32px; border-radius: 50%; background: none; border: 2px dashed #5b5d92; }
+    @keyframes tw-fuse { 0%, 100% { border-color: #2f3060; box-shadow: none; } 50% { border-color: #c62f3a; box-shadow: 0 0 22px rgba(198, 47, 58, .55); } }
+    .wire-panel { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); height: 76px; }
+    .wire { position: relative; height: 76px; }
+    .wire i, .wire b { position: absolute; left: 50%; display: block; transition: transform .15s, filter .15s; }
+    .wire:hover i { transform: scaleX(1.4); filter: brightness(1.5); }
+    .w-full { top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+    .w-top, .w-bot { width: 6px; margin-left: -3px; height: 26px; background: var(--c); opacity: .55; }
+    .w-top { top: 0; border-radius: 0 0 3px 3px; transform-origin: top; }
+    .w-bot { bottom: 0; border-radius: 3px 3px 0 0; transform-origin: bottom; }
+    .tip { width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+    .tip-top { top: 24px; }
+    .tip-bot { bottom: 24px; }
+    .wire.bad .tip { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+    @keyframes tw-snip { 0% { transform: scaleY(1.6); filter: brightness(2.5); } 100% { transform: none; filter: none; } }
+    .wire.snip .w-top, .wire.snip .w-bot { animation: tw-snip .45s ease-out both; }
+    @keyframes tw-live { 0%, 100% { box-shadow: 0 0 6px var(--c); } 50% { box-shadow: 0 0 0 2px #ef4444, 0 0 16px #ef4444; } }
+    .wire.was-live .w-full { animation: tw-live .6s ease-in-out 3; }
+    @keyframes tw-shake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-8px, 3px) rotate(-1deg); } 30% { transform: translate(7px, -4px) rotate(1deg); } 45% { transform: translate(-5px, 2px); } 60% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
+    @keyframes tw-flash { 0% { background-color: #7f1d1d; } 100% { background-color: #0c0c1c; } }
+    .wire-backing.fx-strike { animation: tw-shake .5s ease-out, tw-flash .6s ease-out; }
+    .wire-backing.fx-boom { animation: tw-shake .5s ease-out, tw-flash 1.4s ease-out; border-color: var(--tp-red); box-shadow: 0 0 30px rgba(198, 47, 58, .6); }
+    .wire-backing.fx-wobble { animation: tw-shake .5s ease-out; }
+    @keyframes tw-arm { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 0 2px #818cf8, 0 0 24px rgba(129, 140, 248, .6); } }
+    .wire-backing.intro-arm { animation: tw-arm .7s ease-in-out infinite; }
+    .bomb-side.is-dead .wire-backing { border-color: var(--tp-red); box-shadow: 0 0 30px rgba(198, 47, 58, .6); }
+    .bomb-strikes { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .strike-track { display: flex; gap: 8px; }
+    .strike-slot { width: 32px; height: 32px; border-radius: 50%; border: 2px dashed #5b5d92; display: flex; align-items: center; justify-content: center; }
     .strike-slot.final-strike { border-color: #7f1d1d; }
     .strike-slot.triggered { background: var(--tp-red); border: 2px solid var(--tp-red); box-shadow: 0 0 12px rgba(198, 47, 58, .7); }
-    .strike-slot .strike-slot-icon svg { color: #fff; }
-    .bomb-strike-caption { font-size: 12px; color: #a5a8c8; opacity: 1; margin: 0 0 14px; }
+    .strike-slot-icon { width: 12px; height: 12px; display: none; color: #fff; }
+    .strike-slot-icon svg { width: 100%; height: 100%; display: block; }
+    .strike-slot.triggered .strike-slot-icon { display: block; }
+    @keyframes tw-stamp { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(.9); opacity: 1; } 100% { transform: scale(1); } }
+    .strike-slot.just-hit { animation: tw-stamp .4s cubic-bezier(.3, 1.4, .5, 1) .2s both; }
+    .bomb-left { font-size: 12px; font-weight: 700; }
+    .bomb-status { min-height: 24px; margin-top: 12px; text-align: center; font-family: var(--tp-font-display); font-weight: 800; font-size: 15px; letter-spacing: 1px; color: var(--tp-text-dim); }
+    .bomb-status.safe { color: #fde68a; }
+    .bomb-status.strike { color: #fca5a5; }
+    .bomb-status.boom { color: #ef4444; font-size: 20px; text-shadow: 0 0 16px rgba(239, 68, 68, .7); }
+    .bomb-status:empty { display: none; }
 
-    /* Hands */
-    #hands-card { background: transparent; border: none; padding: 10px 0; }
-    .hand-owner-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--tp-heading); opacity: 1; }
-    .opponent-trump-badge { font-family: var(--tp-font-body); font-size: 11px; letter-spacing: 1px; text-transform: none; color: var(--tp-indigo-pale); }
-    .disconnected-badge { font-family: var(--tp-font-body); color: #fca5a5; border-color: #7f1d1d; }
-    #hands-card .divider-line { height: 2px; border: none; margin: 20px 0; background: repeating-linear-gradient(90deg, #3b3d6b 0 12px, transparent 12px 22px); opacity: 1; }
-    .hand-row { gap: 12px; min-height: 116px; padding: 6px 2px; }
+    /* Seats */
+    .tw-seat { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+    .tw-seat-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .tw-seat-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+    .tw-seat-role { font-family: var(--tp-font-display); font-weight: 800; font-size: 16px; color: var(--tp-heading); }
+    .tw-seat-name { font-size: 13px; color: #a5a8c8; }
+    .hand-value { font-family: var(--tp-font-display); font-weight: 900; font-size: 18px; color: var(--tp-indigo-light); margin: 0; white-space: nowrap; }
+    .hand-value-num { color: var(--tp-indigo-light); }
+    .hand-value-num.outcome-win { color: #c7d2fe; text-shadow: 0 0 20px #818cf8; }
+    .hand-value-num.outcome-lose { color: var(--tp-text-dim); text-shadow: none; opacity: .6; }
+    .hand-value-num.outcome-tie { color: var(--tp-ivory); text-shadow: none; }
+    .target-frac { font-family: var(--tp-font-body); font-weight: 400; font-size: 12px; color: var(--tp-text-dim); margin-left: 4px; }
+    .standing-tag { margin-left: 10px; font-family: var(--tp-font-body); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--tp-indigo-pale); background: none; border: 1.5px solid var(--tp-line); border-radius: 4px; padding: 2px 7px; vertical-align: 3px; }
+    .opponent-trump-badge { font-size: 11px; letter-spacing: 1px; color: var(--tp-text-dim); }
+    .opponent-trump-badge:empty { display: none; }
+    .disconnected-badge { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #fca5a5; border: 1.5px solid #7f1d1d; border-radius: 4px; padding: 2px 7px; }
+    .tw-dash { height: 2px; background: repeating-linear-gradient(90deg, #3b3d6b 0 12px, transparent 12px 22px); }
+
+    .hand-row { display: flex; gap: 12px; flex-wrap: wrap; min-height: 118px; align-items: center; }
     .card {
-        width: 78px;
-        height: 108px;
+        position: relative;
+        flex: none;
+        width: 84px;
+        height: 116px;
         border-radius: 9px;
         border: none;
         background: var(--tp-ivory);
         color: var(--tp-ink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
         font-family: var(--tp-font-display);
         font-weight: 900;
-        font-size: 36px;
+        font-size: 40px;
         box-shadow: 0 10px 22px rgba(0, 0, 0, .5);
+        cursor: default;
+        overflow: visible;
         transition: transform .35s cubic-bezier(.2, .8, .3, 1);
     }
-    .hand-row .card:nth-child(odd) { transform: rotate(-2deg); }
-    .hand-row .card:nth-child(even) { transform: rotate(1.5deg); }
+    .card::after { display: none; }
+    .hand-row .card:nth-child(3n+1) { transform: rotate(-2deg); }
+    .hand-row .card:nth-child(3n+2) { transform: rotate(1.5deg); }
+    .hand-row .card:nth-child(3n) { transform: rotate(-1deg); }
     .hand-row .card:hover { transform: rotate(0deg) translateY(-2px); }
-    .card[data-v]::before { content: attr(data-v); position: absolute; top: 6px; left: 8px; font-size: 13px; line-height: 1; }
-    .card.own-hidden { border: none; outline: 3px dashed var(--tp-indigo-light); outline-offset: 3px; }
-    .card.hidden-card { background: repeating-linear-gradient(45deg, #4f46e5 0 8px, #3730a3 8px 16px); border: 3px solid var(--tp-ivory); color: var(--tp-ivory); font-size: 18px; }
-    .card.hidden-card::before { content: "TP"; }
-    .flip-card { background: none; box-shadow: none; }
-    .flip-card-back { background: repeating-linear-gradient(45deg, #4f46e5 0 8px, #3730a3 8px 16px); border: 3px solid var(--tp-ivory); border-radius: 9px; }
-    .flip-card-front { background: var(--tp-ivory); color: var(--tp-ink); border: none; border-radius: 9px; font-family: var(--tp-font-display); font-weight: 900; font-size: 36px; box-shadow: 0 10px 22px rgba(0, 0, 0, .5); }
+    .card[data-v]::before, .flip-card-front[data-v]::before { content: attr(data-v); position: absolute; top: 6px; left: 8px; font-size: 13px; line-height: 1; }
+    .card.own-hidden { outline: 3px dashed var(--tp-indigo-light); outline-offset: 3px; }
+    .card.own-hidden::after { display: block; content: "HIDDEN"; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: var(--tp-font-body); font-size: 9px; font-weight: 700; letter-spacing: 1px; color: var(--tp-indigo); }
+    .card.hidden-card { background: repeating-linear-gradient(45deg, #4f46e5 0 8px, #3730a3 8px 16px); border: 3px solid var(--tp-ivory); color: var(--tp-ivory); font-size: 18px; width: 78px; height: 110px; }
+    .card.hidden-card::before { content: "TP"; position: static; font-size: 18px; }
+    .card.flip-card { background: none; box-shadow: none; perspective: 700px; }
+    .flip-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
+    .flip-card.revealing .flip-card-inner { transform: rotateY(180deg); }
+    .flip-card-front, .flip-card-back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-family: var(--tp-font-display); font-weight: 900; font-size: 40px; }
+    .flip-card-back { background: repeating-linear-gradient(45deg, #4f46e5 0 8px, #3730a3 8px 16px); border: 3px solid var(--tp-ivory); }
+    .flip-card-front { background: var(--tp-ivory); color: var(--tp-ink); transform: rotateY(180deg); box-shadow: 0 10px 22px rgba(0, 0, 0, .5); }
     .loser-card-front { background: var(--tp-red); color: #fff; }
-    @keyframes cardDrawGlow { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 30% { box-shadow: 0 0 0 3px #818cf8, 0 0 22px 6px rgba(129, 140, 248, .8); } 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } }
-    @keyframes cardRevealGlow { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 40% { box-shadow: 0 0 22px 6px rgba(129, 140, 248, .85); } 100% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } }
-    @keyframes trumpMoveHighlight { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 15% { box-shadow: 0 0 0 3px #818cf8, 0 0 18px 6px rgba(129, 140, 248, .8); } 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } }
-    .hand-value { margin-top: 12px; }
-    .hand-value-num { font-family: var(--tp-font-display); font-weight: 900; font-size: 20px; color: var(--tp-indigo-light); }
-    .hand-value-num.outcome-win { color: #c7d2fe; text-shadow: 0 0 20px #818cf8; }
-    .hand-value-num.outcome-lose { color: var(--tp-text-dim); text-shadow: none; opacity: .6; }
-    .hand-value-num.outcome-tie { color: var(--tp-ivory); text-shadow: none; }
-    .standing-tag { font-family: var(--tp-font-body); letter-spacing: 1px; }
+    .card.spotlight-highlight { box-shadow: 0 0 0 3px #fde68a, 0 0 20px rgba(253, 230, 138, .7); animation: none; }
+    .card.lowlight-highlight { box-shadow: 0 0 0 3px #a5b4fc, 0 0 20px rgba(165, 180, 252, .7); animation: none; }
 
-    /* Trump cards */
-    .trump-card { background: #1e1b4b; border: 2px solid var(--tp-indigo-light); border-radius: 9px; color: #e0e7ff; }
-    .trump-card:hover { border-color: #c7d2fe; }
-    .trump-card.table-trump { background: #1e1b4b; border-color: var(--tp-indigo-light); }
-    .trump-card.mini { border-width: 1.5px; }
-    .trump-icon { color: #e0e7ff; }
-    .trump-card-label { font-family: var(--tp-font-display); font-weight: 800; letter-spacing: .5px; color: #e0e7ff; }
-    #my-trumps .trump-card { transition: transform .12s; }
-    #my-trumps .trump-card:nth-child(4n+1) { transform: rotate(-3deg); }
-    #my-trumps .trump-card:nth-child(4n+2) { transform: rotate(-1deg); }
-    #my-trumps .trump-card:nth-child(4n+3) { transform: rotate(2deg); }
-    #my-trumps .trump-card:nth-child(4n+4) { transform: rotate(4deg); }
-    #my-trumps .trump-card:hover, #my-trumps .trump-card.expanded { transform: translateY(-8px) rotate(0deg); }
-    .trump-empty-text { color: var(--tp-text-dim); font-size: 12px; }
-    .trumps-drawer { background: var(--tp-panel); border-top: 2px solid var(--tp-indigo-light); }
-    .trumps-drawer .hand-owner-label { font-size: 13px; letter-spacing: 2px; }
-    .trumps-drawer-close { color: var(--tp-indigo-pale); }
-    .trump-desc-popover { background: var(--tp-bg-deep); border: 2px solid var(--tp-indigo-light); color: #e0e7ff; font-family: var(--tp-font-body); border-radius: 8px; }
-    .trump-desc-title { font-family: var(--tp-font-display); color: #fff; letter-spacing: .5px; }
-    .trump-flash-label { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 2px; }
-    .trump-toast { background: var(--tp-panel); border: 2px solid var(--tp-indigo-light); color: #e0e7ff; font-family: var(--tp-font-body); }
-    .trump-toast.error-toast, .trump-toast.toast-fail { border-color: #ef4444; color: #fecaca; background: #1b0b0f; }
+    /* Cards in and out: a quick drop-in, and a fade that also closes the gap */
+    @keyframes tw-card-in { 0% { opacity: 0; transform: translateY(-26px) rotate(-8deg) scale(.9); } 100% { opacity: 1; } }
+    @keyframes tw-card-out { 0% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px) scale(.8); width: 0; margin-right: -12px; } }
+    @keyframes tw-card-glow { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 30% { box-shadow: 0 0 0 3px #818cf8, 0 0 22px 6px rgba(129, 140, 248, .8); } 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } }
+    @keyframes tw-card-moved { 0% { box-shadow: 0 0 0 0 rgba(253, 230, 138, 0); } 15% { box-shadow: 0 0 0 3px #fde68a, 0 0 18px 6px rgba(253, 230, 138, .8); } 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } }
+    .card.new-card { animation: tw-card-in .32s cubic-bezier(.2, .9, .3, 1.2) both; }
+    .card.new-card.card-drawn-glow { animation: tw-card-in .32s cubic-bezier(.2, .9, .3, 1.2) both, tw-card-glow 1s ease-out .1s; }
+    .card.trump-highlight, .card.new-card.trump-highlight { animation: tw-card-in .32s cubic-bezier(.2, .9, .3, 1.2) both, tw-card-moved 1.6s ease-out; }
+    .card.leaving, .card.card-exit { animation: tw-card-out .26s ease-in forwards; pointer-events: none; }
+    .flip-card.revealing { animation: none; }
+    #opponent-hand.suspense-pulse .card { animation: tw-suspense 1s ease-in-out infinite; }
+    @keyframes tw-suspense { 0%, 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } 50% { box-shadow: 0 0 0 3px #818cf8, 0 0 26px rgba(129, 140, 248, .7); } }
 
-    /* Round banner */
-    .round-banner { font-family: var(--tp-font-display); font-weight: 900; font-size: 30px; letter-spacing: 3px; }
-    .round-banner.win { color: #c7d2fe; text-shadow: 0 0 30px rgba(99, 102, 241, .9), 0 2px 0 #1e1b4b; }
-    .round-banner.lose { color: #fecaca; text-shadow: 0 0 30px rgba(239, 68, 68, .7), 0 2px 0 #1b0b0f; }
-    .round-banner.tie { color: var(--tp-ivory); text-shadow: 0 0 24px rgba(242, 238, 228, .4), 0 2px 0 #1b1b2f; }
-    .round-suspense-text { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 3px; }
-
-    /* Action bar: HIT and STAND are equals, and pulse while it's your turn */
-    .action-bar {
-        background: rgba(10, 10, 20, .92);
-        border: 1px solid var(--tp-panel-border);
-        border-radius: 12px 12px 0 0;
-        padding-top: 14px;
-    }
-    .trumps-fab-row { gap: 10px; }
-    .trumps-fab {
+    /* Trumps on the table */
+    .tw-table-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    .tw-side-label { font-size: 11px; letter-spacing: 2px; color: #a5a8c8; }
+    .tw-table-trumps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; max-width: 380px; }
+    .tw-table-trumps:empty::before { content: "No trumps played"; border: 2px dashed var(--tp-line); border-radius: 8px; padding: 8px 14px; font-size: 12px; color: var(--tp-text-dim); }
+    .trump-card.table-trump {
+        width: auto;
+        height: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 12px;
         background: #1e1b4b;
         border: 2px solid var(--tp-indigo-light);
+        border-radius: 8px;
         color: #e0e7ff;
-        font-family: var(--tp-font-display);
-        font-weight: 800;
-        letter-spacing: 1px;
-        text-transform: uppercase;
-        transition: transform .12s, box-shadow .12s;
+        cursor: pointer;
     }
-    .trumps-fab-ring rect { stroke: #c7d2fe; }
-    .quick-rules-icon-btn { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); transition: transform .12s, box-shadow .12s; }
-    .forfeit-btn { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); font-family: var(--tp-font-body); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; transition: border-color .15s, color .15s; }
-    .forfeit-btn:hover { border-color: #ef4444; color: #fecaca; }
-    .guess-row .form-input { font-family: var(--tp-font-display); font-weight: 800; }
+    .table-trump .trump-icon { width: 16px; height: 16px; }
+    .table-trump-name { font-family: var(--tp-font-display); font-weight: 800; font-size: 12px; text-transform: uppercase; }
+    .table-trump.trump-new { animation: tw-card-in .32s cubic-bezier(.2, .9, .3, 1.2) both; }
+    .table-trump.trump-new.trump-landed-glow { animation: tw-card-in .32s cubic-bezier(.2, .9, .3, 1.2) both, tw-card-glow 1s ease-out .1s; }
+    .table-trump.trump-exit { animation: tw-card-out .26s ease-in forwards; }
+
+    /* Timer */
+    .tw-timer { display: flex; flex-direction: column; gap: 6px; }
+    .tw-timer-head { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+    .turn-indicator { margin: 0; color: #a5b4fc; text-align: left; font-size: 11px; }
+    .tw-timer-secs { color: #a5a8c8; }
+    .timer-bar-wrap { height: 8px; border-radius: 4px; background: #1b1c3a; overflow: hidden; }
+    .timer-bar-fill { height: 100%; border-radius: 4px; background: var(--tp-indigo-light); box-shadow: 0 0 12px var(--tp-indigo-light); }
+    .timer-bar-fill.low { background: #fde68a; box-shadow: 0 0 12px #fde68a; }
+    .timer-bar-fill.critical { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
+    .blitz-timer-row { display: none; gap: 16px; }
+    .blitz-timer-block { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .blitz-timer-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #a5a8c8; }
+
+    /* Your trumps + HIT / STAND */
+    .tw-bottom { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; }
+    .tw-trumps { display: flex; flex-direction: column; gap: 10px; flex: 1 1 380px; min-width: 0; border-radius: 12px; }
+    .tw-trumps-hint { display: none; color: #a5b4fc; }
+    .tw-trumps:has(.trump-card.expanded:not(.disabled)) .tw-trumps-hint { display: inline; }
+    @keyframes tw-hoard { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 0 2px rgba(129, 140, 248, .6), 0 0 22px rgba(129, 140, 248, .4); } }
+    .tw-trumps.hoard-pulse #my-trumps .trump-card:not(.disabled) { animation: tw-hoard 1.6s ease-in-out infinite; }
+    #trumps-count { display: inline-block; }
+    #trumps-count.count-bump { animation: trumpFabCountBump .35s ease-out; }
+    .trump-row { display: flex; gap: 10px; flex-wrap: wrap; min-height: 112px; align-items: flex-end; padding-top: 8px; }
+    .trump-empty-text { align-self: center; font-size: 12px; color: var(--tp-text-dim); border: 2px dashed var(--tp-line); border-radius: 8px; padding: 8px 14px; }
+    #my-trumps .trump-card {
+        position: relative;
+        width: 92px;
+        height: 112px;
+        padding: 10px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 4px;
+        text-align: left;
+        background: #1e1b4b;
+        border: 2px solid var(--tp-indigo-light);
+        border-radius: 9px;
+        color: #e0e7ff;
+        cursor: pointer;
+        transition: transform .15s, box-shadow .15s, opacity .15s;
+    }
+    #my-trumps .trump-card:nth-child(4n+1) { transform: rotate(-4deg); }
+    #my-trumps .trump-card:nth-child(4n+2) { transform: rotate(-1deg); }
+    #my-trumps .trump-card:nth-child(4n+3) { transform: rotate(2deg); }
+    #my-trumps .trump-card:nth-child(4n) { transform: rotate(5deg); }
+    #my-trumps .trump-card:hover { transform: translateY(-8px) rotate(0deg); }
+    #my-trumps .trump-card.expanded { transform: translateY(-12px) rotate(0deg); box-shadow: 0 0 0 2px #c7d2fe, 0 0 24px rgba(129, 140, 248, .7); }
+    #my-trumps .trump-card:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+    #my-trumps .trump-card.disabled { opacity: .55; cursor: default; }
+    #my-trumps .trump-card.disabled.expanded { box-shadow: 0 0 0 2px var(--tp-line); }
+    #my-trumps .trump-icon { position: absolute; top: 8px; right: 7px; width: 18px; height: 18px; color: #a5b4fc; }
+    .trump-icon svg { width: 100%; height: 100%; display: block; }
+    .trump-icon.trump-icon-text { font-weight: 700; font-size: 14px; line-height: 1; }
+    .trump-card-label { padding-right: 20px; font-family: var(--tp-font-display); font-weight: 800; font-size: 11px; line-height: 1.25; text-transform: uppercase; color: #e0e7ff; }
+    .trump-card-desc { font-family: var(--tp-font-body); font-size: 9px; line-height: 1.35; color: #c7d2fe; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .trump-card.trump-new { animation: tw-card-in .32s cubic-bezier(.2, .9, .3, 1.2) both; }
+    @keyframes tw-trump-play { 0% { opacity: 1; } 40% { transform: translateY(-30px) scale(1.12); box-shadow: 0 0 0 3px #c7d2fe, 0 0 30px rgba(129, 140, 248, .9); opacity: 1; } 100% { transform: translateY(-60px) scale(.7); opacity: 0; } }
+    #my-trumps .trump-card.playing { animation: tw-trump-play .5s ease-in forwards; pointer-events: none; }
+    .trump-desc-popover { background: var(--tp-bg-deep); border: 2px solid var(--tp-indigo-light); color: #e0e7ff; font-family: var(--tp-font-body); border-radius: 8px; }
+    .trump-desc-title { font-family: var(--tp-font-display); color: #fff; letter-spacing: .5px; }
+
+    .tw-actions { display: flex; flex-direction: column; gap: 10px; }
+    .guess-row { display: flex; gap: 8px; }
+    .guess-row .form-input { flex: 1; min-width: 0; padding: 10px 12px; font-family: var(--tp-font-display); font-weight: 800; font-size: 14px; }
+    .guess-row .btn-primary { width: auto; padding: 10px 18px; }
     .action-bar-row { display: flex; gap: 14px; }
     .action-bar-row button {
-        flex: 1;
-        height: 76px;
+        width: 170px;
+        height: 84px;
         padding: 0;
         border: none;
         border-radius: 12px;
@@ -3169,17 +3309,50 @@
         font-weight: 900;
         font-size: 24px;
         letter-spacing: 3px;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s;
     }
     #hit-btn { background: linear-gradient(#6366f1, #4f46e5); color: #fff; }
     #stand-btn { background: var(--tp-ivory); color: var(--tp-ink); }
+    .action-bar-row button:hover:not(:disabled) { transform: translateY(-2px); }
     @keyframes tw-ready { 0%, 100% { box-shadow: 0 0 0 2px #818cf8, 0 0 18px rgba(99, 102, 241, .45); } 50% { box-shadow: 0 0 0 3px #a5b4fc, 0 0 36px rgba(99, 102, 241, .85); } }
     .action-bar-row button:not(:disabled) { animation: tw-ready 1.6s ease-in-out infinite; }
     .action-bar-row button.tutorial-button-highlight:not(:disabled) { animation: tutorialButtonPulse 1.3s ease-in-out infinite; }
-    #hit-btn:disabled, #stand-btn:disabled { background: #151630; color: #4b4d80; opacity: 1; animation: none; transform: none; box-shadow: inset 0 0 0 2px #2a2b55; cursor: not-allowed; }
+    #hit-btn:disabled, #stand-btn:disabled { background: #151630; color: #4b4d80; animation: none; transform: none; box-shadow: inset 0 0 0 2px #2a2b55; cursor: not-allowed; }
 
-    .danger-vignette { mix-blend-mode: normal; }
+    /* Toasts and banners */
+    .trump-toast { background: var(--tp-panel); border: 2px solid var(--tp-indigo-light); color: #e0e7ff; font-family: var(--tp-font-body); }
+    .trump-toast.error-toast, .trump-toast.toast-fail { border-color: #ef4444; color: #fecaca; background: #1b0b0f; }
+    .round-banner { font-family: var(--tp-font-display); font-weight: 900; font-size: 30px; letter-spacing: 3px; }
+    .round-banner.win { color: #c7d2fe; text-shadow: 0 0 30px rgba(99, 102, 241, .9), 0 2px 0 #1e1b4b; }
+    .round-banner.lose { color: #fecaca; text-shadow: 0 0 30px rgba(239, 68, 68, .7), 0 2px 0 #1b0b0f; }
+    .round-banner.tie { color: var(--tp-ivory); text-shadow: 0 0 24px rgba(242, 238, 228, .4), 0 2px 0 #1b1b2f; }
+    .round-suspense-text { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 3px; }
+    .trump-flash-label { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 2px; }
     .death-flash-overlay.show-chair { background: radial-gradient(ellipse at center, rgba(129, 140, 248, .5) 0%, rgba(30, 27, 75, .94) 100%); }
     .death-flash-overlay.show-win { background: radial-gradient(ellipse at center, rgba(129, 140, 248, .45) 0%, rgba(49, 46, 129, .9) 100%); }
+
+    /* Neutralise old rules that would fight the new table */
+    #match-info-bar, #match-info-bar.tutorial-attached { background: none; border: none; border-radius: 0; padding: 0; margin: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .card:not(.flip-card)::after { animation: none; background: none; }
+    .card.own-hidden { border: none; }
+    .card.own-hidden::after { top: auto; height: auto; width: auto; }
+    .saw-track { margin: 0; box-shadow: none; }
+    .saw-marker { border: none; background: none; border-radius: 0; box-shadow: none; animation: none; top: 8px; }
+    .saw-marker.intro-sweep { transform: translateX(var(--saw-intro-offset, 0px)); }
+    .voltage-segment.charged { animation: none; }
+    .voltage-segment.charging { animation: tw-charge .6s ease-out both; }
+    .voltage-segment.jolting { animation: tw-zap2 .1s linear 5; }
+    .voltage-panel .voltage-segment:hover { animation: tw-zap4 .17s linear infinite; filter: brightness(1.5); }
+    .voltage-panel .voltage-segment:hover + .voltage-segment,
+    .voltage-panel .voltage-segment:has(+ .voltage-segment:hover) { animation: tw-zap3 .15s linear infinite; }
+    .voltage-panel .voltage-segment:hover + .voltage-segment + .voltage-segment,
+    .voltage-panel .voltage-segment:has(+ .voltage-segment + .voltage-segment:hover) { animation: tw-zap2 .13s linear infinite; }
+    .wire-backing { margin: 0; }
+    .strike-slot { flex: none; }
+    @keyframes tw-zap2 { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.3px, 1px); } 50% { transform: translate(1.3px, -1px); } 75% { transform: translate(-1px, -1.3px); } }
+    @keyframes tw-zap3 { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-2px, 1.5px) rotate(-2deg); } 50% { transform: translate(2px, -1.5px) rotate(2deg); } 75% { transform: translate(-1.5px, -2px) rotate(-1deg); } }
+    @keyframes tw-zap4 { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-3px, 2px) rotate(-4deg); } 50% { transform: translate(3px, -2px) rotate(4deg); } 75% { transform: translate(-2px, -3px) rotate(-3deg); } }
 
     /* ---------- Game over: the bolted steel plaque ---------- */
     .plaque {
@@ -3282,23 +3455,105 @@
         .room-sticker { flex-basis: 100%; max-width: 320px; }
         .waiting-panel { flex-basis: 100%; padding: 20px; }
         .killer-ban-btn { width: 150px; }
-        .match-info-row { gap: 10px; }
-        .match-info-stat { min-width: 72px; padding: 5px 12px; }
-        .match-info-stat .stat-value { font-size: 22px; }
-        .saw-track { margin-left: 14px; margin-right: 14px; }
-        .hand-row { gap: 8px; min-height: 84px; }
-        .card { width: 56px; height: 78px; font-size: 26px; }
-        .flip-card-front { font-size: 26px; }
-        .card[data-v]::before { top: 4px; left: 6px; font-size: 10px; }
-        .card.hidden-card { font-size: 14px; }
-        .action-bar-row button { height: 62px; font-size: 20px; }
+
+        #screen-game.active { gap: 12px; padding-top: 4px; }
+        .tw-topbar { flex-wrap: nowrap; gap: 8px; }
+        .tw-ghost-btn { width: 64px; height: 44px; padding: 0; font-size: 11px; letter-spacing: 1px; }
+        .tw-wide { display: none; }
+        .tw-narrow { display: inline; }
+        .tw-chips { gap: 8px; }
+        .tw-chip { padding: 4px 12px; }
+        .tw-chip .stat-label { font-size: 9px; letter-spacing: 1px; }
+        .tw-chip .stat-value { font-size: 22px; }
+        .tw-chip-next { padding: 4px 8px; }
+        .next-card-slot { width: 20px; height: 26px; }
+
+        .tw-killer { padding: 10px 12px; gap: 6px; border-radius: 10px; }
+        .tw-killer-head { font-size: 11px; }
+        .killer-caption { display: none; }
+        .saw-rail { height: 74px; margin: 0 34px; }
+        .saw-track { top: 23px; height: 5px; }
+        .saw-center { top: 16px; height: 19px; }
+        .saw-fill { top: 23px; height: 5px; }
+        .saw-cap { top: 13px; width: 24px; height: 24px; margin-left: -12px; border-radius: 5px; }
+        .saw-marker { top: 8px; width: 34px; height: 34px; margin-left: -17px; }
+        .saw-marker svg { width: 34px; height: 34px; }
+        .saw-end { top: 44px; font-size: 10px; line-height: 1.35; gap: 0; }
+        .saw-end-left { left: -30px; transform: none; align-items: flex-start; }
+        .saw-end-right { left: auto; right: -30px; transform: none; align-items: flex-end; }
+        #saw-name-right { max-width: 110px; }
+        body:has(#screen-game.active) .tp-header { display: none; }
+        .chair-row { gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        .chair-who { width: auto; flex: 1 1 100%; flex-direction: row; justify-content: space-between; font-size: 10px; }
+        .voltage-panel { gap: 2px; }
+        .voltage-segment { height: 20px; border-radius: 3px; }
+        .chair-charge-count { width: 44px; font-size: 13px; }
+        .bomb-sides { gap: 10px; }
+        .bomb-side-head { font-size: 10px; flex-direction: column; gap: 0; }
+        .bomb-wire-count { font-size: 10px; }
+        .wire-backing { padding: 8px 6px; background-size: calc(100% - 12px) 5px, calc(100% - 12px) 5px, auto; background-position: top 6px left 6px, bottom 6px left 6px, 0 0; }
+        .wire-panel, .wire { height: 48px; }
+        .w-full, .w-top, .w-bot, .tip { transform: scale(.75); }
+        .w-top, .w-bot { height: 16px; }
+        .tip-top { top: 14px; }
+        .tip-bot { bottom: 14px; }
+        .strike-slot { width: 22px; height: 22px; }
+        .bomb-left { font-size: 10px; }
+        .bomb-status { font-size: 12px; margin-top: 6px; }
+
+        /* Seats become a small grid: name + value on one side, table trumps on the other */
+        .tw-seat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; align-items: center; }
+        .tw-seat-main { display: contents; }
+        #opponent-hand-section .tw-seat-head { grid-area: 1 / 1; }
+        #opponent-hand-section .tw-table-side { grid-area: 1 / 2; }
+        #opponent-hand-section .hand-row { grid-area: 2 / 1 / 3 / 3; }
+        #my-hand-section .hand-row { grid-area: 1 / 1 / 2 / 3; }
+        #my-hand-section .tw-seat-head { grid-area: 2 / 1; }
+        #my-hand-section .tw-table-side { grid-area: 2 / 2; }
+        #opponent-hand-section .tw-seat-role { display: none; }
+        .tw-seat-head { gap: 8px; flex-wrap: nowrap; min-width: 0; }
+        .tw-seat-name { font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; color: var(--tp-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .opponent-trump-badge, .standing-tag { flex: none; }
+        .tw-seat-role { font-size: 13px; }
+        .tw-seat-name { font-size: 12px; }
+        .hand-value { font-size: 15px; }
+        .tw-table-side { flex-direction: row; align-items: center; justify-content: flex-end; }
+        .tw-table-trumps { max-width: 46vw; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+        .tw-table-side .tw-side-label { display: none; }
+        .tw-table-trumps:empty::before { padding: 3px 8px; font-size: 10px; border-width: 1.5px; border-radius: 6px; }
+        .trump-card.table-trump { padding: 3px 8px; border-width: 1.5px; border-radius: 6px; }
+        .table-trump-name { font-size: 10px; }
+        .hand-row { gap: 8px; min-height: 80px; }
+        .card { width: 54px; height: 76px; border-radius: 7px; font-size: 26px; }
+        .card.hidden-card { width: 54px; height: 76px; font-size: 13px; border-width: 2px; }
+        .card.hidden-card::before { font-size: 13px; }
+        .flip-card-front, .flip-card-back { border-radius: 7px; font-size: 26px; }
+        .card[data-v]::before, .flip-card-front[data-v]::before { top: 4px; left: 6px; font-size: 10px; }
+        .card.own-hidden { outline-width: 2px; outline-offset: 2px; }
+        .card.own-hidden::after { bottom: 3px; font-size: 7px; }
+
+        .tw-timer { gap: 5px; }
+        .tw-timer-head, .turn-indicator { font-size: 10px; }
+        .timer-bar-wrap { height: 6px; }
+        .tw-bottom { gap: 12px; }
+        .tw-trumps { flex: 1 1 100%; gap: 6px; }
+        .tw-trumps .tw-side-label { font-size: 10px; }
+        .trump-row { gap: 6px; min-height: 82px; flex-wrap: nowrap; overflow-x: auto; padding: 8px 2px 4px; scrollbar-width: none; }
+        #my-trumps .trump-card { flex: 1 0 74px; width: auto; height: 82px; padding: 6px; border-radius: 8px; }
+        #my-trumps .trump-icon { top: 6px; right: 5px; width: 14px; height: 14px; }
+        .trump-card-label { font-size: 9px; padding-right: 14px; }
+        .trump-card-desc { font-size: 8px; -webkit-line-clamp: 3; }
+        .tw-actions { flex: 1 1 100%; }
+        .action-bar-row { gap: 10px; }
+        .action-bar-row button { flex: 1; width: auto; height: 64px; font-size: 20px; }
+
         .plaque { padding: 40px 24px 28px; }
         #gameover-plaque .gameover-headline { font-size: 26px; }
         .content-wrapper > h2 { font-size: 22px; margin-top: 64px; }
     }
-    @media (max-width: 400px) {
-        .card { width: 50px; height: 70px; font-size: 22px; }
-        .flip-card-front { font-size: 22px; }
+    @media (max-width: 370px) {
+        .card { width: 48px; height: 68px; font-size: 22px; }
+        .card.hidden-card { width: 48px; height: 68px; }
     }
     @media (prefers-reduced-motion: reduce) {
         .action-bar-row button:not(:disabled) { animation: none; box-shadow: 0 0 0 3px #a5b4fc; }
@@ -3525,196 +3780,157 @@
 
             <!-- GAME SCREEN -->
             <div class="screen" id="screen-game">
-                <div class="divider"></div>
-
                 <div class="danger-vignette" id="danger-vignette"></div>
-
                 <div class="trump-vignette-pulse" id="trump-vignette-pulse"></div>
 
-                <div class="sticky-header-group" id="sticky-header-group">
-                <div class="game-card" id="match-info-bar">
-                    <div class="match-info-row">
-                        <div class="match-info-stat">
-                            <span class="stat-label">Target</span>
-                            <span class="stat-value" id="target-number">21</span>
+                <div id="sticky-header-group">
+                    <div class="tw-topbar" id="match-info-bar">
+                        <button class="tw-ghost-btn forfeit-btn" id="forfeit-btn" type="button">EXIT</button>
+                        <div class="tw-chips">
+                            <div class="tw-chip tw-chip-target"><span class="stat-label">TARGET</span><span class="stat-value" id="target-number">21</span></div>
+                            <div class="tw-chip tw-chip-bet"><span class="stat-label">BET</span><span class="stat-value" id="current-bet">1</span></div>
+                            <div class="tw-chip tw-chip-next" title="Next card in the deck"><span class="stat-label">NEXT</span><div class="next-card-slot" id="next-card-slot"></div></div>
                         </div>
-                        <div class="match-info-stat">
-                            <span class="stat-label">Bet</span>
-                            <span class="stat-value" id="current-bet">1</span>
-                        </div>
-                        <div class="match-info-stat next-card-stat" title="Next card in the deck">
-                            <span class="stat-label">Next</span>
-                            <div class="next-card-slot" id="next-card-slot"></div>
-                        </div>
-                    </div>
-                    <p class="turn-indicator" id="turn-indicator"></p>
-
-                    <div class="timer-bar-wrap" id="timer-bar-standard">
-                        <div class="timer-bar-fill" id="timer-bar-standard-fill"></div>
+                        <button class="tw-ghost-btn" id="quick-rules-game-btn" type="button" aria-label="Quick rules"><span class="tw-wide">QUICK RULES</span><span class="tw-narrow">RULES</span></button>
                     </div>
 
-                    <div class="blitz-timer-row" id="timer-bar-blitz">
-                        <div class="blitz-timer-block">
-                            <span class="blitz-timer-label">You</span>
-                            <div class="timer-bar-wrap">
-                                <div class="timer-bar-fill" id="timer-bar-blitz-me"></div>
+                    <div class="tutorial-instruction-card" id="tutorial-instruction-card" style="display:none;">
+                        <div class="tutorial-card-header" id="tutorial-card-header">
+                            <p class="tutorial-step-count" id="tutorial-step-count"></p>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <button class="tutorial-exit-btn" id="tutorial-exit-btn" type="button">Exit</button>
+                                <span class="collapse-icon" id="tutorial-collapse-icon">▾</span>
                             </div>
                         </div>
-                        <div class="blitz-timer-block">
-                            <span class="blitz-timer-label" id="blitz-timer-label-opp">Opponent</span>
-                            <div class="timer-bar-wrap">
-                                <div class="timer-bar-fill" id="timer-bar-blitz-opp"></div>
-                            </div>
+                        <div id="tutorial-card-body">
+                            <p class="tutorial-instruction-text" id="tutorial-instruction-text"></p>
+                            <button class="btn-primary" id="tutorial-next-btn" style="display:none;">Next</button>
                         </div>
                     </div>
-                </div>
-
-                <div class="tutorial-instruction-card" id="tutorial-instruction-card" style="display:none;">
-                    <div class="tutorial-card-header" id="tutorial-card-header">
-                        <p class="tutorial-step-count" id="tutorial-step-count"></p>
-                        <div style="display:flex;align-items:center;gap:10px;">
-                            <button class="tutorial-exit-btn" id="tutorial-exit-btn" type="button">Exit</button>
-                            <span class="collapse-icon" id="tutorial-collapse-icon">▾</span>
-                        </div>
-                    </div>
-                    <div id="tutorial-card-body">
-                        <p class="tutorial-instruction-text" id="tutorial-instruction-text"></p>
-                        <button class="btn-primary" id="tutorial-next-btn" style="display:none;">Next</button>
-                    </div>
-                </div>
                 </div>
 
                 <div class="trump-toast" id="trump-toast"></div>
-
                 <div class="trump-toast error-toast" id="game-error-toast"></div>
-
                 <div class="round-banner" id="round-banner"></div>
-
+                <div class="round-banner" id="trump-impact-banner"></div>
                 <div class="round-suspense-overlay" id="round-suspense-overlay">
                     <div class="round-suspense-text">And the winner is...</div>
                 </div>
-
                 <div class="trump-flash-reveal" id="trump-flash-reveal">
                     <div class="trump-flash-icon" id="trump-flash-icon"></div>
                     <div class="trump-flash-label" id="trump-flash-label"></div>
                 </div>
 
-                <div class="game-card" id="killer-status-bar">
-                    <div class="trump-section-header" id="killer-bar-toggle">
-                        <p class="hand-owner-label" style="margin:0;">Killer Status</p>
-                        <span class="collapse-icon collapsed" id="killer-bar-icon">▾</span>
-                    </div>
-                    <div id="killer-bar-content" class="collapsed">
+                <section class="tw-killer" id="killer-status-bar" aria-label="Killer status">
+                    <div class="tw-killer-head" id="killer-bar-toggle"><span>KILLER STATUS</span><span class="tw-killer-name" id="killer-name"></span></div>
+                    <div id="killer-bar-content">
                         <div class="killer-display" id="killer-saw">
-                            <p class="killer-label"><span class="killer-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg></span> The Saw</p>
-                            <div class="saw-danger-labels">
-                                <span class="saw-danger-left" id="saw-danger-left"></span>
-                                <span class="saw-danger-right" id="saw-danger-right"></span>
-                            </div>
-                            <div class="saw-track">
+                            <div class="saw-rail" id="saw-rail">
+                                <div class="saw-track"></div>
+                                <div class="saw-center"></div>
+                                <div class="saw-fill" id="saw-fill"></div>
+                                <div class="saw-cap saw-cap-left" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10"/></svg></div>
+                                <div class="saw-cap saw-cap-right" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2 2L10 10M10 2L2 10"/></svg></div>
+                                <div class="saw-end saw-end-left"><span>YOU</span><span id="saw-label-left"></span></div>
+                                <div class="saw-end saw-end-right"><span id="saw-name-right">OPPONENT</span><span id="saw-label-right"></span></div>
                                 <div class="saw-marker" id="saw-marker"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="37.0,20.0 32.1,23.2 34.7,28.5 28.8,28.8 28.5,34.7 23.2,32.1 20.0,37.0 16.8,32.1 11.5,34.7 11.2,28.8 5.3,28.5 7.9,23.2 3.0,20.0 7.9,16.8 5.3,11.5 11.2,11.2 11.5,5.3 16.8,7.9 20.0,3.0 23.2,7.9 28.5,5.3 28.8,11.2 34.7,11.5 32.1,16.8" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#1e1b4b"/></svg></div>
+                                <div class="fx-layer" id="saw-fx"></div>
                             </div>
-                            <div class="saw-labels">
-                                <span id="saw-label-left"></span>
-                                <span id="saw-label-right"></span>
-                            </div>
+                            <p class="killer-caption">Each round, the saw moves toward the loser by the bet. If it reaches your end, you lose the match.</p>
                         </div>
 
                         <div class="killer-display" id="killer-chair">
-                            <p class="killer-label"><span class="killer-label-icon" id="chair-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</p>
-
-                            <div class="chair-player-block">
-                                <div class="chair-player-header">
-                                    <span id="chair-name-me"></span>
-                                    <span class="chair-charge-count" id="chair-count-me"></span>
-                                </div>
-                                <div class="voltage-panel" id="chair-voltage-panel-me"></div>
+                            <div class="chair-row" id="chair-row-me">
+                                <div class="chair-who"><span id="chair-name-me">YOU</span><span id="chair-togo-me"></span></div>
+                                <div class="chair-meter"><div class="voltage-panel" id="chair-voltage-panel-me"></div><svg class="chair-bolt" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg><div class="fx-layer"></div></div>
+                                <div class="chair-charge-count" id="chair-count-me"></div>
                             </div>
-
-                            <div class="chair-player-block">
-                                <div class="chair-player-header">
-                                    <span id="chair-name-opp"></span>
-                                    <span class="chair-charge-count" id="chair-count-opp"></span>
-                                </div>
-                                <div class="voltage-panel" id="chair-voltage-panel-opp"></div>
+                            <div class="chair-row" id="chair-row-opp">
+                                <div class="chair-who"><span id="chair-name-opp">OPPONENT</span><span id="chair-togo-opp"></span></div>
+                                <div class="chair-meter"><div class="voltage-panel" id="chair-voltage-panel-opp"></div><svg class="chair-bolt" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg><div class="fx-layer"></div></div>
+                                <div class="chair-charge-count" id="chair-count-opp"></div>
                             </div>
+                            <p class="killer-caption">Each round, the loser takes charges equal to the bet. Hit 16 and the chair fires.</p>
                         </div>
 
                         <div class="killer-display" id="killer-bomb">
-                            <p class="killer-label"><span class="killer-label-icon" id="bomb-label-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</p>
-                            <p class="bomb-strike-caption">Two strikes end the match — there's no third chance.</p>
-
-                            <div class="bomb-player-block">
-                                <div class="bomb-player-header">
-                                    <span id="bomb-name-me"></span>
-                                    <span class="bomb-wire-count" id="bomb-wires-me"></span>
+                            <div class="bomb-sides">
+                                <div class="bomb-side" id="bomb-side-me">
+                                    <div class="bomb-side-head"><span id="bomb-name-me">YOU</span><span class="bomb-wire-count" id="bomb-wires-me"></span></div>
+                                    <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-me"></div><div class="fx-layer"></div></div>
+                                    <div class="bomb-strikes"><div class="strike-track" id="bomb-strike-track-me"></div><span class="bomb-left" id="bomb-left-me"></span></div>
                                 </div>
-                                <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-me"></div></div>
-                                <div class="strike-track" id="bomb-strike-track-me"></div>
-                            </div>
-
-                            <div class="bomb-player-block">
-                                <div class="bomb-player-header">
-                                    <span id="bomb-name-opp"></span>
-                                    <span class="bomb-wire-count" id="bomb-wires-opp"></span>
+                                <div class="bomb-side" id="bomb-side-opp">
+                                    <div class="bomb-side-head"><span id="bomb-name-opp">OPPONENT</span><span class="bomb-wire-count" id="bomb-wires-opp"></span></div>
+                                    <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-opp"></div><div class="fx-layer"></div></div>
+                                    <div class="bomb-strikes"><div class="strike-track" id="bomb-strike-track-opp"></div><span class="bomb-left" id="bomb-left-opp"></span></div>
                                 </div>
-                                <div class="wire-backing"><div class="wire-panel" id="bomb-wire-panel-opp"></div></div>
-                                <div class="strike-track" id="bomb-strike-track-opp"></div>
                             </div>
+                            <p class="bomb-status" id="bomb-status"></p>
+                            <p class="killer-caption">Each round's loser cuts one of their wires. The higher the bet, the more wires are live. Two bad cuts and it goes off.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="tw-seat" id="opponent-hand-section" aria-label="Opponent">
+                    <div class="tw-seat-main">
+                        <div class="tw-seat-head">
+                            <span class="tw-seat-role">OPPONENT</span>
+                            <span class="tw-seat-name" id="opponent-name-text">Opponent</span>
+                            <span class="hand-value" id="opponent-hand-value"></span>
+                            <span class="opponent-trump-badge" id="opponent-trump-badge"></span>
+                            <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span>
+                        </div>
+                        <div class="hand-row" id="opponent-hand"></div>
+                    </div>
+                    <div class="tw-table-side">
+                        <span class="tw-side-label">ON THEIR TABLE</span>
+                        <div class="tw-table-trumps" id="opponent-table-trumps"></div>
+                    </div>
+                </section>
+
+                <div class="tw-dash"></div>
+
+                <section class="tw-seat" id="my-hand-section" aria-label="Your hand">
+                    <div class="tw-seat-main">
+                        <div class="hand-row" id="my-hand"></div>
+                        <div class="tw-seat-head">
+                            <span class="tw-seat-role">YOU</span>
+                            <span class="hand-value" id="my-hand-value"></span>
+                        </div>
+                    </div>
+                    <div class="tw-table-side">
+                        <span class="tw-side-label">ON YOUR TABLE</span>
+                        <div class="tw-table-trumps" id="my-table-trumps"></div>
+                    </div>
+                </section>
+
+                <div class="tw-timer">
+                    <div class="tw-timer-head"><span class="turn-indicator" id="turn-indicator"></span><span class="tw-timer-secs" id="timer-seconds"></span></div>
+                    <div class="timer-bar-wrap" id="timer-bar-standard"><div class="timer-bar-fill" id="timer-bar-standard-fill"></div></div>
+                    <div class="blitz-timer-row" id="timer-bar-blitz">
+                        <div class="blitz-timer-block"><span class="blitz-timer-label">You</span><div class="timer-bar-wrap"><div class="timer-bar-fill" id="timer-bar-blitz-me"></div></div></div>
+                        <div class="blitz-timer-block"><span class="blitz-timer-label" id="blitz-timer-label-opp">Opponent</span><div class="timer-bar-wrap"><div class="timer-bar-fill" id="timer-bar-blitz-opp"></div></div></div>
+                    </div>
+                </div>
+
+                <div class="tw-bottom">
+                    <div class="tw-trumps" id="trumps-area">
+                        <span class="tw-side-label">YOUR TRUMPS · <span id="trumps-count">0</span><span class="tw-trumps-hint"> · TAP AGAIN TO PLAY</span></span>
+                        <div class="trump-row" id="my-trumps"></div>
+                    </div>
+                    <div class="tw-actions">
+                        <div class="guess-row" id="guess-row" style="display:none;">
+                            <input class="form-input" id="guess-input" type="number" min="1" placeholder="Guess their total" />
+                            <button class="btn-primary" id="guess-btn" type="button">Guess</button>
+                        </div>
+                        <div class="action-bar-row">
+                            <button id="hit-btn">HIT</button>
+                            <button id="stand-btn">STAND</button>
                         </div>
                     </div>
                 </div>
-
-                <div class="game-card" id="hands-card">
-                    <div class="hand-section" id="opponent-hand-section">
-                        <p class="hand-owner-label" id="opponent-hand-label"><span id="opponent-name-text">Opponent</span> <span class="opponent-trump-badge" id="opponent-trump-badge"></span> <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span></p>
-                        <div class="hand-row" id="opponent-hand"></div>
-                        <p class="hand-value" id="opponent-hand-value"></p>
-                    </div>
-                    <div class="divider-line"></div>
-                    <div class="hand-section" id="my-hand-section">
-                        <p class="hand-owner-label">You</p>
-                        <div class="hand-row" id="my-hand"></div>
-                        <p class="hand-value" id="my-hand-value"></p>
-                    </div>
-                </div>
-
-                <div class="trumps-drawer-backdrop" id="trumps-drawer-backdrop"></div>
-                <div class="trumps-drawer" id="trumps-drawer">
-                    <div class="trumps-drawer-header">
-                        <p class="hand-owner-label" style="margin:0;">Your Trumps</p>
-                        <button class="trumps-drawer-close" id="trumps-drawer-close" type="button">✕</button>
-                    </div>
-                    <div class="trump-row" id="my-trumps"></div>
-                </div>
                 <div class="trump-desc-popover" id="trump-desc-popover"></div>
-
-                <div class="game-card action-bar">
-                    <div class="trumps-fab-row">
-                        <button class="trumps-fab" id="trumps-fab" type="button">
-                            Trumps <span id="trumps-fab-count"></span>
-                            <svg class="trumps-fab-ring" viewBox="0 0 130 40" preserveAspectRatio="none">
-                                <rect x="1.25" y="1.25" width="127.5" height="37.5" rx="19" ry="19" pathLength="100" stroke-dasharray="24 76"/>
-                            </svg>
-                        </button>
-                        <button class="quick-rules-icon-btn" id="quick-rules-game-btn" type="button" aria-label="Quick Rules">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
-                        </button>
-                        <button class="forfeit-btn" id="forfeit-btn" type="button">Forfeit</button>
-                    </div>
-                    <div class="mini-table-trumps-row">
-                        <div class="trump-row-mini" id="my-table-trumps"></div>
-                        <div class="trump-row-mini" id="opponent-table-trumps"></div>
-                    </div>
-                    <div class="guess-row" id="guess-row" style="display:none;">
-                        <input class="form-input" id="guess-input" type="number" min="1" placeholder="Guess opponent's total..." />
-                        <button class="btn-primary" id="guess-btn" type="button">Guess</button>
-                    </div>
-                    <div class="action-bar-row">
-                        <button class="btn-primary" id="hit-btn">Hit</button>
-                        <button class="btn-secondary" id="stand-btn">Stand</button>
-                    </div>
-                </div>
             </div>
 
             <!-- GAME OVER SCREEN -->

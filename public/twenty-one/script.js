@@ -761,6 +761,11 @@ function syncCardHighlight(el, card) {
     }
 }
 
+function cardKey(card) {
+    if (card.value === undefined) return '?';
+    return card.value + (card.hidden ? 'h' : '');
+}
+
 function createCardElement(card) {
     const div = document.createElement('div');
     if (card.value === undefined) {
@@ -774,6 +779,7 @@ function createCardElement(card) {
         div.textContent = card.value;
         div.dataset.v = card.value;
     }
+    div.dataset.key = cardKey(card);
     syncCardHighlight(div, card);
     return div;
 }
@@ -781,10 +787,11 @@ function createCardElement(card) {
 function createFlipCardElement(card) {
     const outer = document.createElement('div');
     outer.className = 'card flip-card';
+    outer.dataset.key = card.value + 'r';
     outer.innerHTML = `
         <div class="flip-card-inner">
             <div class="flip-card-back"></div>
-            <div class="flip-card-front">${card.value}</div>
+            <div class="flip-card-front" data-v="${card.value}">${card.value}</div>
         </div>
     `;
     syncCardHighlight(outer, card);
@@ -798,7 +805,7 @@ function createFlipCardElement(card) {
 
 function createLoserCardElement() {
     const outer = document.createElement('div');
-    outer.className = 'card flip-card';
+    outer.className = 'card flip-card loser-card';
     outer.innerHTML = `
         <div class="flip-card-inner">
             <div class="flip-card-back"></div>
@@ -818,101 +825,90 @@ function cardsEqual(a, b) {
     return a.value === b.value && !!a.hidden === !!b.hidden;
 }
 
-function renderHandDiff(containerId, oldHand, newHand, highlightIndex = null) {
+// --- HAND SYNC ---
+// syncHand() is the only thing that adds or removes number cards. It compares
+// what's on screen to the hand from the server and fixes the difference, and it
+// ignores cards that are already fading out. That's what stops overlapping
+// updates (bot moves during the deal, quick trump plays) from stacking copies.
+
+function liveCards(container) {
+    return [...container.children].filter(el =>
+        el.classList.contains('card') &&
+        !el.classList.contains('leaving') &&
+        !el.classList.contains('loser-card') &&
+        !el.classList.contains('ghost-card'));
+}
+
+function retireCard(el) {
+    if (el.classList.contains('leaving')) return;
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 280);
+}
+
+// opts: highlightIndex (trump moved this card), glow (new cards glow),
+// reveal (flip the hidden card face up at round end)
+function syncHand(containerId, hand, opts = {}) {
+    const { highlightIndex = null, glow = true, reveal = false } = opts;
     const container = document.getElementById(containerId);
-    const token = dealAnimationToken;
-    const oldLen = oldHand.length;
-    const newLen = newHand.length;
-    const existingEls = [...container.children];
+    if (!container) return;
+    const els = liveCards(container);
+    const anchor = container.querySelector('.loser-card:not(.leaving)');
 
-    // Cards removed off the end (Return / Remove trumps)
-    for (let i = oldLen - 1; i >= newLen; i--) {
-        const el = existingEls[i];
-        if (!el) continue;
-        el.classList.add('card-exit');
-        setTimeout(() => {
-            if (dealAnimationToken !== token) return;
-            el.remove();
-        }, 300);
-    }
-
-    // Cards that changed value in place (Exchange / Mulligan)
-    for (let i = 0; i < Math.min(oldLen, newLen); i++) {
-        if (!cardsEqual(oldHand[i], newHand[i])) {
-            const oldEl = existingEls[i];
-            if (oldEl) oldEl.classList.add('card-exit');
-            setTimeout(() => {
-                if (dealAnimationToken !== token) return;
-                const newEl = createCardElement(newHand[i]);
-                newEl.classList.add('new-card');
-                if (i === highlightIndex) newEl.classList.add('trump-highlight');
-                if (oldEl && oldEl.parentElement === container) {
-                    container.replaceChild(newEl, oldEl);
-                } else {
-                    container.appendChild(newEl);
-                }
-                scheduleTransientClassCleanup(newEl, i === highlightIndex ? ['new-card', 'trump-highlight'] : ['new-card']);
-            }, 300);
-        } else {
-            if (i === highlightIndex && existingEls[i]) {
-                existingEls[i].classList.remove('trump-highlight');
-                void existingEls[i].offsetWidth;
-                existingEls[i].classList.add('trump-highlight');
+    hand.forEach((card, i) => {
+        const el = els[i];
+        const wantKey = (reveal && card.hidden) ? card.value + 'r' : cardKey(card);
+        if (el && el.dataset.key === wantKey) {
+            syncCardHighlight(el, card);
+            if (i === highlightIndex) {
+                el.classList.remove('trump-highlight');
+                void el.offsetWidth;
+                el.classList.add('trump-highlight');
+                scheduleTransientClassCleanup(el, ['trump-highlight']);
             }
-            if (existingEls[i]) syncCardHighlight(existingEls[i], newHand[i]);
+            return;
         }
-    }
+        const fresh = (reveal && card.hidden) ? createFlipCardElement(card) : createCardElement(card);
+        if (!(reveal && card.hidden)) {
+            const classes = ['new-card'];
+            if (glow) classes.push('card-drawn-glow');
+            if (i === highlightIndex) classes.push('trump-highlight');
+            fresh.classList.add(...classes);
+            scheduleTransientClassCleanup(fresh, classes);
+        }
+        if (el) {
+            container.insertBefore(fresh, el);
+            retireCard(el);
+        } else {
+            container.insertBefore(fresh, anchor || null);
+        }
+    });
+    els.slice(hand.length).forEach(retireCard);
+}
 
-    // Brand new cards appended at the end (Hit)
-    for (let i = oldLen; i < newLen; i++) {
-        const el = createCardElement(newHand[i]);
-        el.classList.add('new-card');
-        el.classList.add('card-drawn-glow');
-        if (i === highlightIndex) el.classList.add('trump-highlight');
-        container.appendChild(el);
-        scheduleTransientClassCleanup(el, i === highlightIndex ? ['new-card', 'card-drawn-glow', 'trump-highlight'] : ['new-card', 'card-drawn-glow']);
-    }
+function setLoserCard(containerId, show) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const existing = container.querySelector('.loser-card:not(.leaving)');
+    if (show && !existing) container.appendChild(createLoserCardElement());
+    if (!show && existing) retireCard(existing);
+}
+
+function showMyLoserCardIfMissing() {
+    setLoserCard('my-hand', true);
 }
 
 function showOpponentLoserCardIfMissing() {
-    if (!document.querySelector('#opponent-hand .loser-card-front')) {
-        document.getElementById('opponent-hand').appendChild(createLoserCardElement());
-    }
+    setLoserCard('opponent-hand', true);
 }
 
 function renderHand(containerId, hand, newCount = 0, revealHidden = false) {
-    const container = document.getElementById(containerId);
-    container.innerHTML = '';
-    hand.forEach((card, index) => {
-        if (revealHidden && card.hidden) {
-            container.appendChild(createFlipCardElement(card));
-            return;
-        }
-        const el = createCardElement(card);
-        if (index >= hand.length - newCount) {
-            el.classList.add('new-card', 'card-drawn-glow');
-            scheduleTransientClassCleanup(el, ['new-card', 'card-drawn-glow']);
-        }
-        container.appendChild(el);
-    });
+    syncHand(containerId, hand, { glow: newCount > 0, reveal: revealHidden });
 }
 
 function animateHandReset(containerId, newHand) {
     const container = document.getElementById(containerId);
-    const token = dealAnimationToken;
-    const existingCards = [...container.children];
-    existingCards.forEach(el => el.classList.add('card-exit'));
-    const exitDelay = existingCards.length ? 300 : 0;
-    setTimeout(() => {
-        if (dealAnimationToken !== token) return;
-        container.innerHTML = '';
-        newHand.forEach(card => {
-            const el = createCardElement(card);
-            el.classList.add('new-card', 'card-drawn-glow');
-            container.appendChild(el);
-            scheduleTransientClassCleanup(el, ['new-card', 'card-drawn-glow']);
-        });
-    }, exitDelay);
+    liveCards(container).forEach(retireCard);
+    syncHand(containerId, newHand);
 }
 
 const DEATH_ICONS = {
@@ -1032,52 +1028,52 @@ function playTrumpCard(div, index) {
     }, 500);
 }
 
+// First tap picks a trump (it lifts and shows its full description),
+// a second tap on the same trump plays it. Same on phones and computers.
 function attachTrumpInteraction(div, index, canPlay) {
-    if (isTouchDevice) {
-        attachExpandToggle(div);
-        div.addEventListener('dblclick', () => {
-            if (!canPlay) return;
-            playTrumpCard(div, index);
-        });
-    } else {
+    if (!isTouchDevice) {
         div.addEventListener('mouseenter', () => positionTrumpDesc(div));
-        div.addEventListener('mouseleave', () => hideTrumpDesc());
-        div.addEventListener('click', () => {
-            if (div.classList.contains('expanded')) {
-                if (!canPlay) return;
-                playTrumpCard(div, index);
-            } else {
-                triggerBump(div);
-                document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
-                div.classList.add('expanded');
-                positionTrumpDesc(div);
-            }
-        });
+        div.addEventListener('mouseleave', () => { if (!div.classList.contains('expanded')) hideTrumpDesc(); });
     }
+    const activate = () => {
+        if (div.classList.contains('expanded') && canPlay) {
+            playTrumpCard(div, index);
+            return;
+        }
+        triggerBump(div);
+        const wasExpanded = div.classList.contains('expanded');
+        document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
+        if (wasExpanded) { hideTrumpDesc(); return; }
+        div.classList.add('expanded');
+        positionTrumpDesc(div);
+    };
+    div.addEventListener('click', activate);
+    div.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+    });
 }
 
 function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
+    setTrumpFabCount(trumps.length);
     if (trumps.length === 0) {
-        container.innerHTML = '<p class="trump-empty-text">No Trump Cards</p>';
+        container.innerHTML = '<p class="trump-empty-text">No trump cards yet</p>';
         return;
     }
     trumps.forEach((trump, index) => {
         const div = document.createElement('div');
         div.className = 'trump-card' + (canPlay ? '' : ' disabled');
-        if (index >= trumps.length - newCount) {
-            div.classList.add('trump-new');
-        }
-        if (containerId === 'my-trumps' && index >= seenTrumpCount) {
-            div.classList.add('trump-unseen');
-        }             
+        if (index >= trumps.length - newCount) div.classList.add('trump-new');
+        const title = trump.symbol ? trump.symbol : trump.name;
+        const desc = trump.symbol ? 'Hidden until played' : trump.description;
         div.innerHTML = trumpCardInnerHtml(trump)
-            + (containerId === 'my-trumps'
-                ? `<span class="trump-card-label">${escapeHtml(trump.symbol ? trump.symbol : trump.name)}</span>`
-                : '');
+            + `<span class="trump-card-label">${escapeHtml(title)}</span>`
+            + `<span class="trump-card-desc">${escapeHtml(desc)}</span>`;
         div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
         div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
+        div.tabIndex = 0;
+        div.setAttribute('role', 'button');
         attachTrumpInteraction(div, index, canPlay);
         container.appendChild(div);
     });
@@ -1085,8 +1081,8 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
 
 function createTableTrumpElement(trump) {
     const div = document.createElement('div');
-    div.className = 'trump-card table-trump mini';
-    div.innerHTML = trumpCardInnerHtml(trump);
+    div.className = 'trump-card table-trump';
+    div.innerHTML = trumpCardInnerHtml(trump) + `<span class="table-trump-name">${escapeHtml(trump.symbol ? trump.symbol : trump.name)}</span>`;
     div.dataset.trumpTitle = trump.symbol ? '' : trump.name;
     div.dataset.trumpDesc = trump.symbol ? "Hidden (Cipher mode) — revealed once someone plays it." : trump.description;
     attachExpandToggle(div);
@@ -1147,7 +1143,7 @@ function renderTableTrumpsDiff(containerId, oldTrumps, newTrumps) {
 }
 
 function flySnatchedCard(sourceEl) {
-    const fab = document.getElementById('trumps-fab');
+    const fab = document.getElementById('my-trumps');
     if (!sourceEl || !fab) return;
     const startRect = sourceEl.getBoundingClientRect();
     const endRect = fab.getBoundingClientRect();
@@ -1223,15 +1219,15 @@ function pulseTrumpVignette() {
 }
 
 function updateTrumpHoardPulse(trumps, isMyTurn) {
-    const fab = document.getElementById('trumps-fab');
-    if (!fab) return;
+    const area = document.getElementById('trumps-area');
+    if (!area) return;
     if (isMyTurn && !wasMyTurnLastRender) {
         trumpHoldStreak = trumps.length >= 3 ? trumpHoldStreak + 1 : 0;
     } else if (trumps.length < 3) {
         trumpHoldStreak = 0;
     }
     wasMyTurnLastRender = isMyTurn;
-    fab.classList.toggle('hoard-pulse', trumpHoldStreak >= 2);
+    area.classList.toggle('hoard-pulse', trumpHoldStreak >= 2);
 }
 
 function syncOpponentTrumpCount(data, oppId) {
@@ -1250,11 +1246,9 @@ function syncOpponentTrumpCount(data, oppId) {
 
 function setTrumpFabCount(count) {
     trumpFabDisplayedCount = count;
-    const countEl = document.getElementById('trumps-fab-count');
-    const fab = document.getElementById('trumps-fab');
-    if (!countEl || !fab) return;
-    countEl.textContent = count ? `${count}` : '';
-    fab.classList.toggle('empty', count === 0);
+    const countEl = document.getElementById('trumps-count');
+    if (!countEl) return;
+    countEl.textContent = count;
     countEl.classList.remove('count-bump');
     void countEl.offsetWidth;
     countEl.classList.add('count-bump');
@@ -1271,64 +1265,65 @@ function showTrumpImpactBanner(text) {
 
 function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
     pendingDealAnimation = false;
-    const myHandEl = document.getElementById('my-hand');
-    const oppHandEl = document.getElementById('opponent-hand');
-    const myTrumpsEl = document.getElementById('my-trumps');
     const myToken = dealAnimationToken;
     isDealingCards = true;
 
-    const existingCards = [...myHandEl.children, ...oppHandEl.children];
-    existingCards.forEach(el => el.classList.add('card-exit'));
-    const exitDelay = existingCards.length ? 300 : 0;
+    let hadCards = false;
+    ['my-hand', 'opponent-hand'].forEach(id => {
+        const c = document.getElementById(id);
+        c.querySelectorAll('.ghost-card').forEach(g => g.remove());
+        const old = [...c.children].filter(el => el.classList.contains('card') && !el.classList.contains('leaving'));
+        if (old.length) hadCards = true;
+        old.forEach(retireCard);
+    });
 
     setTimeout(() => {
         if (myToken !== dealAnimationToken) { isDealingCards = false; return; }
-        myHandEl.innerHTML = '';
-        oppHandEl.innerHTML = '';
-        myTrumpsEl.innerHTML = '';
-
+        const dealt = { me: [], opp: [] };
         const steps = data.dealSequence;
         let i = 0;
 
+        function finish() {
+            const latest = (lastGameStateData && !lastGameStateData.roundEndInfo) ? lastGameStateData : data;
+            syncHand('my-hand', latest.hand, { glow: false });
+            syncHand('opponent-hand', latest.opponentHand, { glow: false });
+            lastMyHand = latest.hand;
+            lastOpponentHand = latest.opponentHand;
+            lastMyHandLength = latest.hand.length;
+            lastOpponentHandLength = latest.opponentHand.length;
+            isDealingCards = false;
+            refreshActionButtons();
+            const latestTurn = latest.turnOrder[latest.currentPlayerIndex] === myPlayerId && !latest.gameOver;
+            renderTrumpHand('my-trumps', latest.trumps, latestTurn, 0);
+            if (pendingAutoScroll) {
+                pendingAutoScroll = false;
+                scrollToGameStart();
+            }
+        }
+
         function playNextStep() {
             if (myToken !== dealAnimationToken) { isDealingCards = false; return; }
-            if (i >= steps.length) {
-                lastMyHandLength = data.hand.length;
-                lastOpponentHandLength = data.opponentHand.length;
-                isDealingCards = false;
-                refreshActionButtons();
-                renderTrumpHand('my-trumps', data.trumps, isMyTurn, 0);
-                if (pendingAutoScroll) {
-                    pendingAutoScroll = false;
-                    scrollToGameStart();
-                }
-                return;
-            }
+            if (i >= steps.length) { finish(); return; }
             const step = steps[i];
             i++;
-
             const isMe = step.playerId === myPlayerId;
-            const handContainerId = isMe ? 'my-hand' : 'opponent-hand';
-
             if (step.type === 'hidden' || step.type === 'shown') {
-                const sourceHand = isMe ? data.hand : data.opponentHand;
-                const card = step.type === 'hidden' ? sourceHand[0] : sourceHand[1];
-                const el = createCardElement(card);
-                el.classList.add('new-card');
-                document.getElementById(handContainerId).appendChild(el);
-                scheduleTransientClassCleanup(el, ['new-card']);
+                const source = isMe ? data.hand : data.opponentHand;
+                const list = isMe ? dealt.me : dealt.opp;
+                list.push(step.type === 'hidden' ? 0 : 1);
+                list.sort();
+                syncHand(isMe ? 'my-hand' : 'opponent-hand', list.map(k => source[k]).filter(Boolean), { glow: false });
+                playSound('cardDeal', { volume: 0.5 });
             } else if (step.type === 'trump' && isMe) {
                 const newlyDealt = data.trumps.slice(preDealTrumpCount);
-                renderTrumpHand('my-trumps', data.trumps, false, data.trumps.length);
+                renderTrumpHand('my-trumps', data.trumps, false, data.trumps.length - preDealTrumpCount);
                 lastMyTrumpCount = data.trumps.length;
                 newlyDealt.forEach(t => queueTrumpFlash(t));
             }
-
             setTimeout(playNextStep, DEAL_STEP_DELAY_MS);
         }
-
         playNextStep();
-    }, exitDelay);
+    }, hadCards ? 300 : 0);
 }
 
 function forceFinishDeal() {
@@ -1360,194 +1355,88 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-function buildWirePoints(height, amplitude, frequency, steps, phase, tiltDir, tiltAmount) {
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const y = t * height;
-        const squiggle = Math.sin(t * frequency * Math.PI * 2 + phase) * amplitude;
-        const tilt = tiltDir * tiltAmount * t;
-        pts.push([squiggle + tilt, y]);
-    }
-    return pts;
-}
 
-function wirePointsToPath(pts, centerX) {
-    if (pts.length === 0) return '';
-    let d = `M ${centerX + pts[0][0]} ${pts[0][1]}`;
-    for (let i = 1; i < pts.length; i++) {
-        const [x, y] = pts[i];
-        const [px, py] = pts[i - 1];
-        const mx = (px + x) / 2, my = (py + y) / 2;
-        d += ` Q ${centerX + px} ${py} ${centerX + mx} ${my}`;
-    }
-    const last = pts[pts.length - 1];
-    d += ` L ${centerX + last[0]} ${last[1]}`;
-    return d;
-}
 
-function createSvgPath(d, width, color, extraClass) {
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', d);
-    p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', color);
-    p.setAttribute('stroke-width', width);
-    p.setAttribute('stroke-linecap', 'butt');
-    if (extraClass) p.setAttribute('class', extraClass);
-    return p;
-}
 
-function createWireTerminal(cx, cy, r, color) {
-    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    c.setAttribute('cx', cx);
-    c.setAttribute('cy', cy);
-    c.setAttribute('r', r);
-    c.setAttribute('fill', color);
-    return c;
-}
 
-function addWireFrayedEnd(svg, cx, cy, dirAngle, color, strandLen, strandWidth) {
-    const offsets = [-36, -12, 12, 36];
-    const lens = [strandLen * 0.8, strandLen, strandLen * 0.95, strandLen * 0.75];
-    offsets.forEach((offDeg, idx) => {
-        const ang = dirAngle + offDeg * Math.PI / 180;
-        const len = lens[idx];
-        const x2 = cx + Math.cos(ang) * len;
-        const y2 = cy + Math.sin(ang) * len;
-        const tick = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        tick.setAttribute('x1', cx);
-        tick.setAttribute('y1', cy);
-        tick.setAttribute('x2', x2);
-        tick.setAttribute('y2', y2);
-        tick.setAttribute('stroke', color);
-        tick.setAttribute('stroke-width', strandWidth);
-        tick.setAttribute('stroke-linecap', 'round');
-        svg.appendChild(tick);
-    });
-}
 
-function wireAngleOf(p1, p2) {
-    return Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
-}
 
-function shadeRgb(rgb, factor) {
-    return rgb.map(c => Math.min(255, Math.max(0, Math.round(c * factor))));
-}
-function rgbToHex(rgb) {
-    return '#' + rgb.map(c => c.toString(16).padStart(2, '0')).join('');
-}
 
-const WIRE_COLORS = {
-    normal: { outer: [180, 83, 9], inner: [251, 191, 36] },
-    bad: { outer: [185, 28, 28], inner: [248, 113, 113] },
-    good: { outer: [22, 163, 74], inner: [74, 222, 128] },
-};
 
-function wireShadeFactor(i) {
-    return 0.72 + ((i * 53) % 100) / 100 * 0.28;
-}
 
 // 1.0 = no visible outline. Set to e.g. 0.90 to add a thin rim.
 const WIRE_OUTLINE_RATIO = 1.0;
 
-function drawWireSegment(svg, pts, centerX, outerW, outerColor, innerColor, coreClass) {
-    const d = wirePointsToPath(pts, centerX);
-    if (WIRE_OUTLINE_RATIO >= 1) {
-        svg.appendChild(createSvgPath(d, outerW, innerColor, coreClass));
-    } else {
-        svg.appendChild(createSvgPath(d, outerW, outerColor));
-        svg.appendChild(createSvgPath(d, outerW * WIRE_OUTLINE_RATIO, innerColor, coreClass));
+
+// --- KILLER EFFECTS ---
+// Sparks are plain <span>s thrown out from a point; they clean themselves up.
+function fxBurst(layer, x, y, { count, palette, spread, delay = 0, upward = false, minSize = 2, maxSize = 6 }) {
+    if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < count; i++) {
+        const angle = upward
+            ? -Math.PI * (0.05 + Math.random() * 0.9) + (Math.random() < 0.2 ? Math.PI : 0)
+            : Math.random() * Math.PI * 2;
+        const dist = 18 + Math.random() * spread;
+        const size = minSize + Math.random() * (maxSize - minSize);
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist + (upward ? 18 : 0);
+        const p = document.createElement('span');
+        p.className = 'fx-spark';
+        p.style.cssText = `left:${x}px;top:${y}px;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;`
+            + `background:${color};box-shadow:0 0 6px ${color};--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;`
+            + `animation:tw-spark ${(0.4 + Math.random() * 0.45).toFixed(2)}s cubic-bezier(.15,.7,.4,1) ${delay}s both`;
+        layer.appendChild(p);
+        p.addEventListener('animationend', () => p.remove());
     }
 }
 
-function renderWirePanel(containerId, wires, cutIndex = null, badSetIndices = [], intensity = 0, withFlourish = true) {
-    const container = document.getElementById(containerId);
-    container.innerHTML = '';
-    container.style.setProperty('--bomb-intensity', intensity.toFixed(2));
-    const badSet = new Set(badSetIndices);
+function restartClass(el, cls, ms) {
+    if (!el) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    if (ms) setTimeout(() => el.classList.remove(cls), ms);
+}
 
-    const viewW = 10;
-    const viewH = 36;
-    const outerFactor = 0.62;
-    let cutCellEl = null;
+const WIRE_COLORS = [['#ef4444', 'red'], ['#3b82f6', 'blue'], ['#eab308', 'yellow'], ['#22c55e', 'green'], ['#f4f4fb', 'white'], ['#a855f7', 'purple'], ['#f97316', 'orange']];
 
+// wires: array of null (intact) / 'good' / 'bad' (cut). fx: { cutIndex, badSet, wasBad, boom }
+function renderWirePanel(containerId, wires, fx = null) {
+    const panel = document.getElementById(containerId);
+    if (!panel) return;
+    panel.innerHTML = '';
     wires.forEach((status, i) => {
-        const cell = document.createElement('div');
-        cell.className = 'wire-cell';
-
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`);
-        svg.setAttribute('width', '100%');
-        svg.setAttribute('height', '100%');
-
-        const centerX = viewW / 2;
-        const amplitude = viewW * 0.14;
-        const tiltAmount = viewW * 0.55;
-        const phase = (i % 5) * 1.3;
-        const tiltDir = i % 2 === 0 ? 1 : -1;
-        const factor = wireShadeFactor(i);
-        const outerW = viewW * outerFactor;
-        const pts = buildWirePoints(viewH, amplitude, 1.1, 24, phase, tiltDir, tiltAmount);
-
-        if (status === 'bad' || status === 'good') {
-            const base = WIRE_COLORS[status];
-            const outerColor = rgbToHex(shadeRgb(base.outer, factor));
-            const innerColor = rgbToHex(shadeRgb(base.inner, factor));
-            svg.style.color = innerColor;
-
-            const gapStart = Math.floor(pts.length * 0.38);
-            const gapEnd = Math.ceil(pts.length * 0.62);
-            const topPts = pts.slice(0, gapStart + 1);
-            const botPts = pts.slice(gapEnd);
-
-            drawWireSegment(svg, topPts, centerX, outerW, outerColor, innerColor);
-            drawWireSegment(svg, botPts, centerX, outerW, outerColor, innerColor);
-
-            const first = pts[0], last = pts[pts.length - 1];
-            svg.appendChild(createWireTerminal(centerX + first[0], first[1], viewW * 0.09, innerColor));
-            svg.appendChild(createWireTerminal(centerX + last[0], last[1], viewW * 0.09, innerColor));
-
-            const topEnd = topPts[topPts.length - 1];
-            const botStart = botPts[0];
-            const gapPixelHeight = botStart[1] - topEnd[1];
-            const strandLen = Math.max(1.5, gapPixelHeight * 0.4);
-            const strandWidth = Math.max(0.6, outerW * 0.14);
-
-            const topPrev = topPts[topPts.length - 2];
-            addWireFrayedEnd(svg, centerX + topEnd[0], topEnd[1], wireAngleOf(topPrev, topEnd), innerColor, strandLen, strandWidth);
-
-            const botNext = botPts[1];
-            addWireFrayedEnd(svg, centerX + botStart[0], botStart[1], wireAngleOf(botNext, botStart), innerColor, strandLen, strandWidth);
-
-            if (withFlourish && i === cutIndex) {
-                svg.classList.add('blink');
-            }
+        const color = WIRE_COLORS[i % WIRE_COLORS.length][0];
+        const w = document.createElement('div');
+        w.className = 'wire' + (status ? ' cut' : '');
+        w.style.setProperty('--c', color);
+        if (status) {
+            w.innerHTML = '<i class="w-top"></i><b class="tip tip-top"></b><b class="tip tip-bot"></b><i class="w-bot"></i>';
+            if (status === 'bad') w.classList.add('bad');
         } else {
-            const base = WIRE_COLORS.normal;
-            const outerColor = rgbToHex(shadeRgb(base.outer, factor));
-            const innerColor = rgbToHex(shadeRgb(base.inner, factor));
-
-            let coreCls = 'wire-core';
-            if (withFlourish && badSet.has(i)) coreCls += ' tease-bad';
-            else if (withFlourish && cutIndex !== null) coreCls += ' tease-good';
-
-            drawWireSegment(svg, pts, centerX, outerW, outerColor, innerColor, coreCls);
-
-            const first = pts[0], last = pts[pts.length - 1];
-            svg.appendChild(createWireTerminal(centerX + first[0], first[1], viewW * 0.09, innerColor));
-            svg.appendChild(createWireTerminal(centerX + last[0], last[1], viewW * 0.09, innerColor));
+            w.innerHTML = '<i class="w-full"></i>';
         }
-
-        cell.appendChild(svg);
-        container.appendChild(cell);
-        if (withFlourish && i === cutIndex) cutCellEl = cell;
+        if (fx && fx.cutIndex === i) w.classList.add('snip');
+        if (fx && !status && fx.badSet.includes(i)) {
+            w.classList.add('was-live');
+            setTimeout(() => w.classList.remove('was-live'), 1800);
+        }
+        panel.appendChild(w);
     });
-
-    if (cutCellEl) {
-        const cellRect = cutCellEl.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
-        const xPct = containerRect.width > 0 ? (cellRect.left + cellRect.width / 2 - containerRect.left) / containerRect.width : 0.5;
-        spawnParticles(container, xPct, 0.85, '#f59e0b', 8, 'game-ember', true);
+    if (!fx || fx.cutIndex === null || fx.cutIndex === undefined) return;
+    const backing = panel.closest('.wire-backing');
+    const layer = backing.querySelector('.fx-layer');
+    const x = backing.clientWidth * ((fx.cutIndex + 0.5) / wires.length);
+    const y = backing.clientHeight / 2;
+    if (fx.boom) {
+        fxBurst(layer, x, y, { count: 60, palette: ['#fca5a5', '#ef4444', '#fde68a', '#f2eee4'], spread: 160, maxSize: 7 });
+        restartClass(backing, 'fx-boom', 1500);
+    } else if (fx.wasBad) {
+        fxBurst(layer, x, y, { count: 28, palette: ['#fca5a5', '#ef4444', '#fde68a'], spread: 80, maxSize: 7 });
+        restartClass(backing, 'fx-strike', 700);
+    } else {
+        fxBurst(layer, x, y, { count: 12, palette: ['#fde68a', '#f59e0b', '#f2eee4'], spread: 40 });
     }
 }
 
@@ -1632,60 +1521,29 @@ function playSawIntroSweep(durationMs) {
 }
 
 function triggerSawSpin() {
-    const sawMarker = document.getElementById('saw-marker');
-    if (!sawMarker) return;
-    sawMarker.classList.remove('spin-click');
-    void sawMarker.offsetWidth;
-    sawMarker.classList.add('spin-click');
-
-    const track = sawMarker.parentElement;
-    if (track) {
-        const markerRect = sawMarker.getBoundingClientRect();
-        const trackRect = track.getBoundingClientRect();
-        const xPct = trackRect.width > 0 ? (markerRect.left + markerRect.width / 2 - trackRect.left) / trackRect.width : 0.5;
-        spawnParticles(track, xPct, 0.5, '#f87171', 10, 'game-particle');
-    }
+    const marker = document.getElementById('saw-marker');
+    const rail = document.getElementById('saw-rail');
+    if (!marker || !rail) return;
+    restartClass(marker, 'spinning', 650);
+    const x = marker.offsetLeft;
+    fxBurst(document.getElementById('saw-fx'), x, 30, { count: 10, palette: ['#f2eee4', '#c7d2fe', '#818cf8', '#fde68a'], spread: 50, upward: true });
 }
 
 function triggerChairJolt() {
-    const chairIcon = document.getElementById('chair-label-icon');
-    if (!chairIcon) return;
-    chairIcon.classList.remove('jolt-click');
-    void chairIcon.offsetWidth;
-    chairIcon.classList.add('jolt-click');
+    document.querySelectorAll('#killer-chair .voltage-segment').forEach(seg => restartClass(seg, 'jolting', 600));
 }
 
 function triggerBombWobble() {
-    const bombIcon = document.getElementById('bomb-label-icon');
-    if (!bombIcon) return;
-    bombIcon.classList.remove('wobble-click');
-    void bombIcon.offsetWidth;
-    bombIcon.classList.add('wobble-click');
+    document.querySelectorAll('#killer-bomb .wire-backing').forEach(b => restartClass(b, 'fx-wobble', 600));
 }
 
 function playKillerIntroAnimation(killerType, durationMs) {
     if (killerType === 'saw') {
         playSawIntroSweep(durationMs);
     } else if (killerType === 'chair') {
-        ['chair-voltage-panel-me', 'chair-voltage-panel-opp'].forEach(id => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.classList.add('intro-surge');
-            setTimeout(() => el.classList.remove('intro-surge'), durationMs);
-        });
+        document.querySelectorAll('#killer-chair .voltage-panel').forEach(el => restartClass(el, 'intro-surge', durationMs));
     } else if (killerType === 'bomb') {
-        ['bomb-wire-panel-me', 'bomb-wire-panel-opp'].forEach(id => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            const backing = el.closest('.wire-backing');
-            if (backing) {
-                backing.classList.add('intro-arm-sweep');
-                setTimeout(() => backing.classList.remove('intro-arm-sweep'), durationMs);
-            }
-            const cores = el.querySelectorAll('.wire-core');
-            cores.forEach(c => c.classList.add('intro-arm'));
-            setTimeout(() => cores.forEach(c => c.classList.remove('intro-arm')), durationMs);
-        });
+        document.querySelectorAll('#killer-bomb .wire-backing').forEach(el => restartClass(el, 'intro-arm', durationMs));
     }
 }
 
@@ -1845,8 +1703,19 @@ function processTrumpToastQueue() {
     }, 2500);
 }
 
+// Seconds readout next to the turn label (counts down with the live bar)
+let timerDeadline = 0;
+setInterval(() => {
+    const el = document.getElementById('timer-seconds');
+    if (!el) return;
+    if (!timerDeadline) { el.textContent = ''; return; }
+    const secs = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    el.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}, 250);
+
 function updateTimerBar(fillEl, remainingSeconds, totalSeconds, animate) {
     if (!fillEl) return;
+    if (animate) timerDeadline = Date.now() + Math.max(0, remainingSeconds) * 1000;
     const pct = Math.max(0, Math.min(100, (remainingSeconds / totalSeconds) * 100));
     fillEl.style.transition = animate ? 'none' : 'width 0.3s ease';
     fillEl.style.width = `${pct}%`;
@@ -1871,57 +1740,17 @@ function lerpRgb(c1, c2, t) {
     ];
 }
 
-const CHAIR_COLOR_TOP_LOW = [199, 210, 254];
-const CHAIR_COLOR_TOP_HIGH = [252, 165, 165];
-const CHAIR_COLOR_BOTTOM_LOW = [99, 102, 241];
-const CHAIR_COLOR_BOTTOM_HIGH = [198, 47, 58];
 
-function renderVoltagePanel(containerId, charges, intensity = 0) {
-    const container = document.getElementById(containerId);
-    container.innerHTML = '';
-    container.style.setProperty('--chair-intensity', intensity.toFixed(2));
 
-    const t = Math.max(0, Math.min(1, intensity));
-    const topColor = lerpRgb(CHAIR_COLOR_TOP_LOW, CHAIR_COLOR_TOP_HIGH, t);
-    const bottomColor = lerpRgb(CHAIR_COLOR_BOTTOM_LOW, CHAIR_COLOR_BOTTOM_HIGH, t);
-    const glowSize = 6 + t * 14;
-    const glowAlpha = (0.6 + t * 0.3).toFixed(2);
 
-    const background = `linear-gradient(180deg, rgb(${topColor.join(',')}), rgb(${bottomColor.join(',')}))`;
-    const boxShadow = `0 0 ${glowSize}px rgba(${topColor.join(',')}, ${glowAlpha})`;
-
-    for (let i = 0; i < CHAIR_MAX_CHARGES; i++) {
-        const segment = document.createElement('div');
-        if (i < charges) {
-            segment.className = 'voltage-segment charged';
-            segment.style.background = background;
-            segment.style.boxShadow = boxShadow;
-        } else {
-            segment.className = 'voltage-segment';
-        }
-        container.appendChild(segment);
-    }
-}
-
-function triggerChairShock(containerId) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    el.classList.remove('shock');
-    void el.offsetWidth;
-    el.classList.add('shock');
-    spawnParticles(el, 0.5, 0.3, '#fde68a', 10, 'game-particle');
-}
-
-function renderStrikeTrack(containerId, strikes) {
+function renderStrikeTrack(containerId, strikes, fresh = false) {
     const container = document.getElementById(containerId);
     container.innerHTML = '';
     for (let i = 0; i < BOMB_STRIKES_TO_LOSE; i++) {
         const slot = document.createElement('div');
-        let cls = 'strike-slot';
-        if (i < strikes) cls += ' triggered';
-        if (i === BOMB_STRIKES_TO_LOSE - 1) cls += ' final-strike';
-        slot.className = cls;
-        slot.innerHTML = '<span class="strike-slot-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></span>';
+        slot.className = 'strike-slot' + (i < strikes ? ' triggered' : '') + (i === BOMB_STRIKES_TO_LOSE - 1 ? ' final-strike' : '');
+        if (fresh && i === strikes - 1) slot.classList.add('just-hit');
+        slot.innerHTML = '<span class="strike-slot-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>';
         container.appendChild(slot);
     }
 }
@@ -2042,131 +1871,174 @@ function updateDangerVignette(data, myId, oppId) {
     vignette.classList.toggle('pulse-fast', fraction > 0.75);
 }
 
+let lastKillerFxKey = null;
+const lastChairCharges = {};
+
+function toGoTone(n, danger, warn) {
+    return n <= danger ? 'tone-danger' : n <= warn ? 'tone-warn' : 'tone-safe';
+}
+
+function renderChairRow(side, charges, fx) {
+    const panel = document.getElementById(`chair-voltage-panel-${side}`);
+    const row = document.getElementById(`chair-row-${side}`);
+    const prev = fx ? fx.from : charges;
+    panel.innerHTML = '';
+    const dead = charges >= CHAIR_MAX_CHARGES;
+    for (let i = 0; i < CHAIR_MAX_CHARGES; i++) {
+        const seg = document.createElement('div');
+        let cls = 'voltage-segment';
+        if (i >= CHAIR_MAX_CHARGES - 3) cls += ' danger';
+        if (i < charges) cls += dead ? ' charged dead' : ' charged';
+        if (fx && i >= prev && i < charges) cls += ' charging';
+        else if (fx) cls += ' jolting';
+        seg.className = cls;
+        panel.appendChild(seg);
+    }
+    const toGo = CHAIR_MAX_CHARGES - charges;
+    const togo = document.getElementById(`chair-togo-${side}`);
+    togo.textContent = toGo > 0 ? `${toGo} charge${toGo === 1 ? '' : 's'} to go` : 'Fried';
+    togo.className = toGoTone(toGo, 3, 6);
+    const count = document.getElementById(`chair-count-${side}`);
+    count.textContent = `${charges}/${CHAIR_MAX_CHARGES}`;
+    count.classList.toggle('danger', toGo <= 3);
+    if (!fx) return;
+
+    const meter = row.querySelector('.chair-meter');
+    const bolt = meter.querySelector('.chair-bolt');
+    const pts = [];
+    for (let x = 0; x <= 400; x += 25) pts.push(x + ',' + (20 + (Math.random() * 28 - 14)).toFixed(1));
+    bolt.querySelector('polyline').setAttribute('points', pts.join(' '));
+    restartClass(bolt, dead ? 'flash-long' : 'flash', dead ? 1300 : 700);
+    const x = meter.clientWidth * ((Math.max(charges, 1) - 0.5) / CHAIR_MAX_CHARGES);
+    fxBurst(meter.querySelector('.fx-layer'), x, meter.clientHeight / 2, dead
+        ? { count: 50, palette: ['#ffffff', '#e0e7ff', '#818cf8', '#fde68a'], spread: 110 }
+        : { count: toGo <= 3 ? 26 : 16, palette: ['#e0e7ff', '#c7d2fe', '#818cf8'], spread: 55 });
+}
+
 function renderKillerBar(data, myId, oppId, withFlourish = true) {
     updateDangerVignette(data, myId, oppId);
-    document.getElementById('killer-status-bar').style.setProperty('--killer-glow-rgb', KILLER_GLOW_COLORS[data.matchConfig.killerType] || KILLER_GLOW_COLORS.saw);
-    document.getElementById('killer-saw').style.display = 'none';
-    document.getElementById('killer-chair').style.display = 'none';
-    document.getElementById('killer-bomb').style.display = 'none';
-
     const killerType = data.matchConfig.killerType;
-    const [p0, p1] = data.turnOrder;
+    const bar = document.getElementById('killer-status-bar');
+    bar.style.setProperty('--killer-glow-rgb', KILLER_GLOW_COLORS[killerType] || KILLER_GLOW_COLORS.saw);
+    document.getElementById('killer-name').textContent = { saw: 'THE SAW', chair: 'THE CHAIR', bomb: 'THE BOMB' }[killerType] || '';
+    ['saw', 'chair', 'bomb'].forEach(k => {
+        document.getElementById(`killer-${k}`).style.display = k === killerType ? 'block' : 'none';
+    });
+
+    // Effects play once per round result, even if this gets called twice.
+    const info = data.roundEndInfo;
+    const kr = withFlourish && info && info.killerResult ? info.killerResult : null;
+    let playFx = false;
+    if (kr) {
+        const key = `${info.roundNumber}|${JSON.stringify(data.killerState)}`;
+        if (key !== lastKillerFxKey) { lastKillerFxKey = key; playFx = true; }
+    }
+    const oppName = getPlayerName(oppId);
 
     if (killerType === 'saw') {
-        document.getElementById('killer-saw').style.display = 'block';
-        const position = data.killerState.position;
-        const percent = ((position + SAW_DISTANCE_TO_DEATH) / (SAW_DISTANCE_TO_DEATH * 2)) * 100;
-        document.getElementById('saw-marker').style.left = `calc(${percent}% - ${percent * 0.26}px + 13px)`;
-
-        const distLeft = position + SAW_DISTANCE_TO_DEATH;
-        const distRight = SAW_DISTANCE_TO_DEATH - position;
-
-        const closestDistance = Math.min(distLeft, distRight);
-        const sawIntensity = Math.max(0, Math.min(1, 1 - closestDistance / SAW_DISTANCE_TO_DEATH));
-        document.getElementById('killer-saw').style.setProperty('--saw-intensity', sawIntensity.toFixed(2));
-
-        const dangerLeftEl = document.getElementById('saw-danger-left');
-        const dangerRightEl = document.getElementById('saw-danger-right');
-        dangerLeftEl.textContent = `${distLeft} to death`;
-        dangerRightEl.textContent = `${distRight} to death`;
-        dangerLeftEl.classList.toggle('critical', distLeft <= 3);
-        dangerRightEl.classList.toggle('critical', distRight <= 3);
-
-        document.getElementById('saw-label-left').textContent =
-            `${getPlayerName(p0)}${p0 === myId ? ' (You)' : ''}`;
-        document.getElementById('saw-label-right').textContent =
-            `${getPlayerName(p1)}${p1 === myId ? ' (You)' : ''}`;
+        const isFirst = data.turnOrder[0] === myId;
+        const pos = isFirst ? data.killerState.position : -data.killerState.position; // you're always on the left
+        const D = SAW_DISTANCE_TO_DEATH;
+        const meLeft = D + pos;
+        const oppLeft = D - pos;
+        const pct = ((pos + D) / (2 * D)) * 100;
+        const marker = document.getElementById('saw-marker');
+        marker.style.left = `${pct}%`;
+        const fill = document.getElementById('saw-fill');
+        fill.style.left = pos >= 0 ? '50%' : `${pct}%`;
+        fill.style.width = `${(Math.abs(pos) / (2 * D)) * 100}%`;
+        const left = document.getElementById('saw-label-left');
+        const right = document.getElementById('saw-label-right');
+        const toGo = n => `${n}<span class="tw-wide"> space${n === 1 ? '' : 's'}</span> to go`;
+        left.innerHTML = toGo(meLeft);
+        right.innerHTML = toGo(oppLeft);
+        left.className = toGoTone(meLeft, 3, 6);
+        right.className = toGoTone(oppLeft, 3, 6);
+        document.getElementById('saw-name-right').textContent = oppName.toUpperCase();
+        const intensity = Math.max(0, Math.min(1, 1 - Math.min(meLeft, oppLeft) / D));
+        document.getElementById('killer-saw').style.setProperty('--saw-intensity', intensity.toFixed(2));
+        if (playFx) {
+            restartClass(marker, 'spinning', 650);
+            const rail = document.getElementById('saw-rail');
+            const lethal = Math.min(meLeft, oppLeft) <= 0;
+            const near = Math.min(meLeft, oppLeft) <= 3;
+            fxBurst(document.getElementById('saw-fx'), rail.clientWidth * pct / 100, 30, {
+                count: lethal ? 46 : near ? 28 : 18,
+                palette: (lethal || near) ? ['#fca5a5', '#ef4444', '#f2eee4', '#fde68a'] : ['#f2eee4', '#c7d2fe', '#818cf8', '#fde68a'],
+                spread: lethal ? 120 : 70, delay: 0.45, upward: true, minSize: 3, maxSize: 7,
+            });
+        }
     } else if (killerType === 'chair') {
-        document.getElementById('killer-chair').style.display = 'block';
-        const myCharges = data.killerState.charges[myId];
-        const oppCharges = data.killerState.charges[oppId];
-
-        document.getElementById('chair-name-me').textContent = 'You';
-        document.getElementById('chair-name-opp').textContent = getPlayerName(oppId);
-        document.getElementById('chair-name-opp').title = getPlayerName(oppId);
-
-        const countMeEl = document.getElementById('chair-count-me');
-        countMeEl.textContent = `${myCharges}/${CHAIR_MAX_CHARGES}`;
-        countMeEl.classList.toggle('danger', myCharges >= CHAIR_MAX_CHARGES * 0.7);
-
-        const countOppEl = document.getElementById('chair-count-opp');
-        countOppEl.textContent = `${oppCharges}/${CHAIR_MAX_CHARGES}`;
-        countOppEl.classList.toggle('danger', oppCharges >= CHAIR_MAX_CHARGES * 0.7);
-
-        renderVoltagePanel('chair-voltage-panel-me', myCharges, computeMyDangerFraction(data, myId));
-        renderVoltagePanel('chair-voltage-panel-opp', oppCharges, computeMyDangerFraction(data, oppId));
-
-        const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        if (withFlourish && kr && data.roundEndInfo.loserId === myId) triggerChairShock('chair-voltage-panel-me');
-        if (withFlourish && kr && data.roundEndInfo.loserId === oppId) triggerChairShock('chair-voltage-panel-opp');
+        document.getElementById('chair-name-opp').textContent = oppName.toUpperCase();
+        document.getElementById('chair-name-opp').title = oppName;
+        [['me', myId], ['opp', oppId]].forEach(([side, id]) => {
+            const charges = data.killerState.charges[id];
+            const prev = lastChairCharges[id] ?? charges;
+            const hit = playFx && info.loserId === id && charges > prev;
+            renderChairRow(side, charges, hit ? { from: prev } : null);
+            lastChairCharges[id] = charges;
+        });
     } else if (killerType === 'bomb') {
-        document.getElementById('killer-bomb').style.display = 'block';
-        document.getElementById('bomb-name-me').textContent = 'You';
-        document.getElementById('bomb-name-opp').textContent = getPlayerName(oppId);
-        document.getElementById('bomb-name-opp').title = getPlayerName(oppId);
-
-        const wiresArrMe = data.killerState.wires[myId];
-        const wiresArrOpp = data.killerState.wires[oppId];
-        const wiresMe = wiresArrMe.filter(w => w === null).length;
-        const wiresOpp = wiresArrOpp.filter(w => w === null).length;
-
-        const wireLabelMe = document.getElementById('bomb-wires-me');
-        wireLabelMe.textContent = wiresMe > 0 ? `${wiresMe} wires left` : 'No wires left!';
-        wireLabelMe.classList.toggle('danger', wiresMe === 0);
-
-        const wireLabelOpp = document.getElementById('bomb-wires-opp');
-        wireLabelOpp.textContent = wiresOpp > 0 ? `${wiresOpp} wires left` : 'No wires left!';
-        wireLabelOpp.classList.toggle('danger', wiresOpp === 0);
-
-        const kr = data.roundEndInfo && data.roundEndInfo.killerResult;
-        const cutIndexMe = (kr && data.roundEndInfo.loserId === myId) ? kr.cutIndex : null;
-        const cutIndexOpp = (kr && data.roundEndInfo.loserId === oppId) ? kr.cutIndex : null;
-        const badSetMe = (kr && data.roundEndInfo.loserId === myId) ? (kr.badSetIndices || []) : [];
-        const badSetOpp = (kr && data.roundEndInfo.loserId === oppId) ? (kr.badSetIndices || []) : [];
-
-        renderWirePanel('bomb-wire-panel-me', wiresArrMe, cutIndexMe, badSetMe, computeMyDangerFraction(data, myId), withFlourish);
-        renderWirePanel('bomb-wire-panel-opp', wiresArrOpp, cutIndexOpp, badSetOpp, computeMyDangerFraction(data, oppId), withFlourish);
-        renderStrikeTrack('bomb-strike-track-me', data.killerState.strikes[myId]);
-        renderStrikeTrack('bomb-strike-track-opp', data.killerState.strikes[oppId]);
+        document.getElementById('bomb-name-opp').textContent = oppName.toUpperCase();
+        document.getElementById('bomb-name-opp').title = oppName;
+        let status = '';
+        let statusKind = '';
+        [['me', myId], ['opp', oppId]].forEach(([side, id]) => {
+            const wires = data.killerState.wires[id];
+            const strikes = data.killerState.strikes[id];
+            const isLoser = playFx && info.loserId === id && kr.cutIndex !== undefined && kr.cutIndex !== null;
+            const left = wires.filter(w => w === null).length;
+            const countEl = document.getElementById(`bomb-wires-${side}`);
+            countEl.textContent = `${left} / ${BOMB_TOTAL_WIRES} WIRES`;
+            countEl.classList.toggle('danger', left === 0);
+            const strikesLeft = BOMB_STRIKES_TO_LOSE - strikes;
+            const leftEl = document.getElementById(`bomb-left-${side}`);
+            leftEl.textContent = strikesLeft > 0 ? `${strikesLeft} strike${strikesLeft === 1 ? '' : 's'} left` : 'Boom';
+            leftEl.className = 'bomb-left ' + (strikesLeft <= 1 ? 'tone-danger' : 'tone-safe');
+            const boom = isLoser && kr.wasBad && strikesLeft <= 0;
+            renderWirePanel(`bomb-wire-panel-${side}`, wires, isLoser
+                ? { cutIndex: kr.cutIndex, badSet: kr.badSetIndices || [], wasBad: !!kr.wasBad, boom }
+                : null);
+            renderStrikeTrack(`bomb-strike-track-${side}`, strikes, isLoser && kr.wasBad);
+            document.getElementById(`bomb-side-${side}`).classList.toggle('is-dead', strikesLeft <= 0);
+            if (isLoser) {
+                const who = side === 'me' ? 'You' : oppName;
+                const color = WIRE_COLORS[kr.cutIndex % WIRE_COLORS.length][1];
+                if (boom) { status = `${who} cut the ${color} wire. BOOM.`; statusKind = 'boom'; }
+                else if (kr.wasBad) { status = `${who} cut the ${color} wire. It was live: strike!`; statusKind = 'strike'; }
+                else { status = `${who} cut the ${color} wire. Safe.`; statusKind = 'safe'; }
+                if (kr.blessSaved) { status += ' Bless saved it.'; statusKind = 'safe'; }
+            }
+        });
+        const statusEl = document.getElementById('bomb-status');
+        if (playFx) {
+            statusEl.textContent = status;
+            statusEl.className = 'bomb-status ' + statusKind;
+        } else if (!data.roundEndInfo) {
+            statusEl.textContent = '';
+            statusEl.className = 'bomb-status';
+        }
     }
 }
 
 function revealKillerBarIntro(killerType) {
     killerBarBusyUntil = Date.now() + TIMING.killerIntroDealDelayMs;
-    const killerContent = document.getElementById('killer-bar-content');
-    const killerIcon = document.getElementById('killer-bar-icon');
     const killerBar = document.getElementById('killer-status-bar');
-
-    killerContent.classList.remove('collapsed');
-    killerIcon.classList.remove('collapsed');
-
     playKillerIntroAnimation(killerType, TIMING.killerIntroDealDelayMs);
-
     setTimeout(() => {
         killerBar.classList.remove('pulse', 'bless-pulse');
         void killerBar.offsetWidth;
         killerBar.classList.add('pulse');
-
         if (killerType === 'saw') triggerSawSpin();
         else if (killerType === 'chair') triggerChairJolt();
         else if (killerType === 'bomb') triggerBombWobble();
     }, TIMING.killerBarOpenMs);
-
-    if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
-    killerBarAutoCollapseTimer = setTimeout(() => {
-        if (killerBarPinnedOpen) return;
-        killerContent.classList.add('collapsed');
-        killerIcon.classList.add('collapsed');
-        killerBarAutoCollapseTimer = null;
-    }, TIMING.killerBarHold);
 }
 
 function scrollToGameStart() {
-    const target = document.getElementById('killer-status-bar');
+    const target = document.getElementById('screen-game');
     if (!target) return;
-    const stickyGroup = document.getElementById('sticky-header-group');
-    const headerHeight = stickyGroup ? stickyGroup.getBoundingClientRect().height : 0;
-    const targetTop = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+    const targetTop = target.getBoundingClientRect().top + window.scrollY - 8;
     window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
 }
 
@@ -2425,7 +2297,7 @@ function renderGameState(data) {
             const container = document.getElementById(containerId);
             if (!container) return;
             const ghost = createCardElement({ value: ev.cardValue, hidden: false });
-            ghost.classList.add('new-card', 'card-drawn-glow');
+            ghost.classList.add('ghost-card', 'new-card', 'card-drawn-glow');
             container.appendChild(ghost);
             setTimeout(() => {
                 ghost.classList.add('card-exit');
@@ -2462,7 +2334,8 @@ function renderGameState(data) {
     const activePlayerId = data.turnOrder[data.currentPlayerIndex];
     const isMyTurn = activePlayerId === myPlayerId && !data.gameOver;
     document.getElementById('turn-indicator').textContent =
-        activePlayerId === myPlayerId ? "Your turn" : `${getPlayerName(activePlayerId)}'s turn`;
+        activePlayerId === myPlayerId ? "YOUR TURN" : `${getPlayerName(activePlayerId).toUpperCase()}'S TURN`;
+    document.getElementById('screen-game').classList.toggle('is-my-turn', isMyTurn);
 
     const activePlayerObj = data.players.find(p => p.id === activePlayerId);
     const isBotTurn = !!(activePlayerObj && activePlayerObj.isBot);
@@ -2474,6 +2347,7 @@ function renderGameState(data) {
     const timerBlitzEl = document.getElementById('timer-bar-blitz');
 
     if (!showTimer) {
+        timerDeadline = 0;
         timerStandardEl.style.display = 'none';
         timerBlitzEl.style.display = 'none';
     } else if (tutorialTimerShowing) {
@@ -2514,7 +2388,7 @@ function renderGameState(data) {
     document.getElementById('guess-input').max = data.targetNumber - 1;
 
     if (!isRoundEnd) {
-        renderKillerBar(data, myPlayerId, oppId);
+        renderKillerBar(data, myPlayerId, oppId, false);
         if (pendingKillerBarIntro) {
             pendingKillerBarIntro = false;
             revealKillerBarIntro(data.matchConfig.killerType);
@@ -2596,10 +2470,8 @@ function renderGameState(data) {
                 isNewRoundEndReveal = true;
                 showRoundSuspense(() => {
                     const oppUnderhandCount = (data.roundEndInfo.underhandDraws || []).filter(d => d.targetId === oppId).length;
-                    renderHand('opponent-hand', oppHandForRender, oppUnderhandCount, true);
-                    if (data.opponentHasLoserCard) {
-                        document.getElementById('opponent-hand').appendChild(createLoserCardElement());
-                    }
+                    syncHand('opponent-hand', oppHandForRender, { reveal: true, glow: oppUnderhandCount > 0 });
+                    if (data.opponentHasLoserCard) setLoserCard('opponent-hand', true);
                     (data.roundEndInfo.underhandDraws || []).forEach(d => {
                         const who = d.targetId === myPlayerId ? 'You' : getPlayerName(d.targetId);
                         queueInfoToast(`Underhand: ${who} drew a ${d.card.value}.`);
@@ -2607,30 +2479,33 @@ function renderGameState(data) {
 
                     const revealedTotal = data.opponentHandRevealed.reduce((sum, c) => sum + c.value, 0);
                     setHandValueHtml('opponent-hand-value',
-                        `Total: <span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
+                        `<span class="hand-value-num">${revealedTotal}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
                         true);
 
                     applyRoundOutcomeGlow(data, myPlayerId, oppId);
                 });
             }
+        } else if (pendingDealAnimation || isDealingCards) {
+            // the deal finishes by syncing to the newest state, so leave the hands alone
         } else if (refreshResetPlayerId === oppId || misdealResetPlayerId === oppId) {
             animateHandReset('opponent-hand', oppHandForRender);
-        } else if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) {
-            renderHandDiff('opponent-hand', lastOpponentHand, oppHandForRender, data.opponentHighlightIndex ?? null);
             oppHandValueChanged = true;
+        } else {
+            if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) oppHandValueChanged = true;
+            syncHand('opponent-hand', oppHandForRender, { highlightIndex: data.opponentHighlightIndex ?? null });
         }
 
         const myChanged = JSON.stringify(data.hand) !== JSON.stringify(lastMyHand);
         myHandValueChanged = myChanged;
         const myHandReset = refreshResetPlayerId === myPlayerId || misdealResetPlayerId === myPlayerId;
-        if (myHandReset) {
+        if (pendingDealAnimation || isDealingCards) {
+            // handled when the deal finishes
+        } else if (myHandReset) {
             animateHandReset('my-hand', data.hand);
-        } else if (myChanged) {
-            renderHandDiff('my-hand', lastMyHand, data.hand, data.myHighlightIndex ?? null);
+        } else {
+            syncHand('my-hand', data.hand, { highlightIndex: data.myHighlightIndex ?? null });
         }
-        if (data.hasLoserCard) {
-            showMyLoserCardIfMissing(myChanged);
-        }
+        if (!isRoundEnd && !pendingDealAnimation && !isDealingCards) setLoserCard('my-hand', !!data.hasLoserCard);
         if (data.isTutorial && data.opponentHasLoserCard) {
             showOpponentLoserCardIfMissing();
         }
@@ -2649,14 +2524,14 @@ function renderGameState(data) {
 
     if (!alreadyRevealedThisRoundEnd) {
         setHandValueHtml('my-hand-value',
-            `Total: <span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`,
+            `<span class="hand-value-num">${data.handValue}</span>${targetFrac}${standingTagHtml(data.standing, isMyTurn, bothStood)}`,
             myHandValueChanged);
 
         const oppValueText = isRoundEnd
             ? '?'
             : (data.opponentHiddenCount > 0 ? `${data.opponentVisibleValue} + ?` : `${data.opponentVisibleValue}`);
         setHandValueHtml('opponent-hand-value',
-            `Total: <span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
+            `<span class="hand-value-num">${oppValueText}</span>${targetFrac}${standingTagHtml(data.opponentStanding, activePlayerId === oppId, bothStood)}`,
             oppHandValueChanged);
     }
     const finishRound = () => {
@@ -2669,30 +2544,9 @@ function renderGameState(data) {
                 queueInfoToast(`Bless saved ${who} from the killing blow!`);
             }
             showRoundBanner(data.roundEndInfo);
-            renderKillerBar(data, myPlayerId, oppId, false);
             killerBarBusyUntil = Date.now() + TIMING.killerBarOpenMs + TIMING.killerBarHold;
             matchRoundsPlayed = Math.max(0, data.roundEndInfo.roundNumber - 1);
-
-            const killerContent = document.getElementById('killer-bar-content');
-            const killerIcon = document.getElementById('killer-bar-icon');
-            killerContent.classList.remove('collapsed');
-            killerIcon.classList.remove('collapsed');
-
-            setTimeout(() => {
-                renderKillerBar(data, myPlayerId, oppId, true);
-                const killerType = data.matchConfig.killerType;
-                if (killerType === 'saw') triggerSawSpin();
-                else if (killerType === 'chair') triggerChairJolt();
-                else if (killerType === 'bomb') triggerBombWobble();
-            }, TIMING.killerBarOpenMs);
-
-            if (killerBarAutoCollapseTimer) clearTimeout(killerBarAutoCollapseTimer);
-            killerBarAutoCollapseTimer = setTimeout(() => {
-                if (killerBarPinnedOpen) return;
-                killerContent.classList.add('collapsed');
-                killerIcon.classList.add('collapsed');
-                killerBarAutoCollapseTimer = null;
-            }, TIMING.killerBarHold);
+            setTimeout(() => renderKillerBar(data, myPlayerId, oppId, true), TIMING.killerBarOpenMs);
 
             const holdForTutorialFinish = !!(data.isTutorial && data.tutorialStep && data.tutorialStep.holdFinalReveal);
 
@@ -2706,11 +2560,6 @@ function renderGameState(data) {
             const holdForTutorialFinish = !!(data.isTutorial && data.tutorialStep && data.tutorialStep.holdFinalReveal);
             if (forfeitAnimationPending) {
                 forfeitAnimationPending = false;
-                const killerContent = document.getElementById('killer-bar-content');
-                const killerIcon = document.getElementById('killer-bar-icon');
-                killerContent.classList.remove('collapsed');
-                killerIcon.classList.remove('collapsed');
-                if (killerBarAutoCollapseTimer) { clearTimeout(killerBarAutoCollapseTimer); killerBarAutoCollapseTimer = null; }
                 const killerBar = document.getElementById('killer-status-bar');
                 killerBar.classList.remove('pulse', 'bless-pulse');
                 void killerBar.offsetWidth;
@@ -2773,36 +2622,10 @@ document.addEventListener('click', (e) => {
     }
 });
 
-document.getElementById('trumps-fab').addEventListener('click', () => {
-    document.getElementById('trumps-drawer').classList.add('open');
-    document.getElementById('trumps-drawer-backdrop').classList.add('open');
-    seenTrumpCount = lastMyTrumpCount;
-    document.querySelectorAll('#my-trumps .trump-card.trump-unseen').forEach(el => el.classList.remove('trump-unseen'));
-});
+function closeTrumpsDrawer() {}
 
-function closeTrumpsDrawer() {
-    document.getElementById('trumps-drawer').classList.remove('open');
-    document.getElementById('trumps-drawer-backdrop').classList.remove('open');
-}
 
-document.getElementById('trumps-drawer-close').addEventListener('click', closeTrumpsDrawer);
-document.getElementById('trumps-drawer-backdrop').addEventListener('click', closeTrumpsDrawer);
 
-document.getElementById('killer-bar-toggle').addEventListener('click', () => {
-    const contentEl = document.getElementById('killer-bar-content');
-    const iconEl = document.getElementById('killer-bar-icon');
-    const isNowCollapsed = contentEl.classList.toggle('collapsed');
-    iconEl.classList.toggle('collapsed');
-    killerBarPinnedOpen = !isNowCollapsed;
-    if (killerBarAutoCollapseTimer) {
-        clearTimeout(killerBarAutoCollapseTimer);
-        killerBarAutoCollapseTimer = null;
-    }
-    if (!isNowCollapsed && lastGameStateData && lastGameStateData.isTutorial && lastGameStateData.tutorialStep
-        && lastGameStateData.tutorialStep.requiresAction === 'killer_bar_opened' && !lastGameStateData.tutorialAwaitingNext) {
-        socket.emit('tutorial_ui_action', { code: roomCode, action: 'killer_bar_opened' });
-    }
-});
 
 document.getElementById('forfeit-btn').addEventListener('click', () => {
     if (!roomCode || !lastGameStateData || lastGameStateData.gameOver || lastGameStateData.isTutorial) return;
