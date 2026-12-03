@@ -38,9 +38,8 @@
 
         /* Featured game card */
         .featured-slot { flex: 1 1 360px; display: flex; justify-content: center; padding: 20px 0; }
-        .featured { width: 340px; max-width: 100%; padding: 30px 28px 26px; transform: rotate(3deg); }
-        .featured .tp-screw-l { left: 60px; }
-        .featured .tp-screw-r { right: 60px; }
+        .featured { width: 340px; max-width: 100%; transform: rotate(3deg); }
+        .featured .tp-card { padding: 34px 28px 26px; }
         .pip {
             position: absolute;
             font-family: var(--tp-font-display);
@@ -64,7 +63,8 @@
         .section-title { font-weight: 900; font-size: 40px; }
 
         .games { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
-        .game-card { flex: 1 1 420px; padding: 34px 36px 30px; display: flex; flex-direction: column; gap: 14px; }
+        .game-card { flex: 1 1 420px; }
+        .game-card .tp-card { padding: 34px 36px 30px; display: flex; flex-direction: column; gap: 14px; }
         .game-card:nth-child(1) { transform: rotate(-1.5deg); }
         .game-card:nth-child(2) { transform: rotate(1.8deg); margin-top: 40px; }
         .game-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -96,7 +96,7 @@
 
         @media (max-width: 640px) {
             .hero { padding-top: 32px; gap: 32px; }
-            .game-card { padding: 34px 24px 26px; }
+            .game-card .tp-card { padding: 34px 24px 26px; }
             .game-card:nth-child(2) { margin-top: 0; }
             .section-title { font-size: 30px; }
         }
@@ -132,9 +132,8 @@
             </div>
 
             <div class="featured-slot">
-                <div class="tp-card featured">
-                    <span class="tp-screw tp-screw-l"></span>
-                    <span class="tp-screw tp-screw-r"></span>
+                <div class="tp-sticker featured">
+                  <div class="tp-card">
                     <span class="pip pip-tl" aria-hidden="true">21<br>♥</span>
                     <span class="pip pip-br" aria-hidden="true">21<br>♥</span>
                     <div class="featured-body">
@@ -145,6 +144,8 @@
                         <div class="featured-row"><span>TRUMP CARDS</span><span>33</span></div>
                         <a class="tp-btn tp-btn-dark" href="/twenty-one">DEAL ME IN →</a>
                     </div>
+                  </div>
+                  <span class="tp-peel" aria-hidden="true"></span>
                 </div>
             </div>
         </section>
@@ -152,9 +153,7 @@
         <section class="tp-wrap section" aria-labelledby="games-title">
             <h2 class="section-title" id="games-title">ON THE TABLE</h2>
             <div class="games">
-                <article class="tp-card game-card">
-                    <span class="tp-screw tp-screw-l"></span>
-                    <span class="tp-screw tp-screw-r"></span>
+                <div class="tp-sticker game-card"><article class="tp-card">
                     <div class="game-card-head">
                         <h3>TWENTY ONE</h3>
                         <span class="suit" style="color: var(--tp-red)" aria-hidden="true">♥</span>
@@ -162,10 +161,8 @@
                     <p>A blackjack duel with a killer twist. Win rounds to push your opponent toward the saw, the chair or the bomb, and play trump cards to swing the round your way.</p>
                     <div class="tags"><span class="tp-tag">2 PLAYERS</span><span class="tp-tag">ORIGINAL</span><span class="tp-tag">BOTS</span><span class="tp-tag">NO ACCOUNT</span></div>
                     <a class="tp-btn tp-btn-primary" href="/twenty-one">PLAY NOW →</a>
-                </article>
-                <article class="tp-card game-card">
-                    <span class="tp-screw tp-screw-l"></span>
-                    <span class="tp-screw tp-screw-r"></span>
+                </article><span class="tp-peel" aria-hidden="true"></span></div>
+                <div class="tp-sticker game-card"><article class="tp-card">
                     <div class="game-card-head">
                         <h3>TIẾN LÊN</h3>
                         <span class="suit" aria-hidden="true">♠</span>
@@ -173,7 +170,7 @@
                     <p>Vietnam's national card game. Four players race to empty their hands by beating the last play, and bombs can flip the whole table. Assisted Mode gives new players hints.</p>
                     <div class="tags"><span class="tp-tag">4 PLAYERS</span><span class="tp-tag">CLASSIC</span><span class="tp-tag">BOTS</span><span class="tp-tag">NO ACCOUNT</span></div>
                     <a class="tp-btn tp-btn-primary" href="/tien-len/">PLAY NOW →</a>
-                </article>
+                </article><span class="tp-peel" aria-hidden="true"></span></div>
             </div>
         </section>
 
