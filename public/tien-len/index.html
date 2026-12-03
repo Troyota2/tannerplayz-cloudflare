@@ -369,6 +369,18 @@
         .hand-area { padding: 24px 0 10px; }
     }
 
+    /* When the window is too narrow for PLAY/PASS beside the hand, they sit
+       under it side by side (PASS on the right) instead of stacked */
+    @media (min-width: 641px) and (max-width: 840px) {
+        .tl-table-zone { grid-template-columns: minmax(118px, 160px) minmax(0, 1fr) minmax(118px, 160px); gap: 10px 14px; }
+        .tl-seat { padding: 10px 12px; }
+        .tl-seat-name { font-size: 12px; }
+        .tl-actions { flex: 1 1 100%; flex-direction: row; min-width: 0; gap: 12px; }
+        #play-btn { flex: 1.4; height: 64px; flex-direction: row; gap: 14px; }
+        #pass-btn { flex: 1; height: 64px; }
+        .play-main { font-size: 22px; }
+    }
+
     /* Phones */
     @media (max-width: 640px) {
         .lobby-head { padding: 20px 0 28px; }

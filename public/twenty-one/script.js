@@ -1077,6 +1077,7 @@ function renderTrumpHand(containerId, trumps, canPlay, newCount = 0) {
         attachTrumpInteraction(div, index, canPlay);
         container.appendChild(div);
     });
+    requestAnimationFrame(updateTrumpScroll);
 }
 
 function createTableTrumpElement(trump) {
@@ -1243,6 +1244,30 @@ function syncOpponentTrumpCount(data, oppId) {
     lastOpponentTrumpCount = data.opponentTrumpCount;
     if (badge) badge.textContent = `${data.opponentTrumpCount} Trump${data.opponentTrumpCount === 1 ? '' : 's'}`;
 }
+
+// Trump row arrows: show an arrow only when there are more trumps that way
+function updateTrumpScroll() {
+    const row = document.getElementById('my-trumps');
+    const box = document.getElementById('trump-scroll');
+    if (!row || !box) return;
+    const max = row.scrollWidth - row.clientWidth;
+    box.classList.toggle('can-left', row.scrollLeft > 4);
+    box.classList.toggle('can-right', row.scrollLeft < max - 4);
+}
+(function setupTrumpScroll() {
+    const row = document.getElementById('my-trumps');
+    const step = dir => row.scrollBy({ left: dir * Math.max(120, row.clientWidth * 0.7), behavior: 'smooth' });
+    document.getElementById('trumps-left').addEventListener('click', () => step(-1));
+    document.getElementById('trumps-right').addEventListener('click', () => step(1));
+    row.addEventListener('scroll', updateTrumpScroll, { passive: true });
+    window.addEventListener('resize', updateTrumpScroll);
+    // mouse wheel scrolls the row sideways when it overflows
+    row.addEventListener('wheel', (e) => {
+        if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        row.scrollBy({ left: e.deltaY });
+    }, { passive: false });
+})();
 
 function setTrumpFabCount(count) {
     trumpFabDisplayedCount = count;
