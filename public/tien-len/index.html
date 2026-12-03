@@ -116,6 +116,7 @@
     .tl-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .tl-title { font-family: var(--tp-font-display); font-weight: 900; font-size: 18px; letter-spacing: 2px; color: var(--tp-heading); }
     .tl-topbar-right { display: flex; gap: 10px; }
+    .tl-topbar-right .tp-focus-btn { padding-left: 10px; padding-right: 10px; }
 
     .tl-table-zone { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px); grid-template-areas: ". top ." "left felt right"; gap: 18px 24px; align-items: center; }
     #seat-left { grid-area: left; }
@@ -576,6 +577,7 @@
                     <div class="tl-topbar-right">
                         <button class="tl-ghost-btn tl-hide-narrow" id="legal-plays-game-btn" type="button">LEGAL PLAYS</button>
                         <button class="tl-ghost-btn" id="quick-rules-btn" type="button">RULES</button>
+                        <button class="tl-ghost-btn tp-focus-btn" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen"><svg class="tp-focus-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg><svg class="tp-focus-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 1v4H1M15 5h-4V1M11 15v-4h4M1 11h4v4"/></svg></button>
                     </div>
                 </div>
                 <div class="tl-gameover-banner" id="tl-gameover-banner"></div>
@@ -862,6 +864,7 @@
     </div>
 
     <script src="script.js"></script>
+    <script src="/tp-focus.js"></script>
     <script>
     // ---- HOW TO PLAY SLIDESHOW ----
     const htpSlides = [
