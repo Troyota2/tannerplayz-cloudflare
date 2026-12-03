@@ -11,1146 +11,619 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
     <link rel="canonical" href="https://tannerplayz.com/tien-len/">
-    <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="stylesheet" href="https://tannerplayz.com/style.css">
+    <meta name="theme-color" content="#0a0a14">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tp.css">
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
-    <style>
-        .screen {
-            display: none;
-        }
-
-        .screen.active {
-            display: block;
-        }
-
-        .game-card {
-            background: var(--footer-bg);
-            border: 1px solid rgba(128,128,128,0.08);
-            border-radius: 16px;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .lobby-subtitle {
-            font-size: 14px;
-            color: var(--text-main);
-            margin-bottom: 1.5rem;
-        }
-
-        .form-label {
-            font-size: 13px;
-            color: var(--text-main);
-            margin-bottom: 6px;
-            display: block;
-        }
-
-        .form-input {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 10px 14px;
-            border: 1px solid rgba(128,128,128,0.3);
-            border-radius: 10px;
-            font-size: 14px;
-            background: var(--bg-main);
-            color: var(--text-main);
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .form-input:focus {
-            border-color: var(--accent-blue);
-        }
-
-        .divider-line {
-            height: 1px;
-            background: rgba(128,128,128,0.15);
-            margin: 1.25rem 0;
-        }
-
-        .btn-primary {
-            display: block;
-            width: 100%;
-            padding: 11px;
-            background: var(--accent-blue);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.15s;
-            box-sizing: border-box;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent-hover);
-            transform: translateY(-1px);
-        }
-
-        .btn-primary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .btn-secondary {
-            display: block;
-            width: 100%;
-            padding: 11px;
-            background: transparent;
-            color: var(--text-main);
-            border: 1px solid rgba(128,128,128,0.3);
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s;
-            box-sizing: border-box;
-        }
-
-        .btn-secondary:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .join-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .join-row .form-input {
-            flex: 1;
-        }
-
-        .join-btn {
-            padding: 10px 18px;
-            background: var(--accent-blue);
-            color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        .join-btn:hover {
-            background: var(--accent-hover);
-        }
-
-        .lobby-path-card {
-            border: 1px solid rgba(128,128,128,0.25);
-            border-radius: 10px;
-            padding: 14px;
-            margin-bottom: 12px;
-        }
-        .lobby-path-match { border-left: 3px solid var(--accent-blue); }
-        .lobby-path-private { border-left: 3px solid #a855f7; }
-        .lobby-path-bot { border-left: 3px solid #64748b; }
-        .lobby-path-practice { border-left: 3px solid #22c55e; }
-        .lobby-path-title {
-            font-size: 15px;
-            font-weight: 800;
-            margin: 0 0 4px;
-            color: var(--text-heading);
-        }
-        .lobby-path-desc {
-            font-size: 12px;
-            color: var(--text-main);
-            opacity: 0.75;
-            margin: 0 0 10px;
-        }
-
-        .kick-btn {
-            font-size: 11px;
-            padding: 3px 10px;
-            border-radius: 99px;
-            background: rgba(220, 38, 38, 0.1);
-            color: #dc2626;
-            font-weight: 600;
-            border: 1px solid rgba(220, 38, 38, 0.3);
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        .kick-btn:hover {
-            background: rgba(220, 38, 38, 0.2);
-        }
-
-        .promote-btn {
-            margin-left: auto;
-            font-size: 11px;
-            padding: 3px 10px;
-            border-radius: 99px;
-            background: rgba(79, 70, 229, 0.1);
-            color: var(--accent-blue);
-            font-weight: 600;
-            border: 1px solid rgba(79, 70, 229, 0.3);
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-
-        .promote-btn:hover {
-            background: rgba(79, 70, 229, 0.2);
-        }
-
-        .error-msg {
-            font-size: 13px;
-            color: #dc2626;
-            margin-top: 8px;
-            display: none;
-        }
-
-        .error-msg.visible {
-            display: block;
-        }
-
-        .room-code-display {
-            font-size: 36px;
-            font-weight: 800;
-            letter-spacing: 8px;
-            padding-left: 8px;
-            color: var(--text-heading);
-            text-align: center;
-            margin: 8px 0;
-        }
-
-        .player-slot {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 12px;
-            border: 1px solid rgba(128,128,128,0.15);
-            border-radius: 10px;
-            margin-bottom: 8px;
-        }
-
-        .avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: var(--accent-blue);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            font-weight: 600;
-            flex-shrink: 0;
-        }
-
-        .avatar.empty {
-            background: transparent;
-            border: 1px dashed rgba(128,128,128,0.3);
-            color: var(--text-main);
-        }
-
-        .player-name {
-            font-size: 14px;
-            color: var(--text-main);
-        }
-
-        .bot-name {
-            color: #f59e0b;
-        }
-
-        .host-badge {
-            margin-left: auto;
-            font-size: 11px;
-            padding: 2px 10px;
-            border-radius: 99px;
-            background: rgba(79,70,229,0.12);
-            color: var(--accent-blue);
-            font-weight: 600;
-        }
-
-        .others-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
-            margin-bottom: 10px;
-            width: 100%;
-            box-sizing: border-box;
-        }
-
-        @media (max-width: 400px) {
-            .others-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .other-player-box {
-            background: var(--footer-bg);
-            border-radius: 12px;
-            padding: 10px;
-            text-align: center;
-            position: relative;
-        }
-
-        .other-player-box.active-turn {
-            border: 2px solid var(--accent-blue);
-        }
-
-        .other-player-box.passed {
-            border: 2px solid #ef4444; /* red-500 */
-            box-shadow:
-                0 0 8px rgba(239, 68, 68, 0.8),
-                0 0 16px rgba(239, 68, 68, 0.4);
-        }
-
-        .other-player-box.disconnected {
-            opacity: 0.5;
-            filter: grayscale(0.8);
-            border: 1px dashed #9ca3af !important;
-            transition: all 0.3s ease;
-        }
-
-        .other-player-box.disconnected .op-name::before {
-            content: "⏳ ";
-            font-size: 12px;
-        }
-
-        .other-player-box.bomb-player {
-            border: 2px solid #ec4899;
-            box-shadow:
-                0 0 8px rgba(236, 72, 153, 0.8),
-                0 0 16px rgba(236, 72, 153, 0.4);
-        }
-
-        .other-player-box.set-winner {
-            border: 2px solid #f59e0b;
-            box-shadow:
-                0 0 8px rgba(245, 158, 11, 0.8),
-                0 0 16px rgba(245, 158, 11, 0.4);
-        }
-
-
-        .pass-float {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: #ef4444;
-            font-weight: bold;
-            font-size: 18px;
-            pointer-events: none;
-            animation: passFloat 0.8s ease-out forwards;
-            text-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
-        }
-
-        @keyframes passFloat {
-            0% {
-                opacity: 0;
-                transform: translate(-50%, -40%) scale(0.8);
-            }
-            30% {
-                opacity: 1;
-                transform: translate(-50%, -50%) scale(1.1);
-            }
-            100% {
-                opacity: 0;
-                transform: translate(-50%, -70%) scale(1);
-            }
-        }
-
-        .op-name {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--text-heading);
-            margin-bottom: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .op-cards {
-            font-size: 12px;
-            color: var(--text-main);
-        }
-
-        .op-passed {
-            font-size: 11px;
-            color: #dc2626;
-        }
-
-        .op-last-play {
-            font-size: 11px;
-            margin-top: 4px;
-            opacity: 0.8;
-        }
-
-        .table-area {
-            min-height: 90px;
-            background: rgba(128,128,128,0.06);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 12px;
-            margin-bottom: 8px;
-            flex-wrap: wrap;
-        }
-
-        .table-label {
-            font-size: 12px;
-            color: var(--text-main);
-            margin-bottom: 6px;
-        }
-
-        .table-msg {
-            font-size: 13px;
-            color: var(--text-main);
-            text-align: center;
-            margin-top: 6px;
-        }
-
-        .playing-card {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 44px;
-            height: 64px;
-            background: #ffffff;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            cursor: pointer;
-            user-select: none;
-            transition: transform 0.15s;
-            flex-shrink: 0;
-        }
-
-        .playing-card:hover {
-            transform: translateY(-4px);
-        }
-
-        .playing-card.selected {
-            transform: translateY(-10px);
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 0 2px var(--accent-blue);
-        }
-
-        .playing-card.disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .card-rank {
-            font-size: 14px;
-            font-weight: 700;
-            line-height: 1;
-            color: #111827;
-        }
-
-        .card-suit {
-            font-size: 14px;
-            line-height: 1;
-            color: #111827;
-        }
-
-        .playing-card.red .card-rank,
-        .playing-card.red .card-suit {
-            color: #dc2626;
-        }
-
-        .playing-card.highlight-bomb {
-            background: #ffffff;
-            border: 3px solid #ec4899;
-            box-shadow: 0 0 12px rgba(236, 72, 153, 0.75), 0 0 24px rgba(236, 72, 153, 0.4);
-        }
-
-        .playing-card.highlight-winner {
-            background: #ffffff;
-            border: 3px solid;
-            animation: rainbow-border 1.2s linear infinite;
-        }
-
-        .hand-area {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin: 10px 0;
-        }
-
-        .hand-label {
-            font-size: 12px;
-            color: var(--text-main);
-            margin-bottom: 4px;
-        }
-
-        .action-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .action-row .btn-primary {
-            flex: 2;
-        }
-
-        .action-row .btn-secondary {
-            flex: 1;
-        }
-
-        .status-bar {
-            font-size: 13px;
-            color: var(--text-main);
-            text-align: center;
-            padding: 8px;
-            margin-bottom: 8px;
-        }
-
-        .status-bar.your-turn {
-            color: var(--accent-blue);
-            font-weight: 600;
-        }
-
-        #screen-game {
-            position: relative;
-        }
-
-        #my-player-card.active-turn {
-            border: 2px solid var(--accent-blue);
-            box-shadow: 0 0 0 1px var(--accent-blue);
-        }
-
-        #my-player-card.passed {
-            border: 2px solid #ef4444;
-            box-shadow:
-                0 0 8px rgba(239, 68, 68, 0.8),
-                0 0 16px rgba(239, 68, 68, 0.4);
-        }
-
-        #my-player-card.set-winner {
-            border: 2px solid #f59e0b;
-            box-shadow:
-                0 0 8px rgba(245, 158, 11, 0.8),
-                0 0 16px rgba(245, 158, 11, 0.4);
-        }
-
-        #my-player-card.bomb-player {
-            border: 2px solid #ec4899;
-            box-shadow:
-                0 0 8px rgba(236, 72, 153, 0.8),
-                0 0 16px rgba(236, 72, 153, 0.4);
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        @keyframes rainbow-border {
-            0%   { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
-            17%  { border-color: #ff8800; box-shadow: 0 0 8px #ff880099; }
-            33%  { border-color: #ffee00; box-shadow: 0 0 8px #ffee0099; }
-            50%  { border-color: #00cc44; box-shadow: 0 0 8px #00cc4499; }
-            67%  { border-color: #0088ff; box-shadow: 0 0 8px #0088ff99; }
-            83%  { border-color: #9900ff; box-shadow: 0 0 8px #9900ff99; }
-            100% { border-color: #ff0000; box-shadow: 0 0 8px #ff000099; }
-        }
-
-        .kofi-rainbow {
-            display: inline-block;
-            padding: 5px 14px;
-            border-radius: 10px;
-            border: 2px solid;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--text-main);
-            text-decoration: none;
-            animation: rainbow-border 2s linear infinite;
-            transition: opacity 0.2s;
-            white-space: nowrap;
-        }
-
-        .kofi-rainbow:hover {
-            opacity: 0.8;
-            text-decoration: none;
-        }
-
-        /* Game-over screen */
-        .gameover-badge {
-            width: 72px;
-            height: 72px;
-            margin: 0 auto 14px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            box-sizing: border-box;
-        }
-        .gameover-badge svg { width: 100%; height: 100%; display: block; }
-        .gameover-badge.badge-win {
-            background: rgba(250,204,21,0.12);
-            color: #eab308;
-            box-shadow: 0 0 20px rgba(250,204,21,0.3);
-        }
-        .gameover-badge.badge-lose {
-            background: rgba(148,163,184,0.12);
-            color: #94a3b8;
-            box-shadow: 0 0 20px rgba(148,163,184,0.2);
-        }
-        .gameover-headline {
-            font-size: 34px;
-            font-weight: 800;
-            text-align: center;
-            margin: 0 0 6px;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-        }
-        .gameover-headline.win {
-            color: #4ade80;
-            text-shadow: 0 0 20px rgba(74,222,128,0.85), 0 0 46px rgba(74,222,128,0.45);
-        }
-        .gameover-headline.lose {
-            color: #f87171;
-            text-shadow: 0 0 20px rgba(248,113,113,0.85), 0 0 46px rgba(248,113,113,0.45);
-        }
-        .gameover-sub {
-            text-align: center;
-            font-size: 14px;
-            color: var(--text-main);
-            opacity: 0.75;
-            margin: 0 0 16px;
-        }
-        .gameover-stats {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin: 0 auto 4px;
-            max-width: 360px;
-            width: 100%;
-        }
-        .gameover-stat-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 14px;
-            color: var(--text-main);
-            padding: 10px 14px;
-            border-radius: 8px;
-            background: rgba(128,128,128,0.08);
-        }
-        .gameover-stat-row span:first-child { flex-shrink: 0; }
-        .gameover-stat-row span:last-child { font-weight: 700; color: var(--text-heading); text-align: right; }
-
-        .tl-gameover-banner {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 999;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            pointer-events: none;
-            padding: 0 24px;
-            font-size: 30px;
-            font-weight: 800;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-        }
-        .tl-gameover-banner.visible {
-            display: flex;
-            animation: tlBannerFade 3.6s ease-in-out forwards;
-        }
-        .tl-gameover-banner.win {
-            color: #4ade80;
-            text-shadow: 0 0 20px rgba(74,222,128,0.85), 0 0 46px rgba(74,222,128,0.45);
-        }
-        .tl-gameover-banner.lose {
-            color: #f87171;
-            text-shadow: 0 0 20px rgba(248,113,113,0.85), 0 0 46px rgba(248,113,113,0.45);
-        }
-        @keyframes tlBannerFade {
-            0% { opacity: 0; transform: scale(0.85); }
-            12% { opacity: 1; transform: scale(1); }
-            85% { opacity: 1; }
-            100% { opacity: 0; }
-        }
-
-        /* Rules section styles */
-        .rules-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-            margin-bottom: 1rem;
-        }
-
-        .rules-section-label {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--accent-blue);
-            margin-bottom: 0.65rem;
-            display: block;
-        }
-
-        .rule-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-
-        .rule-list li {
-            font-size: 14px;
-            color: var(--text-main);
-            padding: 4px 0 4px 16px;
-            position: relative;
-            line-height: 1.55;
-        }
-
-        .rule-list li::before {
-            content: '–';
-            position: absolute;
-            left: 0;
-            color: var(--accent-blue);
-            font-weight: 700;
-        }
-
-        .kw {
-            font-weight: 700;
-            color: var(--text-heading);
-        }
-
-        .rules-divider-line {
-            height: 1px;
-            background: rgba(128,128,128,0.15);
-            margin: 1.25rem 0;
-        }
-
-        /* Pip cards for rank display */
-        .pip-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px;
-            align-items: center;
-            margin: 6px 0;
-        }
-
-        .pip {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            border: 1px solid rgba(128,128,128,0.25);
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 700;
-            background: var(--bg-main);
-            color: var(--text-heading);
-        }
-
-        .pip.red { color: #dc2626; }
-
-        .pip.hi {
-            background: var(--accent-blue);
-            color: white;
-            border-color: var(--accent-blue);
-        }
-
-        .pip-arrow {
-            font-size: 10px;
-            color: rgba(128,128,128,0.35);
-        }
-
-        .pip-sublabel {
-            font-size: 11px;
-            opacity: 0.55;
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
-            margin: 10px 0 6px;
-            font-weight: 700;
-        }
-
-        /* Bomb section */
-        .bomb-card {
-            border-left: 3px solid #a78bfa;
-        }
-
-        .bomb-card .rules-section-label {
-            color: #a78bfa;
-        }
-
-        .bomb-tag {
-            display: inline-block;
-            font-size: 9px;
-            font-weight: 800;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            padding: 2px 7px;
-            border-radius: 50px;
-            background: rgba(167,139,250,0.15);
-            color: #a78bfa;
-            margin-right: 5px;
-            vertical-align: middle;
-        }
-
-        .bomb-item {
-            padding-left: 0 !important;
-            margin-bottom: 12px;
-        }
-
-        .bomb-item::before {
-            display: none !important;
-        }
-
-        .bomb-item-sub {
-            font-size: 12px;
-            opacity: 0.6;
-            padding-left: 2px;
-            margin-top: 2px;
-        }
-
-        /* Hierarchy table */
-        .hier-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-            margin-top: 12px;
-        }
-
-        .hier-table th {
-            text-align: left;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-main);
-            opacity: 0.5;
-            padding: 0 8px 8px 0;
-            border-bottom: 1px solid rgba(128,128,128,0.2);
-        }
-
-        .hier-table td {
-            padding: 7px 8px 7px 0;
-            border-bottom: 1px solid rgba(128,128,128,0.1);
-            vertical-align: top;
-            font-size: 13px;
-            color: var(--text-main);
-            line-height: 1.5;
-        }
-
-        .hier-table tr:last-child td {
-            border-bottom: none;
-        }
-
-        .hier-table td:first-child {
-            font-weight: 700;
-            color: var(--text-heading);
-            width: 42%;
-            padding-right: 12px;
-            white-space: nowrap;
-        }
-
-        /* Win card center */
-        .win-card {
-            text-align: center;
-            padding: 2rem !important;
-        }
-
-        .win-card .win-title {
-            font-size: 16px;
-            font-weight: 600;
-            color: var(--text-heading);
-            margin-bottom: 6px;
-        }
-
-        .win-card .win-sub {
-            font-size: 14px;
-            color: var(--text-main);
-        }
-
-        /* Why I Built This section */
-        .why-section {
-            background: var(--footer-bg);
-            border: 1px solid rgba(128,128,128,0.08);
-            border-radius: 16px;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .why-section h3 {
-            font-size: 16px;
-            font-weight: 700;
-            color: var(--text-heading);
-            margin: 0 0 10px;
-            letter-spacing: -0.01em;
-        }
-
-        .why-section p {
-            font-size: 14px;
-            line-height: 1.7;
-            color: var(--text-main);
-            margin: 0 0 10px;
-        }
-
-        .why-section p:last-child {
-            margin-bottom: 0;
-        }
-
-        .feature-pill-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 12px;
-        }
-
-        .feature-pill {
-            font-size: 12px;
-            font-weight: 600;
-            padding: 4px 12px;
-            border-radius: 99px;
-            background: rgba(79, 70, 229, 0.08);
-            color: var(--accent-blue);
-            border: 1px solid rgba(79, 70, 229, 0.18);
-        }
-
-        @media (max-width: 500px) {
-            .rules-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        #quick-rules-btn:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
+    <style id="tl-theme">
+    /* Tiến Lên (Dec 2026 redesign). Shared look comes from /tp.css. */
+    :root { --bg-main: #07070d; --footer-bg: #11112a; --text-main: #c9cbe0; --text-heading: #f4f4fb; --accent-blue: #4f46e5; }
+    .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .content-wrapper { padding-bottom: 72px; }
+    .tl-backlink .tl-arr { display: inline-block; transition: transform .2s ease; }
+    .tl-backlink:hover .tl-arr { transform: translateX(-5px); }
+    .tl-label { font-size: 11px; letter-spacing: 2px; color: #a5a8c8; }
+
+    /* Controls */
+    .btn-primary, .btn-secondary, .btn-dark-outline {
+        width: 100%; border-radius: 6px; padding: 14px; font-family: var(--tp-font-body); font-weight: 700; font-size: 12px;
+        letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: transform .12s, box-shadow .12s, opacity .15s;
+    }
+    .btn-primary { background: var(--tp-indigo); color: #fff; border: none; }
+    .btn-secondary { background: transparent; color: var(--tp-indigo-pale); border: 2px solid var(--tp-line); padding: 12px; }
+    .btn-dark-outline { background: transparent; color: var(--tp-ink); border: 2px solid var(--tp-ink); padding: 12px; }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled), .btn-dark-outline:hover, .join-btn:hover,
+    .tl-ghost-btn:hover, .learn-btn:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 24px rgba(129, 140, 248, .55); }
+    button:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+    .tl-ghost-btn { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); padding: 10px 16px; border-radius: 6px; font-family: var(--tp-font-body); font-weight: 700; font-size: 12px; letter-spacing: 2px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+    .form-input { width: 100%; background: var(--tp-bg-deep); border: 2px solid #2f3060; border-radius: 6px; padding: 14px 16px; color: var(--tp-heading); font-family: var(--tp-font-body); font-size: 15px; }
+    .form-input::placeholder { color: #6b6e8e; }
+    .form-input:focus { outline: none; border-color: var(--tp-indigo-light); box-shadow: 0 0 0 3px rgba(129, 140, 248, .3); }
+    .error-msg { display: none; color: #fca5a5; font-size: 13px; margin: 10px 0 0; }
+    .error-msg.visible { display: block; }
+
+    /* Lobby */
+    .lobby-head { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; padding: 32px 0 36px; }
+    .lobby-title { display: flex; flex-direction: column; gap: 12px; }
+    .tl-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 3px; color: var(--tp-indigo-light); }
+    .tl-eyebrow::before { content: ""; flex: none; width: 9px; height: 9px; background: var(--tp-indigo-light); box-shadow: 0 0 12px var(--tp-indigo-light); }
+    #screen-lobby h1 { font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 1; }
+    #screen-lobby h1 span { color: var(--tp-indigo-light); }
+    .username-panel { padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .username-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 14px; letter-spacing: 2px; color: var(--tp-heading); }
+    .username-panel .form-input { flex: 1 1 280px; width: auto; }
+    .lobby-paths { display: flex; flex-wrap: wrap; gap: 28px; align-items: stretch; padding-top: 44px; }
+    .lobby-path { flex: 1 1 240px; }
+    .lobby-path-1 { transform: rotate(-1.6deg); }
+    .lobby-path-2 { transform: rotate(1.2deg); margin-top: 20px; }
+    .lobby-path-3 { transform: rotate(-.8deg); margin-top: 6px; }
+    .lobby-path-4 { transform: rotate(1.8deg); margin-top: 26px; }
+    .lobby-path-card { padding: 38px 24px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .lobby-path-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .lobby-path-card h2 { font-weight: 900; font-size: 20px; color: var(--tp-ink); }
+    .lobby-path-card p { flex: 1; font-size: 12.5px; line-height: 1.7; color: var(--tp-ink); }
+    .suit { font-size: 22px; color: var(--tp-ink); }
+    .suit-red { color: var(--tp-red); }
+    .join-row { display: flex; gap: 8px; }
+    #join-code-input { flex: 1 1 0; min-width: 0; width: auto; background: #fff; border: 2px solid var(--tp-ink); color: var(--tp-ink); padding: 10px; font-family: var(--tp-font-display); font-weight: 800; font-size: 15px; letter-spacing: 6px; text-align: center; text-transform: uppercase; }
+    #join-code-input::placeholder { color: #8b8798; letter-spacing: 4px; }
+    .join-btn { background: var(--tp-ink); color: var(--tp-ivory); border: none; padding: 10px 16px; border-radius: 6px; font-family: var(--tp-font-body); font-weight: 700; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+    .tl-new-tag { position: absolute; z-index: 3; top: -12px; left: 18px; background: #fde68a; color: var(--tp-ink); font-size: 10px; font-weight: 700; letter-spacing: 2px; padding: 5px 10px; border-radius: 4px; transform: rotate(-3deg); }
+    .learn-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding-top: 52px; }
+    .learn-btn { background: var(--tp-panel); border: 1px solid var(--tp-line); border-radius: 8px; padding: 12px 18px; color: var(--tp-heading); font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+
+    /* Waiting room */
+    #screen-waiting { max-width: 1000px; margin: 32px auto 0; }
+    .waiting-panel { padding: 26px; display: flex; flex-direction: column; gap: 22px; }
+    .waiting-cols { display: flex; flex-wrap: wrap; gap: 32px; }
+    .waiting-left { flex: 1 1 300px; display: flex; flex-direction: column; gap: 12px; }
+    .waiting-right { flex: 1 1 300px; }
+    #host-settings[style*="block"] { display: flex !important; flex-direction: column; gap: 14px; }
+    .room-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .room-code-display { font-family: var(--tp-font-display); font-weight: 900; font-size: 34px; letter-spacing: 6px; color: var(--tp-indigo-pale); }
+    #player-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .player-slot { background: var(--tp-ivory); color: var(--tp-ink); border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; min-width: 0; }
+    .player-slot.empty-seat { background: none; border: 2px dashed var(--tp-line); color: var(--tp-text-dim); justify-content: center; font-weight: 400; font-size: 11px; }
+    .player-slot .avatar { display: none; }
+    .player-slot .player-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player-slot .reconnecting { font-size: 10px; color: var(--tp-red); }
+    .host-badge { font-size: 9px; letter-spacing: 1px; background: var(--tp-indigo); color: #fff; padding: 2px 5px; border-radius: 3px; text-transform: uppercase; }
+    .promote-btn, .kick-btn { font-family: var(--tp-font-body); font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; background: none; border: 1.5px solid var(--tp-ink); color: var(--tp-ink); border-radius: 3px; padding: 2px 5px; cursor: pointer; }
+    .kick-btn { border-color: var(--tp-red); color: var(--tp-red); }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .toggle-text { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+    .toggle-text > span:first-child { font-family: var(--tp-font-display); font-weight: 800; font-size: 12px; color: var(--tp-heading); }
+    .toggle { position: relative; flex: none; width: 48px; height: 28px; cursor: pointer; }
+    .toggle input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+    .toggle-track { position: absolute; inset: 0; border-radius: 14px; background: #1b1c3a; border: 2px solid var(--tp-line); transition: background .2s, border-color .2s; }
+    .toggle input:checked + .toggle-track { border-color: var(--tp-indigo-light); }
+    .toggle input:focus-visible + .toggle-track { outline: 3px solid var(--tp-indigo-light); outline-offset: 2px; }
+    .toggle-thumb { position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; pointer-events: none; }
+    .waiting-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    #start-btn { flex: 1 1 200px; width: auto; font-family: var(--tp-font-display); font-weight: 900; font-size: 13px; letter-spacing: 1px; }
+    #leave-lobby-btn { flex: 0 0 auto; width: auto; padding: 12px 18px; }
+
+    /* Game screen */
+    #screen-game.active { display: flex; flex-direction: column; gap: 18px; max-width: 1180px; margin: 0 auto; padding-top: 12px; }
+    .tl-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .tl-title { font-family: var(--tp-font-display); font-weight: 900; font-size: 18px; letter-spacing: 2px; color: var(--tp-heading); }
+    .tl-topbar-right { display: flex; gap: 10px; }
+
+    .tl-table-zone { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(150px, 210px); grid-template-areas: ". top ." "left felt right"; gap: 18px 24px; align-items: center; }
+    #seat-left { grid-area: left; }
+    #seat-top { grid-area: top; justify-self: center; }
+    #seat-right { grid-area: right; }
+    .tl-felt { grid-area: felt; position: relative; min-height: 230px; padding: 20px; border-radius: 120px; background: radial-gradient(ellipse at center, #1a1a3d 0%, #10102a 70%); border: 2px solid #2f3060; box-shadow: inset 0 0 40px rgba(0, 0, 0, .6); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: border-color .3s, box-shadow .3s, background .3s; }
+    .tl-felt.is-bomb { border-color: #ef4444; background: radial-gradient(ellipse at center, #3a0f16 0%, #10102a 75%); box-shadow: inset 0 0 40px rgba(0, 0, 0, .6), 0 0 30px rgba(239, 68, 68, .35); }
+    .tl-felt.is-winner { border-color: var(--tp-indigo-light); box-shadow: inset 0 0 40px rgba(0, 0, 0, .6), 0 0 30px rgba(129, 140, 248, .4); }
+    @keyframes tl-quake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-6px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, -1px); } 80% { transform: translate(3px, 1px); } }
+    .tl-felt.quake { animation: tl-quake .45s linear; }
+    .table-area { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 90px; align-items: center; }
+    .table-area .tl-empty { font-size: 13px; color: var(--tp-text-dim); }
+    .table-msg { font-size: 13px; color: #e0e7ff; text-align: center; min-height: 1.2em; }
+    .table-msg strong { color: #fff; }
+    .tl-felt.is-bomb .table-msg { color: #fecaca; }
+    .fx-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+    .fx-spark { position: absolute; border-radius: 50%; pointer-events: none; }
+    @keyframes tw-spark { 0% { opacity: 0; transform: translate(-50%, -50%); } 4% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(.15); } }
+
+    /* Seats */
+    .tl-seat { position: relative; background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: border-color .2s, box-shadow .2s, opacity .2s; }
+    .tl-seat-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-width: 0; }
+    .tl-seat-name { font-family: var(--tp-font-display); font-weight: 800; font-size: 14px; color: var(--tp-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tl-seat-tag { flex: none; font-size: 9px; font-weight: 700; letter-spacing: 1px; padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+    .tag-last { background: var(--tp-indigo); color: #fff; }
+    .tag-passed { border: 1.5px solid #8b8da8; color: #c9cbe0; transform: rotate(-4deg); }
+    .tag-left { background: #ef4444; color: #1b0b0f; }
+    .tag-lead { background: #fde68a; color: var(--tp-ink); }
+    .tag-off { border: 1.5px solid var(--tp-red); color: #fca5a5; }
+    .tl-seat-cards { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+    .tl-backs { display: flex; }
+    .tl-cb { width: 22px; height: 32px; border-radius: 3px; background: repeating-linear-gradient(45deg, #4f46e5 0 4px, #3730a3 4px 8px); border: 1.5px solid var(--tp-ivory); margin-left: -12px; flex: none; }
+    .tl-cb:first-child { margin-left: 0; }
+    .tl-seat.is-turn { border-color: var(--tp-indigo-light); box-shadow: 0 0 0 1px var(--tp-indigo-light), 0 0 22px rgba(129, 140, 248, .35); }
+    .tl-seat.is-passed { opacity: .6; }
+    .tl-seat.is-low { border-color: #ef4444; box-shadow: 0 0 18px rgba(239, 68, 68, .3); }
+    .tl-seat.is-low .tl-seat-count { font-weight: 700; color: #fca5a5; }
+    .tl-seat.is-dc { opacity: .4; }
+    @keyframes tl-flash { 0%, 100% { box-shadow: 0 0 0 1px var(--tp-indigo-light), 0 0 20px rgba(129, 140, 248, .4); } 50% { box-shadow: 0 0 0 3px #c7d2fe, 0 0 40px rgba(129, 140, 248, .9); } }
+    .tl-seat.set-winner { border-color: var(--tp-indigo-light); animation: tl-flash .5s ease-in-out 3; opacity: 1; }
+    .tl-seat.bomb-player { border-color: #ef4444; box-shadow: 0 0 0 2px #ef4444, 0 0 30px rgba(239, 68, 68, .6); opacity: 1; }
+    @keyframes tl-pass-float { 0% { opacity: 0; transform: translate(-50%, 6px) rotate(-6deg); } 20% { opacity: 1; transform: translate(-50%, -4px) rotate(-6deg); } 100% { opacity: 0; transform: translate(-50%, -26px) rotate(-6deg); } }
+    .pass-float { position: absolute; left: 50%; top: -6px; z-index: 5; font-family: var(--tp-font-display); font-weight: 900; font-size: 13px; letter-spacing: 2px; color: var(--tp-ink); background: var(--tp-ivory); border-radius: 4px; padding: 2px 8px; pointer-events: none; animation: tl-pass-float .8s ease-out forwards; }
+
+    /* Cards */
+    .tl-card { position: relative; flex: none; --w: 72px; width: var(--w); height: calc(var(--w) * 1.42); border-radius: 8px; background: var(--tp-ivory); color: var(--tp-ink); box-shadow: 0 8px 18px rgba(0, 0, 0, .5); font-family: var(--tp-font-display); font-weight: 900; user-select: none; -webkit-user-select: none; }
+    .tl-card .r { position: absolute; top: calc(var(--w) * .09); left: calc(var(--w) * .1); font-size: calc(var(--w) * .21); line-height: 1; }
+    .tl-card .s { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--w) * .45); font-family: system-ui, sans-serif; }
+    .tl-card.red { color: var(--tp-red); }
+    .table-area .tl-card { --w: 80px; box-shadow: 0 0 0 3px var(--heat, #818cf8), 0 0 22px var(--heat-glow, rgba(129, 140, 248, .45)); transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+    .table-area .tl-card:nth-child(odd) { transform: rotate(-5deg); }
+    .table-area .tl-card:nth-child(even) { transform: rotate(4deg); }
+    .table-area .tl-card:hover { transform: rotate(0) translateY(-2px); }
+    .table-area .tl-card.bomb-card { --heat: #ef4444; --heat-glow: rgba(239, 68, 68, .55); }
+    .table-area .tl-card.winner-card { --heat: #c7d2fe; --heat-glow: rgba(129, 140, 248, .8); }
+    @keyframes tl-land { 0% { opacity: 0; transform: translateY(-40px) scale(1.15) rotate(-10deg); } 100% { opacity: 1; } }
+    @keyframes tl-slam { 0% { opacity: 0; transform: translateY(-60px) scale(1.4); } 70% { opacity: 1; transform: scale(.95); } 100% { opacity: 1; } }
+    .table-area .tl-card.landing { animation: tl-land .35s cubic-bezier(.2, .9, .3, 1.2) both; }
+    .table-area .tl-card.slamming { animation: tl-slam .4s cubic-bezier(.3, 1.4, .5, 1) both; }
+    @keyframes tl-sweep { to { opacity: 0; transform: translateX(120px) rotate(14deg) scale(.8); } }
+    .table-area .tl-card.sweeping { animation: tl-sweep .4s ease-in forwards; }
+
+    /* Timer */
+    .tl-timer { display: flex; flex-direction: column; gap: 6px; }
+    .tl-timer-head { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+    .status-bar { color: #a5b4fc; text-transform: uppercase; }
+    #timer-seconds { color: #a5a8c8; }
+    .tl-timer-track { height: 8px; border-radius: 4px; background: #1b1c3a; overflow: hidden; visibility: hidden; }
+    .tl-timer-track[style*="block"] { visibility: visible; }
+    #game-timer-fill { width: 100%; height: 100%; border-radius: 4px; background: var(--tp-indigo-light); box-shadow: 0 0 12px var(--tp-indigo-light); }
+
+    /* Your hand */
+    .tl-bottom { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+    .tl-hand-panel { position: relative; flex: 1 1 560px; min-width: 0; background: var(--tp-panel); border: 2px solid var(--tp-panel-border); border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; transition: border-color .2s, box-shadow .2s; }
+    .tl-hand-panel.active-turn { border-color: var(--tp-indigo-light); box-shadow: 0 0 26px rgba(129, 140, 248, .25); }
+    .tl-hand-panel.passed { opacity: .75; }
+    .tl-hand-panel.set-winner { animation: tl-flash .5s ease-in-out 3; }
+    .tl-hand-panel.bomb-player { border-color: #ef4444; box-shadow: 0 0 30px rgba(239, 68, 68, .5); }
+    .tl-hand-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .tl-hand-title { display: flex; gap: 12px; align-items: baseline; }
+    .hand-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 15px; color: var(--tp-heading); }
+    #hand-count { font-size: 12px; }
+    .play-readout { flex: 0 1 440px; min-width: 0; display: none; align-items: center; justify-content: space-between; gap: 10px; background: #1e1b4b; border: 1px solid var(--tp-indigo-light); border-radius: 8px; padding: 8px 14px; }
+    .play-readout.visible { display: flex; }
+    .play-readout.bad { background: #1b0b0f; border-color: #7f1d1d; }
+    .play-readout.info { background: transparent; border-style: dashed; border-color: var(--tp-line); }
+    .readout-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .readout-type { font-family: var(--tp-font-display); font-weight: 900; font-size: 15px; color: var(--tp-heading); }
+    .readout-vs { font-size: 12px; color: #c7d2fe; }
+    .play-readout.bad .readout-vs { color: #fca5a5; }
+    .play-readout.info .readout-vs { color: #a5a8c8; }
+    .readout-hint { flex: none; font-family: var(--tp-font-body); font-size: 11px; font-weight: 700; letter-spacing: 1px; background: #2a220a; color: #fde68a; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
+    .hand-area { container-type: inline-size; display: flex; justify-content: center; padding: 48px 0 36px; touch-action: pan-y; }
+    .hand-row { display: flex; justify-content: center; }
+    .hand-area .tl-card { --w: clamp(40px, calc(100cqw / 12.4), 80px); margin-left: calc(var(--w) * -.1); cursor: pointer; transform-origin: 50% 130%; transform: translateY(var(--y)) rotate(var(--rot)); transition: transform .18s, box-shadow .18s, opacity .18s; }
+    .hand-area .tl-card:first-child { margin-left: 0; }
+    @media (hover: hover) { .hand-area .tl-card:hover { transform: translateY(calc(var(--y) - 12px)) rotate(var(--rot)); } }
+    .hand-area .tl-card.selected { transform: translateY(calc(var(--y) - 26px)) rotate(var(--rot)); box-shadow: 0 0 0 3px var(--tp-indigo-light), 0 0 22px rgba(129, 140, 248, .75); }
+    .hand-area .tl-card.suggested { box-shadow: 0 0 0 3px #fde68a, 0 0 18px rgba(253, 230, 138, .6); }
+    .hand-area .tl-card.suggested.selected { box-shadow: 0 0 0 3px var(--tp-indigo-light), 0 0 0 6px #fde68a, 0 0 22px rgba(129, 140, 248, .75); }
+    .hand-area .tl-card.opener { outline: 3px dashed var(--tp-indigo-light); outline-offset: 3px; }
+    .hand-area.not-turn .tl-card { cursor: default; }
+    .hand-area.not-turn .tl-card:not(.selected) { opacity: .92; }
+    .tl-hand-caption { display: none; text-align: center; font-size: 10px; color: var(--tp-text-dim); }
+
+    .tl-actions { flex: 0 1 200px; min-width: 180px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+    #play-btn { height: 96px; border: none; border-radius: 12px; background: linear-gradient(#6366f1, #4f46e5); color: #fff; font-family: var(--tp-font-display); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+    .play-main { font-weight: 900; font-size: 26px; letter-spacing: 3px; }
+    .play-sub { font-family: var(--tp-font-body); font-size: 11px; letter-spacing: 1px; color: #e0e7ff; text-transform: uppercase; }
+    #pass-btn { height: 60px; background: transparent; border: 2px solid #c7d2fe; border-radius: 12px; color: #e0e7ff; font-family: var(--tp-font-display); font-weight: 900; font-size: 18px; letter-spacing: 3px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+    #play-btn:hover:not(:disabled), #pass-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    @keyframes tl-ready { 0%, 100% { box-shadow: 0 0 0 2px #818cf8, 0 0 22px rgba(99, 102, 241, .55); } 50% { box-shadow: 0 0 0 3px #a5b4fc, 0 0 40px rgba(99, 102, 241, .9); } }
+    #screen-game.my-turn #play-btn:not(:disabled) { animation: tl-ready 1.6s ease-in-out infinite; }
+    #play-btn:disabled { background: #151630; color: #4b4d80; box-shadow: inset 0 0 0 2px #2a2b55; cursor: not-allowed; }
+    #play-btn:disabled .play-sub { color: #4b4d80; }
+    #pass-btn:disabled { border-color: #2a2b55; color: #4b4d80; cursor: not-allowed; }
+    #pass-btn.hint-pass { box-shadow: 0 0 0 2px #fde68a, 0 0 18px rgba(253, 230, 138, .6); }
+
+    /* Pop-ups over the hand */
+    @keyframes tl-pop { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.9); } 60% { opacity: 1; transform: translate(-50%, -3px) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+    .tl-pop { position: absolute; left: 50%; bottom: calc(100% + 10px); z-index: 20; white-space: nowrap; border-radius: 10px; padding: 10px 18px; font-family: var(--tp-font-display); font-weight: 900; font-size: 14px; letter-spacing: 1px; pointer-events: none; animation: tl-pop .35s cubic-bezier(.3, 1.4, .5, 1) both; transition: opacity .35s; }
+    .tl-pop.turn { background: var(--tp-indigo); color: #fff; box-shadow: 0 0 26px rgba(99, 102, 241, .6); }
+    .tl-pop.error { background: #1b0b0f; border: 2px solid #ef4444; color: #fecaca; font-family: var(--tp-font-body); font-weight: 700; font-size: 13px; letter-spacing: 0; }
+    .tl-pop.warn { background: #2a220a; border: 2px solid #fde68a; color: #fde68a; font-family: var(--tp-font-body); font-weight: 700; font-size: 13px; letter-spacing: 0; }
+    .tl-pop.fade { opacity: 0; }
+    .tl-toast { position: fixed; top: 18px; left: 50%; transform: translate(-50%, -20px); z-index: 1200; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap; }
+    .tl-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+    .tl-toast.banner { font-family: var(--tp-font-display); font-weight: 900; font-size: 16px; letter-spacing: 2px; padding: 12px 22px; border-radius: 10px; }
+    .tl-toast.banner.mine { background: var(--tp-indigo); color: #fff; box-shadow: 0 0 26px rgba(99, 102, 241, .6); transform: translate(-50%, 0) rotate(-2deg); }
+    .tl-toast.banner.theirs { background: var(--tp-ivory); color: var(--tp-ink); transform: translate(-50%, 0) rotate(1.5deg); }
+    .tl-toast.info { background: #1e1b4b; border: 1px solid var(--tp-indigo-light); color: #e0e7ff; font-size: 12px; padding: 10px 14px; border-radius: 8px; }
+    .tl-gameover-banner { display: none; }
+
+    /* Game over: lì xì */
+    #screen-gameover.active { display: flex; justify-content: center; padding-top: 40px; }
+    .gameover-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 340px; max-width: 100%; }
+    .tl-env { position: relative; width: 340px; max-width: 100%; height: 480px; }
+    .tl-back { position: absolute; left: 0; right: 0; bottom: 0; height: 260px; border-radius: 12px; background: linear-gradient(170deg, #c81e2a, #8f1019); box-shadow: 0 18px 40px rgba(0, 0, 0, .6); }
+    .tl-flap-open { position: absolute; left: 0; right: 0; bottom: 258px; height: 110px; background: linear-gradient(#a3121c, #7d0d15); clip-path: polygon(0 100%, 50% 0, 100% 100%); border-radius: 12px 12px 0 0; }
+    .tl-note { position: absolute; left: 24px; right: 24px; top: 66px; height: 300px; padding: 22px 22px 0; background: var(--tp-ivory); color: var(--tp-ink); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 -4px 14px rgba(0, 0, 0, .25); animation: tl-rise 1.1s cubic-bezier(.2, .9, .3, 1.15) .4s backwards; transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+    .tl-env.is-open:hover .tl-note { transform: translateY(-10px); }
+    @keyframes tl-rise { from { transform: translateY(190px); } to { transform: translateY(0); } }
+    .tl-note .gameover-headline { text-align: center; font-weight: 900; font-size: 30px; color: var(--tp-indigo); }
+    .tl-note .gameover-sub { text-align: center; font-size: 12px; color: var(--tp-ink-soft); margin-bottom: 6px; }
+    .tl-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; border-bottom: 1px dashed #b9b4a6; padding: 5px 0; }
+    .tl-row.me { color: var(--tp-indigo); }
+    .tl-pocket { position: absolute; left: 0; right: 0; bottom: 0; height: 190px; border-radius: 0 0 12px 12px; background: linear-gradient(175deg, #d4232f, #9a111b); clip-path: polygon(0 0, 50% 30%, 100% 0, 100% 100%, 0 100%); box-shadow: inset 0 0 0 3px #e8b64c; }
+    .tl-trim { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 14px; letter-spacing: 6px; color: #f5c542; opacity: .85; }
+    .tl-seal { position: absolute; left: 50%; top: 330px; width: 62px; height: 62px; margin-left: -31px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, #f5c542 45%, #b8860b); box-shadow: 0 0 0 3px #b8860b, 0 6px 12px rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; font-family: var(--tp-font-display); font-weight: 900; font-size: 18px; color: #8f1019; }
+    .tl-flap-shut, .tl-env-title, .tl-env-sub { display: none; }
+    .tl-env.is-closed { height: 260px; opacity: .95; }
+    .tl-env.is-closed .tl-flap-open, .tl-env.is-closed .tl-note { display: none; }
+    .tl-env.is-closed .tl-pocket { height: 260px; clip-path: none; }
+    .tl-env.is-closed .tl-flap-shut { display: block; position: absolute; left: 0; right: 0; top: 0; height: 130px; background: linear-gradient(#b3141f, #8f1019); clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35)); }
+    .tl-env.is-closed .tl-seal { top: 98px; }
+    .tl-env.is-closed .tl-env-title { display: block; position: absolute; left: 0; right: 0; top: 168px; text-align: center; font-family: var(--tp-font-display); font-weight: 900; font-size: 26px; letter-spacing: 2px; color: #fde68a; }
+    .tl-env.is-closed .tl-env-sub { display: block; position: absolute; left: 12px; right: 12px; top: 204px; text-align: center; font-size: 12px; color: #fecaca; }
+    @keyframes tl-drop { from { opacity: 0; transform: translateY(-30px) rotate(-3deg); } }
+    .tl-env.is-closed { animation: tl-drop .5s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+    .gameover-standings { display: none; width: 100%; background: #160b10; border: 1px solid #3b1d22; border-radius: 10px; padding: 14px 16px; flex-direction: column; gap: 6px; color: #e7c3c8; }
+    .gameover-standings.visible { display: flex; }
+    .gameover-standings .tl-row { border-color: #3b1d22; }
+    .gameover-standings .tl-row.me { color: #fde68a; }
+    .gameover-actions { display: flex; gap: 10px; width: 100%; }
+    .gameover-actions .btn-primary, .gameover-actions .btn-secondary { flex: 1; }
+    .gameover-kofi { font-size: 12px; color: #a5a8c8; }
+
+    /* Modals */
+    .tl-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(7, 7, 13, .78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px; }
+    .tl-modal { position: relative; width: 100%; max-width: 460px; background: var(--tp-panel); border: 1px solid var(--tp-line); border-radius: 14px; padding: 26px 22px 20px; box-shadow: 0 24px 60px rgba(0, 0, 0, .7); color: var(--tp-text); }
+    .tl-modal-scroll { max-height: 90vh; overflow-y: auto; }
+    .tl-modal-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px; }
+    .tl-modal-head h3 { font-weight: 900; font-size: 17px; letter-spacing: 1px; }
+    #htp-page-indicator { margin-left: auto; font-size: 12px; color: #a5a8c8; }
+    .tl-modal-close { position: absolute; top: 12px; right: 14px; background: none; border: none; color: var(--tp-indigo-pale); font-size: 18px; cursor: pointer; }
+    .htp-nav { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+    .htp-nav .btn-primary, .htp-nav .btn-secondary { flex: 1; padding: 10px; }
+    #htp-dots { flex: 1; display: flex; gap: 6px; justify-content: center; }
+    .qr-list { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .qr-list b { font-family: var(--tp-font-display); color: var(--tp-heading); margin-right: 6px; }
+    .qr-bomb, .qr-bomb b { color: #fca5a5 !important; }
+    .qr-foot { margin-top: 12px; font-size: 12px; color: #a5a8c8; line-height: 1.6; }
+    .first-time { width: 360px; max-width: 100%; transform: rotate(-1.5deg); }
+    .first-time-card { padding: 38px 28px 24px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+    .first-time-card h2 { font-weight: 900; font-size: 22px; }
+    .first-time-card p { font-size: 13px; line-height: 1.65; }
+    .first-time-check { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; }
+    .first-time-check input { width: 16px; height: 16px; accent-color: var(--tp-indigo); }
+
+    /* About this game (below) */
+    .content-wrapper > h2 { margin: 80px 0 20px; font-weight: 900; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; }
+    .content-wrapper > p { line-height: 1.75; }
+    .content-wrapper > h3 { font-family: var(--tp-font-display); margin: 28px 0 12px !important; font-size: 16px !important; }
+    .divider { display: none; }
+    .game-card { background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 12px; padding: 20px 22px; margin-bottom: 16px; }
+    .why-section { background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 14px; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .why-section h3 { font-weight: 900; font-size: 18px; }
+    .why-section p { font-size: 14px; line-height: 1.75; }
+    .feature-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .feature-pill { border: 1.5px solid var(--tp-line); color: var(--tp-indigo-pale); border-radius: 4px; font-size: 11px; letter-spacing: 1px; padding: 4px 10px; }
+    .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .rules-grid .game-card { margin-bottom: 0; }
+    .rules-section-label { display: block; margin-bottom: 10px; font-family: var(--tp-font-display); font-weight: 800; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--tp-indigo-light); }
+    .rule-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.6; }
+    .kw { color: var(--tp-indigo-pale); font-weight: 700; }
+    .pip-sublabel { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #a5a8c8; margin: 14px 0 8px; }
+    .pip-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .pip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 40px; padding: 0 6px; border-radius: 5px; background: var(--tp-ivory); color: var(--tp-ink); font-family: var(--tp-font-display); font-weight: 900; font-size: 13px; }
+    .pip.red { color: var(--tp-red); }
+    .pip.hi { box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 14px rgba(129, 140, 248, .6); }
+    .pip-arrow { color: var(--tp-text-dim); }
+    .bomb-card { border-color: #7f1d1d; }
+    .bomb-item { list-style: none; margin: 0 0 10px -18px; }
+    .bomb-tag { display: inline-block; margin-right: 8px; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; background: #ef4444; color: #1b0b0f; padding: 2px 6px; border-radius: 3px; }
+    .bomb-item-sub { font-size: 12px; color: #a5a8c8; margin-top: 2px; }
+    .hier-table { width: 100%; margin-top: 14px; border-collapse: collapse; font-size: 12px; }
+    .hier-table th { text-align: left; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #a5a8c8; border-bottom: 1px solid var(--tp-line); padding: 6px 4px; }
+    .hier-table td { border-bottom: 1px dashed var(--tp-panel-border); padding: 8px 4px; vertical-align: top; }
+    .rules-divider-line { height: 2px; margin: 24px 0; background: repeating-linear-gradient(90deg, #3b3d6b 0 12px, transparent 12px 22px); opacity: .6; }
+    .win-card { background: var(--tp-ivory); color: var(--tp-ink); border: none; text-align: center; transform: rotate(-1deg); box-shadow: 0 16px 30px rgba(0, 0, 0, .5); }
+    .win-card .rules-section-label { color: var(--tp-indigo); }
+    .win-title { font-family: var(--tp-font-display); font-weight: 900; font-size: 16px; color: var(--tp-ink); }
+    .win-sub { color: var(--tp-ink-soft); font-size: 13px; margin-top: 4px; }
+
+    /* Phones */
+    @media (max-width: 640px) {
+        .lobby-head { padding: 20px 0 28px; }
+        .lobby-paths { gap: 28px; padding-top: 28px; }
+        .lobby-path-2, .lobby-path-3, .lobby-path-4 { margin-top: 0; }
+        .learn-row { padding-top: 36px; gap: 10px; }
+        #screen-waiting { margin-top: 20px; }
+        .waiting-panel { padding: 20px; }
+        .room-code-display { font-size: 28px; }
+
+        body:has(#screen-game.active) .tp-header { display: none; }
+        #screen-game.active { gap: 12px; padding-top: 4px; }
+        .tl-ghost-btn { min-width: 64px; height: 44px; padding: 0 10px; font-size: 11px; letter-spacing: 1px; }
+        .tl-hide-narrow { display: none; }
+        .tl-title { font-size: 15px; }
+        .tl-table-zone { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "left top right" "felt felt felt"; gap: 8px; }
+        #seat-top { justify-self: stretch; }
+        .tl-seat { padding: 8px; gap: 6px; border-radius: 10px; }
+        .tl-seat-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+        .tl-seat-name { font-size: 11px; max-width: 100%; }
+        .tl-seat-tag { font-size: 8px; padding: 0; background: none !important; border: none !important; transform: none !important; color: #a5b4fc; order: 3; }
+        .tag-left { color: #fca5a5 !important; }
+        .tag-passed { color: #8b8da8 !important; }
+        .tl-seat-cards { gap: 6px; font-size: 11px; }
+        .tl-cb { width: 14px; height: 20px; border-radius: 2px; border-width: 1px; margin-left: -8px; }
+        .tl-seat-count-word { display: none; }
+        .tl-felt { min-height: 150px; border-radius: 60px; padding: 14px; gap: 10px; }
+        .tl-felt .tl-label { font-size: 10px; }
+        .table-area { min-height: 80px; gap: 8px; }
+        .table-area .tl-card { --w: 56px; }
+        .table-msg { font-size: 11px; }
+        .tl-timer-head { font-size: 10px; letter-spacing: 1px; }
+        .tl-timer-track { height: 6px; }
+        .tl-bottom { gap: 10px; }
+        .tl-hand-panel { flex-basis: 100%; padding: 12px 8px; gap: 10px; border-radius: 12px; }
+        .tl-hand-head { order: -1; }
+        .tl-hand-title { display: none; }
+        .play-readout { flex: 1 1 100%; padding: 8px 10px; }
+        .readout-type { font-size: 13px; }
+        .readout-vs { font-size: 10px; }
+        .hand-area { padding: 16px 0 4px; flex-direction: column; align-items: center; gap: 22px; }
+        .hand-area .tl-card { --w: 48px; }
+        .hand-area.one-row .tl-card { --w: 58px; }
+        .tl-hand-caption { display: block; }
+        .tl-actions { flex: 1 1 100%; flex-direction: row; min-width: 0; gap: 10px; }
+        #play-btn { flex: 1.4; height: 60px; border-radius: 10px; }
+        .play-main { font-size: 18px; letter-spacing: 2px; }
+        .play-sub { font-size: 9px; }
+        #pass-btn { flex: 1; height: 60px; border-radius: 10px; font-size: 16px; }
+        .content-wrapper > h2 { font-size: 22px; margin-top: 64px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #screen-game.my-turn #play-btn:not(:disabled) { animation: none; box-shadow: 0 0 0 3px #a5b4fc; }
+        .tl-note, .tl-env.is-closed { animation: none; }
+    }
     </style>
 </head>
 <body>
-    <div class="content-wrapper">
-        <h1>Tiến Lên</h1>
-        <div class="nav-pill-row">
-            <a class="nav-pill" href="https://tannerplayz.com/games">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                Back to Games
-            </a>
-            <a class="nav-pill" target="_blank" href="https://servers.tannerplayz.com/tien-len">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg>
-                Server Status
-            </a>
-        </div>
+    <div class="tp-stripe"></div>
 
+    <header class="tp-wrap tp-header">
+        <a class="tp-logo" href="https://tannerplayz.com" aria-label="TannerPlayz home">
+            <span class="tp-logo-mark" aria-hidden="true">TP</span>
+            <span class="tp-logo-word">TANNERPLAYZ</span>
+        </a>
+        <nav class="tp-nav" aria-label="Main">
+            <a class="tl-backlink" href="https://tannerplayz.com/games"><span class="tl-arr">←</span> ALL GAMES</a>
+            <a href="https://servers.tannerplayz.com/tien-len" target="_blank">SERVER STATUS</a>
+        </nav>
+    </header>
+
+    <div class="tp-wrap content-wrapper">
         <div id="game-root">
 
             <!-- LOBBY SCREEN -->
             <div class="screen active" id="screen-lobby">
-                <div class="divider"></div>
-                <div class="game-card">
-                    <p class="lobby-subtitle"><strong>Vietnamese climbing card game &bull; 4 players</strong></p>
-                    <label class="form-label">Your username</label>
-                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
-                    <p class="error-msg" id="lobby-error"></p>
-
-                    <div class="divider-line"></div>
-
-                    <div class="lobby-path-card lobby-path-match">
-                        <p class="lobby-path-title">Quick Match</p>
-                        <p class="lobby-path-desc">Get matched into an open public room instantly, or start a new one if none are available.</p>
-                        <button class="btn-primary" id="find-match-btn">Find match</button>
+                <div class="lobby-head">
+                    <div class="lobby-title">
+                        <p class="tl-eyebrow">VIETNAMESE CLIMBING CARD GAME · 4 PLAYERS</p>
+                        <h1 class="tp-glow">TIẾN <span>LÊN</span></h1>
                     </div>
+                    <button class="tl-ghost-btn" id="quick-rules-lobby-btn" type="button">QUICK RULES</button>
+                </div>
 
-                    <div class="lobby-path-card lobby-path-private">
-                        <p class="lobby-path-title">Private Room</p>
-                        <p class="lobby-path-desc">Create a room and share the code with friends. You'll be able to tune hints, bot strength, and the turn timer once you're both in the room.</p>
-                        <button class="btn-primary" id="create-btn">Create room</button>
-                        <div class="join-row" style="margin-top:10px;">
-                            <input class="form-input" id="join-code-input" type="text" placeholder="Have a code? Join..." maxlength="4" />
-                            <button class="join-btn" id="join-btn">Join</button>
+                <div class="tp-panel username-panel">
+                    <label class="username-label" for="username-input">YOUR USERNAME</label>
+                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" autocomplete="nickname" />
+                </div>
+                <p class="error-msg" id="lobby-error"></p>
+
+                <div class="lobby-paths">
+                    <div class="tp-sticker tp-sticker-hero lobby-path lobby-path-1">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>QUICK MATCH</h2><span class="suit suit-red" aria-hidden="true">♥</span></div>
+                            <p>Get matched into an open public room instantly, or start a new one if none are available.</p>
+                            <button class="btn-primary" id="find-match-btn">Find match</button>
                         </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
                     </div>
+                    <div class="tp-sticker lobby-path lobby-path-2">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>PRIVATE ROOM</h2><span class="suit" aria-hidden="true">♠</span></div>
+                            <p>Create a room and share the code with friends. Tune hints, bot strength and the turn timer once you're in.</p>
+                            <button class="btn-primary" id="create-btn">Create room</button>
+                            <div class="join-row">
+                                <label class="sr-only" for="join-code-input">Room code</label>
+                                <input class="form-input" id="join-code-input" type="text" placeholder="CODE" maxlength="4" autocomplete="off" />
+                                <button class="join-btn" id="join-btn">Join</button>
+                            </div>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                    <div class="tp-sticker lobby-path lobby-path-3">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>VS BOTS</h2><span class="suit suit-red" aria-hidden="true">♦</span></div>
+                            <p>Nobody around? Bots fill the other three seats and play for real.</p>
+                            <button class="btn-primary" id="play-bots-btn">Play vs bots</button>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                    <div class="tp-sticker lobby-path lobby-path-4">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>PRACTICE</h2><span class="suit" aria-hidden="true">♣</span></div>
+                            <p>A guided match for learning: you're dealt a favorable hand and we suggest what to play each turn.</p>
+                            <button class="btn-primary" id="practice-match-btn">Start practice</button>
+                        </div>
+                        <span class="tl-new-tag" aria-hidden="true">NEW? START HERE</span>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                </div>
 
-                    <div class="lobby-path-card lobby-path-bot">
-                        <p class="lobby-path-title">Play vs Bots</p>
-                        <p class="lobby-path-desc">Nobody around? Jump into a solo match — bots fill the other three seats and play for real.</p>
-                        <button class="btn-secondary" id="play-bots-btn">Play against bots</button>
-                    </div>
-
-                    <div class="lobby-path-card lobby-path-practice">
-                        <p class="lobby-path-title">Practice Match</p>
-                        <p class="lobby-path-desc">A guided match for learning the game &mdash; you're dealt a favorable hand and we suggest what to play each turn.</p>
-                        <button class="btn-secondary" id="practice-match-btn">Start practice match</button>
-                    </div>
+                <div class="learn-row">
+                    <span class="tl-label">LEARN THE RULES</span>
+                    <button class="learn-btn" id="how-to-play-btn" type="button">How to Play</button>
+                    <button class="learn-btn" id="legal-plays-btn" type="button">Legal Plays</button>
+                    <button class="learn-btn" id="quick-rules-lobby-btn-2" type="button">Quick Rules</button>
                 </div>
             </div>
 
             <!-- WAITING ROOM SCREEN -->
             <div class="screen" id="screen-waiting">
-                <div class="divider"></div>
-                <div class="game-card">
-                    <div style="text-align:center;margin-bottom:1.25rem;">
-                        <p style="font-size:13px;color:var(--text-main);margin-bottom:4px;">Room code</p>
-                        <div class="room-code-display" id="display-room-code">----</div>
-                        <p style="font-size:12px;color:var(--text-main);">Share this code with friends</p>
+                <div class="tp-panel waiting-panel">
+                    <div class="waiting-cols">
+                        <div class="waiting-left">
+                            <div class="room-line"><span class="tl-label">ROOM CODE</span><span class="room-code-display" id="display-room-code">----</span></div>
+                            <span class="tl-label">PLAYERS (<span id="player-count">1</span>/4) · SHARE THE CODE WITH FRIENDS</span>
+                            <div id="player-list"></div>
+                        </div>
+                        <div class="waiting-right" id="host-settings" style="display:none;">
+                            <span class="tl-label">MATCH SETTINGS</span>
+                            <div class="toggle-row">
+                                <div class="toggle-text"><span id="assist-text">Hints (Assisted Mode)</span><span>All players get suggestions.</span></div>
+                                <label class="toggle"><input type="checkbox" id="assist-mode-toggle" aria-labelledby="assist-text" /><span class="toggle-track" id="assist-track"></span><span class="toggle-thumb" id="assist-thumb"></span></label>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-text"><span id="bots-text">&ldquo;Perfect&rdquo; Bot Logic</span><span>Bots play master-level strategy.</span></div>
+                                <label class="toggle"><input type="checkbox" id="perfect-bots-toggle" aria-labelledby="bots-text" /><span class="toggle-track" id="bots-track"></span><span class="toggle-thumb" id="bots-thumb"></span></label>
+                            </div>
+                            <div class="toggle-row">
+                                <div class="toggle-text"><span id="timer-text">Turn Timer</span><span>30-second auto-pass to prevent stalling.</span></div>
+                                <label class="toggle"><input type="checkbox" id="timer-toggle" checked aria-labelledby="timer-text" /><span class="toggle-track" id="timer-track"></span><span class="toggle-thumb" id="timer-thumb"></span></label>
+                            </div>
+                        </div>
                     </div>
-                    <div class="divider-line"></div>
-                    <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/4)</p>
-                    <div id="player-list"></div>
-
-                    <div id="host-settings" style="display:none;">
-                        <div class="divider-line"></div>
-                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Match settings</p>
-
-                        <div id="assist-mode-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
-                            <span id="assist-text" style="font-size:13px;color:var(--text-main);">Enable Hints (Assisted Mode)</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="assist-mode-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="assist-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="assist-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
-                            </label>
-                        </div>
-                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">All players receive suggestions.</p>
-
-                        <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
-                            <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic 🧠</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="perfect-bots-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
-                            </label>
-                        </div>
-                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots play with master-level strategy.</p>
-
-                        <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
-                            <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer ⏳</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
-                            </label>
-                        </div>
-                        <p style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">30-second auto-pass to prevent stalling.</p>
-                    </div>
-
                     <p class="error-msg" id="waiting-error"></p>
-                    <button class="btn-primary" id="start-btn" disabled style="margin-top:16px;">
-                        Start game (need 4 players)
-                    </button>
-                    <button class="btn-secondary" id="leave-lobby-btn" style="margin-top:8px;">
-                        Leave Lobby
-                    </button>
+                    <div class="waiting-actions">
+                        <button class="btn-primary" id="start-btn" disabled>Start game (need 4 players)</button>
+                        <button class="btn-secondary" id="leave-lobby-btn">Leave</button>
+                    </div>
                 </div>
             </div>
 
             <!-- GAME SCREEN -->
             <div class="screen" id="screen-game">
-                <div class="divider"></div>
+                <div class="tl-topbar">
+                    <button class="tl-ghost-btn" id="exit-game-btn" type="button">EXIT</button>
+                    <span class="tl-title">TIẾN LÊN</span>
+                    <div class="tl-topbar-right">
+                        <button class="tl-ghost-btn tl-hide-narrow" id="legal-plays-game-btn" type="button">LEGAL PLAYS</button>
+                        <button class="tl-ghost-btn" id="quick-rules-btn" type="button">RULES</button>
+                    </div>
+                </div>
                 <div class="tl-gameover-banner" id="tl-gameover-banner"></div>
-                <div class="others-grid" id="others-grid"></div>
-                <!-- QUICK RULES STRIP -->
-                <div id="quick-rules-strip" style="
-                    background: var(--footer-bg);
-                    border: 1px solid rgba(128,128,128,0.15);
-                    border-radius: 12px;
-                    padding: 10px 14px;
-                    margin-bottom: 8px;
-                    display: none;
-                ">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-                        <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--accent-blue);">Quick Rules</span>
-                        <button id="quick-rules-close" style="background:none;border:none;font-size:14px;cursor:pointer;color:var(--text-main);line-height:1;padding:0;">✕</button>
+                <div class="tl-toast" id="tl-toast"></div>
+
+                <div class="tl-table-zone">
+                    <div class="tl-seat-slot" id="seat-left"></div>
+                    <div class="tl-seat-slot" id="seat-top"></div>
+                    <div class="tl-seat-slot" id="seat-right"></div>
+                    <div class="tl-felt" id="table-felt">
+                        <span class="tl-label">ON THE TABLE</span>
+                        <div class="table-area" id="table-area"></div>
+                        <p class="table-msg" id="table-msg"></p>
+                        <div class="fx-layer" id="table-fx"></div>
                     </div>
-                    <div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--text-main);">
-                        <span><strong style="color:var(--text-heading);">Single</strong> — any 1 card</span>
-                        <span><strong style="color:var(--text-heading);">Pair</strong> — 2 same rank</span>
-                        <span><strong style="color:var(--text-heading);">Triple</strong> — 3 same rank</span>
-                        <span><strong style="color:var(--text-heading);">Sequence</strong> — 3+ in a row (no 2's)</span>
-                        <span style="color:#ec4899;"><strong>💣 Bomb</strong> — 4-of-a-kind or 3+ consec. pairs — beats 2's</span>
-                    </div>
-                    <p style="font-size:11px;color:var(--text-main);opacity:0.55;margin:6px 0 0;">Ranks: 3 (low) → … → A → <strong>2 (highest)</strong> &nbsp;|&nbsp; Suits (tiebreak): ♠ &lt; ♣ &lt; ♦ &lt; ♥</p>
                 </div>
-                <div id="game-timer-container" style="display:none; position: fixed; bottom: env(safe-area-inset-bottom, 0px); left: 0; width: 100%; height: 6px; background: rgba(0,0,0,0.2); z-index: 9999;">
-                    <div id="game-timer-fill" style="width: 100%; height: 100%; background: var(--accent-blue); transition: width 1s linear;"></div>
+
+                <div class="tl-timer">
+                    <div class="tl-timer-head"><span class="status-bar" id="status-bar">Waiting...</span><span id="timer-seconds"></span></div>
+                    <div class="tl-timer-track" id="game-timer-container"><div id="game-timer-fill"></div></div>
                 </div>
-                <div class="game-card">
-                    <p class="table-label">Table</p>
-                    <div class="table-area" id="table-area">
-                        <span style="font-size:13px;color:var(--text-main);">No cards played yet</span>
+
+                <div class="tl-bottom">
+                    <div class="tl-hand-panel" id="my-player-card">
+                        <div class="tl-hand-head">
+                            <div class="tl-hand-title"><span class="hand-label">YOUR HAND</span><span id="hand-count"></span></div>
+                            <div class="play-readout" id="play-readout"></div>
+                        </div>
+                        <div class="hand-area" id="hand-area"></div>
+                        <span class="tl-hand-caption">TAP OR SWIPE TO SELECT</span>
+                        <p class="error-msg" id="game-error"></p>
                     </div>
-                    <p class="table-msg" id="table-msg"></p>
-                </div>
-                <div class="game-card" id="my-player-card">
-                    <div class="status-bar" id="status-bar">Waiting...</div>
-                    <p class="hand-label">Your hand</p>
-                    <div class="hand-area" id="hand-area"></div>
-                    <div class="action-row">
-                        <button class="btn-primary" id="play-btn" disabled>Select cards to play</button>
-                        <button class="btn-secondary" id="pass-btn" disabled>Pass</button>
+                    <div class="tl-actions">
+                        <button id="play-btn" disabled><span class="play-main">PLAY</span><span class="play-sub" id="play-sub">Select cards</span></button>
+                        <button id="pass-btn" disabled>PASS</button>
                     </div>
-                    <p class="error-msg" id="game-error"></p>
                 </div>
             </div>
 
-            <!-- GAME OVER SCREEN -->
+            <!-- GAME OVER SCREEN: the lì xì -->
             <div class="screen" id="screen-gameover">
-                <div class="divider"></div>
-                <div class="game-card" style="text-align:center;">
-                    <div class="gameover-badge" id="gameover-badge"></div>
-                    <p class="gameover-headline" id="gameover-headline"></p>
-                    <p class="gameover-sub" id="gameover-sub"></p>
-                    <div class="gameover-stats" id="gameover-stats"></div>
-                    <button class="btn-primary" id="gameover-find-btn" style="margin-top:16px;">Find New Match</button>
-                    <button class="btn-secondary" id="gameover-lobby-btn" style="margin-top:8px;">Back to Lobby</button>
-                    <p style="margin-top:12px;font-size:12px;color:var(--text-main);display:flex;align-items:center;justify-content:center;gap:8px;">
-                        Enjoying the game?
-                        <a href="https://ko-fi.com/tannerplayz" target="_blank" class="kofi-rainbow">Support on Ko-fi ☕</a>
-                    </p>
+                <div class="gameover-wrap">
+                    <div class="tl-env" id="tl-env">
+                        <div class="tl-flap-open"></div>
+                        <div class="tl-back"></div>
+                        <div class="tl-note" id="tl-note">
+                            <h2 class="gameover-headline" id="gameover-headline"></h2>
+                            <p class="gameover-sub" id="gameover-sub"></p>
+                            <div class="gameover-stats" id="gameover-stats"></div>
+                        </div>
+                        <div class="tl-pocket"><div class="tl-trim">♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣ ♠ ♥ ♦ ♣</div></div>
+                        <div class="tl-flap-shut"></div>
+                        <div class="tl-seal"><span>TP</span></div>
+                        <span class="tl-env-title" id="tl-env-title">GAME OVER</span>
+                        <span class="tl-env-sub" id="tl-env-sub"></span>
+                    </div>
+                    <div class="gameover-standings" id="gameover-standings"></div>
+                    <div class="gameover-badge" id="gameover-badge" hidden></div>
+                    <div class="gameover-actions">
+                        <button class="btn-primary" id="gameover-find-btn">Find new match</button>
+                        <button class="btn-secondary" id="gameover-lobby-btn">Lobby</button>
+                    </div>
+                    <p class="gameover-kofi">Enjoying the game? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support on Ko-fi</a></p>
                 </div>
             </div>
 
             <!-- HOW TO PLAY MODAL -->
-            <div id="htp-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:20px;max-width:440px;width:100%;padding:28px 24px 20px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
-                    <button id="htp-close" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-main);line-height:1;">✕</button>
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
-                        <span style="font-size:20px;">📖</span>
-                        <h3 style="margin:0;font-size:17px;color:var(--text-heading);">How to Play</h3>
-                        <span id="htp-page-indicator" style="margin-left:auto;font-size:12px;color:var(--text-main);"></span>
-                    </div>
+            <div id="htp-overlay" class="tl-overlay" style="display:none;">
+                <div class="tl-modal">
+                    <button id="htp-close" class="tl-modal-close" aria-label="Close">✕</button>
+                    <div class="tl-modal-head"><h3>HOW TO PLAY</h3><span id="htp-page-indicator"></span></div>
                     <div id="htp-slides"></div>
-                    <div style="display:flex;align-items:center;gap:8px;margin-top:20px;">
-                        <button class="btn-secondary" id="htp-prev" style="flex:1;padding:9px;">← Prev</button>
-                        <div id="htp-dots" style="display:flex;gap:6px;justify-content:center;flex:1;"></div>
-                        <button class="btn-primary" id="htp-next" style="flex:1;padding:9px;">Next →</button>
+                    <div class="htp-nav">
+                        <button class="btn-secondary" id="htp-prev">← Prev</button>
+                        <div id="htp-dots"></div>
+                        <button class="btn-primary" id="htp-next">Next →</button>
                     </div>
                 </div>
             </div>
 
             <!-- LEGAL PLAYS MODAL -->
-            <div id="lp-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1000; align-items:center; justify-content:center; padding:16px; box-sizing:border-box;">
-                <div style="background:var(--footer-bg);border:1px solid rgba(128,128,128,0.15);border-radius:20px;max-width:460px;width:100%;padding:28px 24px 24px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.3);max-height:90vh;overflow-y:auto;">
-                    <button id="lp-close" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-main);line-height:1;">✕</button>
-                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;">
-                    <span style="font-size:20px;">🃏</span>
-                    <h3 style="margin:0;font-size:17px;color:var(--text-heading);">Legal Plays</h3>
-                    </div>
+            <div id="lp-overlay" class="tl-overlay" style="display:none;">
+                <div class="tl-modal tl-modal-scroll">
+                    <button id="lp-close" class="tl-modal-close" aria-label="Close">✕</button>
+                    <div class="tl-modal-head"><h3>LEGAL PLAYS</h3></div>
                     <div id="lp-content"></div>
                 </div>
             </div>
 
-            <!-- Rules -->
-            <div style="display:flex;gap:10px;margin-top:8px;">
-                <button id="how-to-play-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(79,70,229,0.15)'" onmouseout="this.style.background='rgba(79,70,229,0.08)'">
-                    <span style="font-size:16px;">📖</span> How to Play
-                </button>
-                <button id="legal-plays-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;" onmouseover="this.style.background='rgba(79,70,229,0.15)'" onmouseout="this.style.background='rgba(79,70,229,0.08)'">
-                    <span style="font-size: 16px;">🃏</span> Legal Plays
-                </button>
-                <button id="quick-rules-btn" disabled
-                    style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;background:rgba(79,70,229,0.08);color:var(--accent-blue);border:1px solid rgba(79,70,229,0.25);border-radius:10px;font-size:14px;font-weight:600;transition:background 0.2s;">
-                    <span style="font-size:16px;">📋</span> Quick Rules
-                </button>
+            <!-- QUICK RULES MODAL -->
+            <div id="quick-rules-strip" class="tl-overlay" style="display:none;">
+                <div class="tl-modal">
+                    <button id="quick-rules-close" class="tl-modal-close" aria-label="Close">✕</button>
+                    <div class="tl-modal-head"><h3>QUICK RULES</h3></div>
+                    <div class="qr-list">
+                        <div><b>Single</b> any 1 card</div>
+                        <div><b>Pair</b> 2 of the same rank</div>
+                        <div><b>Triple</b> 3 of the same rank</div>
+                        <div><b>Sequence</b> 3+ ranks in a row (no 2s)</div>
+                        <div class="qr-bomb"><b>Bomb</b> 4 of a kind, or 3+ pairs in a row. Beats 2s.</div>
+                    </div>
+                    <p class="qr-foot">Ranks: 3 (low) → … → A → <b>2 (highest)</b>. Suits break ties: ♠ &lt; ♣ &lt; ♦ &lt; ♥</p>
+                    <p class="qr-foot">Beat the table with the same type, higher. Or pass. When everyone else passes, the last player wins the set and leads next.</p>
+                </div>
             </div>
         </div>
 
@@ -1330,19 +803,8 @@
             <p class="win-sub">No points or penalties — just bragging rights!</p>
         </div>
 
-        <footer>
-            <hr>
-            <p>Navigation:</p>
-            <nav>
-                <a href="https://tannerplayz.com">Home</a> |
-                <a href="https://tannerplayz.com/about">About</a> |
-                <a href="https://tannerplayz.com/games">Games</a> |
-                <a href="https://servers.tannerplayz.com">Servers</a>
-            </nav>
-            <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
-            <p>&copy; 2026 TannerPlayz</p>
-        </footer>
     </div>
+
     <script src="script.js"></script>
     <script>
     // ---- HOW TO PLAY SLIDESHOW ----
@@ -1536,7 +998,7 @@
         const slide = htpSlides[htpCurrent];
         document.getElementById('htp-slides').innerHTML = `
             <div style="min-height:200px;">
-            <p style="font-size:14px;font-weight:700;color:var(--text-heading);margin-bottom:10px;">${slide.title}</p>
+            <p style="font-family:Orbitron,sans-serif;font-size:14px;font-weight:800;color:var(--text-heading);margin-bottom:10px;">${slide.title}</p>
             <div style="margin-bottom:10px;">${slide.scene}</div>
             <p style="font-size:13px;color:var(--text-main);line-height:1.6;margin:0;">${slide.caption}</p>
             </div>
@@ -1551,7 +1013,7 @@
         dots.innerHTML = '';
         htpSlides.forEach((_, i) => {
             const dot = document.createElement('div');
-            dot.style.cssText = `width:7px;height:7px;border-radius:50%;background:${i === htpCurrent ? 'var(--accent-blue)' : 'rgba(128,128,128,0.3)'};transition:background 0.2s;`;
+            dot.style.cssText = `width:7px;height:7px;border-radius:50%;background:${i === htpCurrent ? '#818cf8' : '#3b3d6b'};transition:background 0.2s;`;
             dots.appendChild(dot);
         });
     }
@@ -1665,9 +1127,9 @@
         </div>
     `).join('');
 
-    document.getElementById('legal-plays-btn').addEventListener('click', () => {
+    ['legal-plays-btn', 'legal-plays-game-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => {
         document.getElementById('lp-overlay').style.display = 'flex';
-    });
+    }));
     document.getElementById('lp-close').addEventListener('click', () => {
         document.getElementById('lp-overlay').style.display = 'none';
     });
@@ -1676,11 +1138,12 @@
             document.getElementById('lp-overlay').style.display = 'none';
     });
 
-    // Quick Rules strip toggle
-    document.getElementById('quick-rules-btn').addEventListener('click', () => {
-        const strip = document.getElementById('quick-rules-strip');
-        const isVisible = strip.style.display !== 'none';
-        strip.style.display = isVisible ? 'none' : 'block';
+    // Quick Rules pop-up (lobby and game)
+    ['quick-rules-btn', 'quick-rules-lobby-btn', 'quick-rules-lobby-btn-2'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+        document.getElementById('quick-rules-strip').style.display = 'flex';
+    }));
+    document.getElementById('quick-rules-strip').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('quick-rules-strip')) e.target.style.display = 'none';
     });
 
     document.getElementById('quick-rules-close').addEventListener('click', () => {
@@ -1688,28 +1151,25 @@
     });
     </script>
 
-    <div id="practice-suggestion-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:10000; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-        <div style="background:var(--footer-bg); border:1px solid rgba(128,128,128,0.2); padding:30px; border-radius:20px; max-width:400px; width:90%; text-align:center; box-shadow:0 20px 40px rgba(0,0,0,0.4);">
-            <div style="font-size:40px; margin-bottom:15px;">🎓</div>
-            <h2 style="margin-bottom:10px; color:var(--text-heading);">First time playing?</h2>
-            <p style="color:var(--text-main); font-size:15px; line-height:1.5; margin-bottom:25px;">
-                Tiến Lên is strategic! We highly recommend an <b>Assisted Practice Match</b>. We'll guide your cards so you learn the rules as you play.
-            </p>
-            
-            <button id="suggestion-practice-btn" style="width:100%; padding:14px; background:linear-gradient(135deg, #4f46e5, #22c55e); color:white; border:none; border-radius:10px; font-weight:700; cursor:pointer; margin-bottom:12px;">
-                Start Practice Match
-            </button>
-            
-            <button id="suggestion-close-btn" style="width:100%; padding:10px; background:transparent; color:var(--text-main); border:1px solid rgba(128,128,128,0.3); border-radius:10px; cursor:pointer; font-size:14px;">
-                Maybe later
-            </button>
-
-            <div style="margin-top:20px; display:flex; align-items:center; justify-content:center; gap:8px; font-size:13px; color:var(--text-main); opacity:0.8;">
-                <input type="checkbox" id="dont-show-again" style="cursor:pointer;">
-                <label for="dont-show-again" style="cursor:pointer;">Do not show me this again</label>
+    <div id="practice-suggestion-overlay" class="tl-overlay" style="display:none;">
+        <div class="tp-sticker tp-sticker-hero first-time">
+            <div class="tp-card first-time-card">
+                <h2>FIRST TIME PLAYING?</h2>
+                <p>Tiến Lên is strategic! We recommend an <strong>Assisted Practice Match</strong>. We'll guide your cards so you learn the rules as you play.</p>
+                <button class="btn-primary" id="suggestion-practice-btn">Start practice match</button>
+                <button class="btn-dark-outline" id="suggestion-close-btn">Maybe later</button>
+                <label class="first-time-check"><input type="checkbox" id="dont-show-again"> Don't show this again</label>
             </div>
+            <span class="tp-peel" aria-hidden="true"></span>
         </div>
     </div>
 
+    <footer class="tp-footer">
+        <div class="tp-wrap">
+            <span>© 2026 TANNERPLAYZ</span>
+            <span>♠ ♥ ♦ ♣ BUILT FROM SCRATCH</span>
+        </div>
+    </footer>
 </body>
+
 </html>

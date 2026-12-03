@@ -151,6 +151,11 @@ let winGameSoundPlayed = false;
 let gameOverTransitionTimer = null;
 const GAME_OVER_TRANSITION_DELAY_MS = 3400;
 
+function showSetWinToast(winnerId, players) {
+  if (winnerId === myPlayerId) showToast('YOU WON THE SET', 'banner mine', 1600);
+  else showToast(`${(players.find(p => p.id === winnerId)?.name ?? 'Someone').toUpperCase()} LEADS NEXT`, 'banner theirs', 1600);
+}
+
 function showTlGameoverBanner(winner) {
   const el = document.getElementById('tl-gameover-banner');
   if (!el) return;
@@ -228,18 +233,12 @@ window.addEventListener('load', () => {
 // --- TOGGLE LOGIC ---
 
 // Helper function to handle the sliding animation and colors
-function updateToggleVisual(prefix, isChecked, isBlue = false) {
+function updateToggleVisual(prefix, isChecked) {
   const track = document.getElementById(`${prefix}-track`);
   const thumb = document.getElementById(`${prefix}-thumb`);
   if (!track || !thumb) return;
-  
-  if (isChecked) {
-    track.style.background = isBlue ? "var(--accent-blue)" : "#22c55e"; // Blue for public, Green for others
-    thumb.style.transform = "translateX(16px)";
-  } else {
-    track.style.background = "#ccc";
-    thumb.style.transform = "translateX(0)";
-  }
+  track.style.background = isChecked ? '#4f46e5' : '#1b1c3a';
+  thumb.style.transform = isChecked ? 'translateX(20px)' : 'translateX(0)';
 }
 
 // Syncs the visual state of the waiting-room's match-settings toggles.
@@ -339,56 +338,44 @@ function startAssistMode() {
   }
 }
 
+// Small pop-up just above your hand (your turn / errors / timer warnings)
+function showHandPop(id, text, kind, ms) {
+  const panel = document.getElementById('my-player-card');
+  if (!panel) return;
+  const old = document.getElementById(id);
+  if (old) old.remove();
+  const pop = document.createElement('div');
+  pop.id = id;
+  pop.className = 'tl-pop ' + kind;
+  pop.textContent = text;
+  panel.appendChild(pop);
+  setTimeout(() => {
+    pop.classList.add('fade');
+    setTimeout(() => pop.remove(), 350);
+  }, ms);
+}
+
 function triggerYourTurn(playerId) {
   if (yourTurnSoundPlayedFor === playerId) return;
   yourTurnSoundPlayedFor = playerId;
   playSound('yourTurn');
-
-  const handContainer = document.getElementById('hand-area')?.parentElement;
-  if (!handContainer) return;
-  const existing = document.getElementById('your-turn-popup');
-  if (existing) existing.remove();
-
-  const popup = document.createElement('div');
-  popup.id = 'your-turn-popup';
-  popup.textContent = '🎴 Your Turn!';
-  popup.style.cssText = `
-    position: absolute; bottom: 115%; left: 50%;
-    transform: translateX(-50%) translateY(20px) scale(0.85);
-    background: linear-gradient(135deg, #4f46e5, #22c55e);
-    color: white; padding: 12px 28px; border-radius: 14px;
-    font-size: 16px; font-weight: 800; z-index: 1001;
-    white-space: nowrap; box-shadow: 0 8px 24px rgba(79,70,229,0.45);
-    pointer-events: none; letter-spacing: -0.01em;
-    animation: yourTurnPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-  `;
-  handContainer.style.position = 'relative';
-  handContainer.appendChild(popup);
-  setTimeout(() => {
-    if (popup.parentNode) {
-      popup.style.animation = 'yourTurnFadeOut 0.35s ease forwards';
-      setTimeout(() => popup.remove(), 350);
-    }
-  }, 2000);
+  showHandPop('your-turn-popup', 'YOUR TURN', 'turn', 2000);
 }
 
 function showTimerStatusToast(message) {
-  const existing = document.getElementById('timer-status-toast');
-  if (existing) existing.remove();
-  const toast = document.createElement('div');
-  toast.id = 'timer-status-toast';
-  toast.textContent = message;
-  toast.style.cssText = `
-    position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-    background: var(--footer-bg); color: var(--text-main);
-    border: 1px solid rgba(128,128,128,0.25); padding: 9px 20px;
-    border-radius: 10px; font-size: 13px; font-weight: 600;
-    z-index: 9999; white-space: nowrap;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-    animation: timerStatusSlide 2.8s ease forwards; pointer-events: none;
-  `;
-  document.body.appendChild(toast);
-  setTimeout(() => toast.remove(), 2800);
+  showToast(message, 'info', 2600);
+}
+
+let toastTimer = null;
+function showToast(text, kind, ms = 2200) {
+  const el = document.getElementById('tl-toast');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'tl-toast ' + kind;
+  void el.offsetWidth;
+  el.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), ms);
 }
 
 // --- SOCKET EVENTS ---
@@ -633,6 +620,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
       bombPlayerId = null;
 
       if (setWinnerChanged) {
+        showSetWinToast(lastSetWinnerId, players);
         // Bomb cleared a set — show set winner crown after delay
         const now = Date.now();
         if (now - lastWinSetSoundTime > 1000) {
@@ -648,6 +636,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
     }, 1500);
 
   } else if (setWinnerChanged) {
+    showSetWinToast(lastSetWinnerId, players);
     // Normal set win (no bomb involved)
     const now = Date.now();
     if (now - lastWinSetSoundTime > 1000) {
@@ -666,7 +655,7 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   // PASS FLOAT ANIMATIONS (visual only, not sound)
   // ================================================================
   playersWhoJustPassed.forEach(id => {
-    const box = document.querySelector(`.other-player-box[data-player-id="${id}"]`);
+    const box = document.querySelector(`.tl-seat[data-player-id="${id}"]`);
     if (box) {
       const float = document.createElement('div');
       float.className = 'pass-float';
@@ -717,8 +706,8 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
   // First time or state change
   if (prevTimerActive !== nowTimerActive) {
     showTimerStatusToast(nowTimerActive
-      ? '⏳ Turn timer enabled'
-      : '⏸ Turn timer paused');
+      ? 'Turn timer on'
+      : 'Turn timer paused');
       
     if (!nowTimerActive) {
       updateVisualTimer(false);
@@ -758,9 +747,7 @@ socket.on('player_left', ({ players }) => {
 });
 
 socket.on('bot_replaced_player', ({ originalName, botName }) => {
-  const msg = `${originalName} disconnected and was replaced by a bot`;
-  showError('game-error', msg);
-  setTimeout(() => hideError('game-error'), 5000);
+  showToast(`${originalName} disconnected and was replaced by a bot`, 'info', 4000);
 });
 
 socket.on('kicked', ({ reason }) => {
@@ -974,10 +961,9 @@ document.getElementById('play-btn').addEventListener('click', () => {
   pendingPlayIsBomb = isBombPlay(sortedSelected);
   socket.emit('play_cards', { code: roomCode, cards: sortedSelected });
   selectedCards = [];
-
-  const playBtn = document.getElementById('play-btn');
-  playBtn.disabled = true;
-  playBtn.textContent = 'Select cards to play';
+  syncHandClasses();
+  updateReadout();
+  document.getElementById('play-btn').disabled = true;
 });
 
 document.getElementById('pass-btn').addEventListener('click', () => {
@@ -986,9 +972,26 @@ document.getElementById('pass-btn').addEventListener('click', () => {
   selectedCards = [];
   suggestedCards = [];
   const passBtn = document.getElementById('pass-btn');
-  passBtn.style.boxShadow = '';
+  passBtn.classList.remove('hint-pass');
   passBtn.disabled = true;
   renderHand();
+});
+
+// EXIT asks once, then leaves the match. Leaving works like closing the tab:
+// the server gives your seat to a bot if you don't come back.
+document.getElementById('exit-game-btn').addEventListener('click', () => {
+  const btn = document.getElementById('exit-game-btn');
+  if (!exitArmed) {
+    exitArmed = true;
+    btn.textContent = 'LEAVE?';
+    setTimeout(() => { exitArmed = false; btn.textContent = 'EXIT'; }, 3000);
+    return;
+  }
+  exitArmed = false;
+  btn.textContent = 'EXIT';
+  socket.disconnect();
+  goToLobby();
+  socket.connect();
 });
 
 // --- RENDER ---
@@ -1005,26 +1008,24 @@ function renderWaitingPlayers(players) {
       const isMe = player.id === myPlayerId;
       const isHost = player.id === hostId && !isRoomPublic;
       const iAmHost = myPlayerId === hostId && !isRoomPublic;
-      slot.style.opacity = isDisconnected ? '0.4' : '1';
+      slot.style.opacity = isDisconnected ? '0.45' : '1';
       slot.innerHTML = `
-        <div class="avatar ${isDisconnected ? 'empty' : ''}">${player.name[0].toUpperCase()}</div>
-        <span class="player-name">${escapeHtml(player.name)}${isDisconnected ? ' <span style="font-size:11px;color:#dc2626;">Reconnecting...</span>' : ''}</span>
+        <span class="player-name">${escapeHtml(player.name)}${isMe ? ' (you)' : ''}</span>
+        ${isDisconnected ? '<span class="reconnecting">Reconnecting...</span>' : ''}
         ${isHost ? '<span class="host-badge">Host</span>' : ''}
         ${iAmHost && !isMe ? `
-          <button class="promote-btn" data-id="${player.id}">Promote</button>
+          <button class="promote-btn" data-id="${player.id}">Host</button>
           <button class="kick-btn" data-id="${player.id}">Kick</button>
         ` : ''}
       `;
     } else {
-      slot.innerHTML = `
-        <div class="avatar empty">${i + 1}</div>
-        <span class="player-name" style="opacity:0.5;">Waiting...</span>
-      `;
+      slot.classList.add('empty-seat');
+      slot.textContent = 'Open seat';
     }
     list.appendChild(slot);
   }
 
-  // Attach button listeners with inline confirm
+  // Kick and promote ask "Sure?" first
   list.querySelectorAll('.kick-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.armed === 'true') {
@@ -1032,14 +1033,10 @@ function renderWaitingPlayers(players) {
       } else {
         btn.dataset.armed = 'true';
         btn.textContent = 'Sure?';
-        setTimeout(() => {
-          btn.dataset.armed = 'false';
-          btn.textContent = 'Kick';
-        }, 3000);
+        setTimeout(() => { btn.dataset.armed = 'false'; btn.textContent = 'Kick'; }, 3000);
       }
     });
   });
-
   list.querySelectorAll('.promote-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.armed === 'true') {
@@ -1047,13 +1044,9 @@ function renderWaitingPlayers(players) {
       } else {
         btn.dataset.armed = 'true';
         btn.textContent = 'Sure?';
-        setTimeout(() => {
-          btn.dataset.armed = 'false';
-          btn.textContent = 'Promote';
-        }, 3000);
+        setTimeout(() => { btn.dataset.armed = 'false'; btn.textContent = 'Host'; }, 3000);
       }
     });
-
   });
 }
 
@@ -1081,7 +1074,7 @@ function updateStartButton(players) {
     startBtn.textContent = 'Start game!';
     startBtn.dataset.mode = 'start';
   } else {
-    startBtn.textContent = 'Fill with bots and start';
+    startBtn.textContent = 'Fill with bots & start';
     startBtn.dataset.mode = 'fill';
     startBtn.dataset.armed = 'false';
   }
@@ -1090,255 +1083,398 @@ function updateStartButton(players) {
 let suggestedCards = [];
 function highlightSuggestedPlay(play, reason) {
   suggestedCards = play || [];
+  suggestionReason = reason || '';
   renderHand();
+  document.getElementById('pass-btn').classList.toggle('hint-pass', !play || play.length === 0);
+}
 
-  let reasonEl = document.getElementById('assist-reason');
-  if (!reasonEl) {
-    reasonEl = document.createElement('div');
-    reasonEl.id = 'assist-reason';
-    reasonEl.className = 'status-bar';
-    reasonEl.style.background = 'rgba(34, 197, 94, 0.2)';
-    reasonEl.style.border = '1px solid #22c55e';
-    reasonEl.style.marginTop = '10px';
-    reasonEl.style.fontSize = '14px';
-    const statusBar = document.getElementById('status-bar');
-    statusBar.parentNode.insertBefore(reasonEl, statusBar.nextSibling);
+// --- PLAY RULES (copied from the server's gameLogic.js; used only for the readout) ---
+// The server still checks every play. This just tells you what you've selected.
+const TL_RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+const rankIdx = c => TL_RANKS.indexOf(c.rank);
+const tlSorted = cards => [...cards].sort((a, b) => a.value - b.value);
+function tlIsPair(c) { return c.length === 2 && c[0].rank === c[1].rank; }
+function tlIsTriple(c) { return c.length === 3 && c.every(x => x.rank === c[0].rank); }
+function tlIsSequence(c) {
+  if (c.length < 3 || c.some(x => x.rank === '2')) return false;
+  const s = tlSorted(c);
+  for (let i = 1; i < s.length; i++) if (rankIdx(s[i]) - rankIdx(s[i - 1]) !== 1) return false;
+  return true;
+}
+function tlIsQuad(c) { return c.length === 4 && c.every(x => x.rank === c[0].rank); }
+function tlIsConsecPairs(c) {
+  if (c.length < 6 || c.length % 2 !== 0) return false;
+  const s = tlSorted(c);
+  for (let i = 0; i < s.length; i += 2) if (s[i].rank !== s[i + 1].rank) return false;
+  for (let i = 2; i < s.length; i += 2) if (rankIdx(s[i]) - rankIdx(s[i - 2]) !== 1) return false;
+  return true;
+}
+function tlBombTier(c) {
+  if (c.length >= 8 && tlIsConsecPairs(c)) return 3;
+  if (tlIsQuad(c)) return 2;
+  if (c.length === 6 && tlIsConsecPairs(c)) return 1;
+  return 0;
+}
+function tlPlayType(c) {
+  if (c.length === 1) return 'single';
+  if (tlIsPair(c)) return 'pair';
+  if (tlIsTriple(c)) return 'triple';
+  if (tlIsSequence(c)) return 'sequence';
+  if (tlIsQuad(c)) return 'four-of-a-kind';
+  if (c.length === 6 && tlIsConsecPairs(c)) return 'three-consecutive-pairs';
+  if (c.length >= 8 && tlIsConsecPairs(c)) return 'four-plus-consecutive-pairs';
+  return null;
+}
+const tlTop = c => c.reduce((b, x) => x.value > b.value ? x : b);
+function tlBeats(play, current) {
+  const t = tlPlayType(play), ct = tlPlayType(current);
+  if (!t) return false;
+  const pb = tlBombTier(play), cb = tlBombTier(current);
+  if (!pb && !cb) {
+    if (t !== ct) return false;
+    if (t === 'sequence' && play.length !== current.length) return false;
+    return tlTop(play).value > tlTop(current).value;
   }
+  if (!pb && cb) return false;
+  if (pb && !cb) {
+    const two = n => current.length === n && current.every(x => x.rank === '2');
+    if (pb === 1) return two(1);
+    if (pb === 2) return two(1) || two(2);
+    return two(1) || two(2) || two(3);
+  }
+  if (pb !== cb) return pb > cb;
+  if (pb === 3 && play.length !== current.length) return play.length > current.length;
+  return tlTop(play).value > tlTop(current).value;
+}
+const SUIT_SYMBOL = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥' };
+function describePlay(cards, short = false) {
+  const t = tlPlayType(cards);
+  const s = tlSorted(cards);
+  const r = s[0].rank, top = s[s.length - 1];
+  switch (t) {
+    case 'single': return `${top.rank}${SUIT_SYMBOL[top.suit]}`;
+    case 'pair': return `pair of ${r}s`;
+    case 'triple': return `three ${r}s`;
+    case 'sequence': return short ? `run to ${top.rank}` : `run of ${cards.length} to ${top.rank}`;
+    case 'four-of-a-kind': return `four ${r}s`;
+    case 'three-consecutive-pairs': return `3 pairs ${r} to ${top.rank}`;
+    case 'four-plus-consecutive-pairs': return `${cards.length / 2} pairs ${r} to ${top.rank}`;
+    default: return null;
+  }
+}
+function heatColors(cards) {
+  const topValue = Math.max(...cards.map(c => c.value));
+  const hue = Math.round(185 - (185 * topValue / 51));
+  return { heat: `hsl(${hue}, 85%, 55%)`, glow: `hsla(${hue}, 85%, 55%, 0.45)` };
+}
 
-  reasonEl.textContent = `💡 ${reason}`;
-  reasonEl.style.display = 'block';
+let suggestionReason = '';
+let lastTableKey = null;
+let exitArmed = false;
 
-  // Highlight Pass button if suggestion is null
-  const passBtn = document.getElementById('pass-btn');
-  if (passBtn) {
-    passBtn.style.boxShadow = (!play || play.length === 0) ? '0 0 15px #ef4444' : '';
+function cardMarkup(card) {
+  const red = card.suit === 'diamonds' || card.suit === 'hearts';
+  return `<div class="tl-card${red ? ' red' : ''}" data-value="${card.value}"><span class="r">${card.rank}</span><span class="s">${SUIT_SYMBOL[card.suit]}</span></div>`;
+}
+
+function seatMarkup(p, currentPlayerId) {
+  const gs = currentGameState;
+  const isDc = p.status === 'disconnected' && !p.isBot;
+  const isTurn = !setWinDelay && !bombDelay && !gs.gameOver && p.id === currentPlayerId;
+  const low = p.cardCount > 0 && p.cardCount <= 2;
+  const last = gs.lastPlays?.[p.id];
+  const isLastPlay = last && gs.currentPlay && last.length === gs.currentPlay.length && last.every((c, i) => c.value === gs.currentPlay[i]?.value || gs.currentPlay.some(x => x.value === c.value));
+  let tag = '';
+  if (gs.gameOver && gs.winner?.id === p.id) tag = '<span class="tl-seat-tag tag-lead">WINNER</span>';
+  else if (isDc) tag = '<span class="tl-seat-tag tag-off">OFFLINE</span>';
+  else if (p.passed) tag = '<span class="tl-seat-tag tag-passed">PASSED</span>';
+  else if (low) tag = `<span class="tl-seat-tag tag-left">${p.cardCount} LEFT</span>`;
+  else if (isLastPlay) tag = '<span class="tl-seat-tag tag-last">LAST PLAY</span>';
+  else if (gs.lastSetWinnerId === p.id && !gs.currentPlay) tag = '<span class="tl-seat-tag tag-lead">LEADS</span>';
+  const backs = Array.from({ length: Math.min(p.cardCount ?? 0, 5) }, () => '<span class="tl-cb"></span>').join('');
+  const cls = ['tl-seat',
+    isTurn ? 'is-turn' : '', p.passed ? 'is-passed' : '', low ? 'is-low' : '', isDc ? 'is-dc' : '',
+    setWinDelay && p.id === gs.lastSetWinnerId ? 'set-winner' : '',
+    bombDelay && p.id === bombPlayerId ? 'bomb-player' : ''].filter(Boolean).join(' ');
+  return `<div class="${cls}" data-player-id="${p.id}">
+      <div class="tl-seat-head"><span class="tl-seat-name">${escapeHtml(p.name)}</span>${tag}</div>
+      <div class="tl-seat-cards"><div class="tl-backs">${backs}</div><span class="tl-seat-count">${p.cardCount ?? 0}<span class="tl-seat-count-word"> card${p.cardCount === 1 ? '' : 's'}</span></span></div>
+    </div>`;
+}
+
+function renderTable(currentPlay, currentPlayIsBomb) {
+  const gs = currentGameState;
+  const felt = document.getElementById('table-felt');
+  const area = document.getElementById('table-area');
+  const msg = document.getElementById('table-msg');
+  const key = currentPlay && currentPlay.length ? currentPlay.map(c => c.value).join(',') : '';
+  felt.classList.toggle('is-bomb', !!(currentPlay && currentPlayIsBomb && !gs.gameOver));
+  felt.classList.toggle('is-winner', !!gs.gameOver);
+
+  if (key === lastTableKey) {
+    area.querySelectorAll('.tl-card').forEach(el => el.classList.toggle('winner-card', !!gs.gameOver));
+  } else if (!key) {
+    // Table cleared: sweep the old cards off, then show the empty state
+    const old = [...area.querySelectorAll('.tl-card:not(.sweeping)')];
+    old.forEach(el => el.classList.add('sweeping'));
+    setTimeout(() => {
+      if (lastTableKey === '') area.innerHTML = '<span class="tl-empty">No cards played yet</span>';
+    }, old.length ? 380 : 0);
+  } else {
+    const sorted = tlSorted(currentPlay);
+    const { heat, glow } = heatColors(currentPlay);
+    area.innerHTML = sorted.map(cardMarkup).join('');
+    area.querySelectorAll('.tl-card').forEach(el => {
+      el.style.setProperty('--heat', heat);
+      el.style.setProperty('--heat-glow', glow);
+      if (currentPlayIsBomb) el.classList.add('bomb-card');
+      if (gs.gameOver) el.classList.add('winner-card');
+      el.classList.add(currentPlayIsBomb ? 'slamming' : 'landing');
+    });
+    if (currentPlayIsBomb && lastTableKey !== null) {
+      restartClass(felt, 'quake', 500);
+      const fx = document.getElementById('table-fx');
+      fxBurst(fx, felt.clientWidth / 2, felt.clientHeight / 2, { count: 40, palette: ['#fca5a5', '#ef4444', '#fde68a', '#f2eee4'], spread: 150, maxSize: 7 });
+    }
+  }
+  lastTableKey = key;
+
+  // Who played what
+  if (key) {
+    const playerId = Object.keys(gs.lastPlays || {}).find(id => {
+      const lp = gs.lastPlays[id];
+      return lp && lp.length === currentPlay.length && lp.every(c => currentPlay.some(x => x.value === c.value));
+    });
+    const who = playerId !== undefined ? (Number(playerId) === myPlayerId || playerId === String(myPlayerId) ? 'You' : (gs.players.find(p => String(p.id) === String(playerId))?.name ?? 'Someone')) : 'Someone';
+    const desc = describePlay(currentPlay) ?? `${currentPlay.length} cards`;
+    msg.innerHTML = currentPlayIsBomb
+      ? `<strong>BOMB!</strong> ${escapeHtml(who)} played ${escapeHtml(desc)}`
+      : `${escapeHtml(who)} played <strong>${escapeHtml(desc)}</strong>`;
+  } else if (!gs.gameOver) {
+    const leader = gs.players.find(p => p.id === gs.lastSetWinnerId);
+    msg.textContent = leader ? (leader.id === myPlayerId ? 'You won the set. Lead anything.' : `${leader.name} won the set and leads`) : '';
   }
 }
 
 function renderGame() {
   if (!currentGameState) return;
+  const gs = currentGameState;
+  const { currentPlayerIndex, currentPlay, currentPlayIsBomb, players } = gs;
+  const currentPlayerId = setWinDelay ? gs.lastSetWinnerId : turnOrder[currentPlayerIndex];
+  isMyTurn = !setWinDelay && !bombDelay && !gs.gameOver && turnOrder[currentPlayerIndex] === myPlayerId;
+  if (!isMyTurn) { suggestedCards = []; suggestionReason = ''; }
+  document.getElementById('screen-game').classList.toggle('my-turn', isMyTurn);
 
-  // Clear suggest text if it's not our turn
-  const reasonEl = document.getElementById('assist-reason');
-  const actualCurrentPlayerId = setWinDelay ? currentGameState.lastSetWinnerId : turnOrder[currentGameState.currentPlayerIndex];
-  const isActuallyMyTurn = actualCurrentPlayerId === myPlayerId;
-  if (reasonEl && !isActuallyMyTurn) {
-    reasonEl.style.display = 'none';
-    suggestedCards = []; // Reset suggestions when turn ends
-  }
-
-  // Constants for later on
-  const { currentPlayerIndex, currentPlay, currentPlayIsBomb, players } = currentGameState;
-  const currentPlayerId = setWinDelay
-    ? currentGameState.lastSetWinnerId
-    : turnOrder[currentPlayerIndex];
-  isMyTurn = !setWinDelay && !bombDelay && turnOrder[currentPlayerIndex] === myPlayerId;
-
-  // Status bar
+  // Turn line above your hand
   const statusBar = document.getElementById('status-bar');
-
-  if (currentGameState.gameOver) {
-    statusBar.textContent = `🏆 ${currentGameState.winner?.name ?? 'Someone'} wins!`;
-    statusBar.className = 'status-bar';
-    // Fall through to render table and hand below
+  if (gs.gameOver) {
+    statusBar.textContent = `${gs.winner?.name ?? 'Someone'} wins!`;
   } else if (isMyTurn) {
-    statusBar.textContent = 'Your turn!';
-    statusBar.className = 'status-bar your-turn';
+    statusBar.textContent = currentPlay && currentPlay.length
+      ? `YOUR TURN · BEAT ${(describePlay(currentPlay, true) ?? 'THE TABLE').toUpperCase()} OR PASS`
+      : 'YOUR TURN · LEAD ANY PLAY';
   } else {
-    const currentPlayer = players.find(p => p.id === currentPlayerId);
-    statusBar.textContent = `${currentPlayer?.name}'s turn`;
-    statusBar.className = 'status-bar';
+    const cp = players.find(p => p.id === currentPlayerId);
+    statusBar.textContent = setWinDelay ? `${cp?.name ?? ''} WON THE SET` : `${cp?.name ?? ''}'S TURN`;
   }
 
-  // Blue border on your own card when it's your turn, and red when its not
+  const me = players.find(p => p.id === myPlayerId);
   const myCard = document.getElementById('my-player-card');
-  if (myCard) {
-    myCard.classList.toggle(
-      'passed',
-      players.find(p => p.id === myPlayerId)?.passed
-    );
-  }
-  if (myCard) myCard.classList.toggle('set-winner', setWinDelay && currentGameState.lastSetWinnerId === myPlayerId);
-  if (myCard) myCard.classList.toggle('bomb-player', bombDelay && bombPlayerId === myPlayerId);
-  if (myCard) myCard.classList.toggle('active-turn', isMyTurn && !currentGameState.gameOver);
+  myCard.classList.toggle('passed', !!me?.passed);
+  myCard.classList.toggle('set-winner', setWinDelay && gs.lastSetWinnerId === myPlayerId);
+  myCard.classList.toggle('bomb-player', bombDelay && bombPlayerId === myPlayerId);
+  myCard.classList.toggle('active-turn', isMyTurn);
 
-  // Crown/trophy on "Your hand" label
-  const handLabel = document.querySelector('.hand-label');
-  if (handLabel) {
-    const iAmSetWinner = currentGameState.lastSetWinnerId === myPlayerId && !currentGameState.gameOver;
-    const iAmGameWinner = currentGameState.gameOver && currentGameState.winner?.id === myPlayerId;
-    handLabel.textContent = `${iAmGameWinner ? '🏆 ' : iAmSetWinner ? '👑 ' : ''}Your hand`;
-  }
-
-  // Other players
+  // Seats: next player on the left, across on top, previous on the right
   const myTurnIndex = turnOrder.indexOf(myPlayerId);
-  const orderedPlayers = [...Array(4).keys()]
-    .map(i => turnOrder[(myTurnIndex + 1 + i) % 4])
-    .map(id => players.find(p => p.id === id))
-    .filter(Boolean);
-    const othersGrid = document.getElementById('others-grid');
-    othersGrid.innerHTML = '';
-
-    orderedPlayers.forEach(p => {
-    if (p.id === myPlayerId) return;
-    const box = document.createElement('div');
-    box.dataset.playerId = p.id;
-    const isDisconnectedHuman = p.status === 'disconnected' && !p.isBot;
-
-    box.className =
-      'other-player-box'
-      + (isDisconnectedHuman ? ' disconnected' : '')
-      + (!setWinDelay && !bombDelay && p.id === currentPlayerId ? ' active-turn' : '')
-      + (setWinDelay && p.id === currentGameState.lastSetWinnerId ? ' set-winner' : '')
-      + (bombDelay && p.id === bombPlayerId ? ' bomb-player' : '')
-      + (p.passed ? ' passed' : '');
-    const last = currentGameState.lastPlays?.[p.id];
-    box.innerHTML = `
-      <div class="op-name ${p.isBot ? 'bot-name' : ''}">
-        ${currentGameState.gameOver && currentGameState.winner?.id === p.id ? '🏆 ' : ''}${currentGameState.lastSetWinnerId === p.id && !currentGameState.gameOver ? '👑 ' : ''}${escapeHtml(p.name)}
-      </div>
-      <div class="op-cards">${p.cardCount} card${p.cardCount !== 1 ? 's' : ''}</div>
-      ${p.passed ? '<div class="op-passed">passed</div>' : ''}
-
-      ${last ? `
-        <div class="op-last-play">
-          ${last.map(c => {
-            const suit = { spades:'♠', clubs:'♣', diamonds:'♦', hearts:'♥' }[c.suit];
-            return `<span style="font-size:11px;">${c.rank}${suit}</span>`;
-          }).join(' ')}
-        </div>
-      ` : ''}
-    `;
-    othersGrid.appendChild(box);
+  const around = [1, 2, 3].map(k => players.find(p => p.id === turnOrder[(myTurnIndex + k) % 4]));
+  ['seat-left', 'seat-top', 'seat-right'].forEach((id, k) => {
+    document.getElementById(id).innerHTML = around[k] ? seatMarkup(around[k], currentPlayerId) : '';
   });
 
-  // Table
-  const tableArea = document.getElementById('table-area');
-  tableArea.innerHTML = '';
-  if (currentPlay && currentPlay.length > 0) {
-    const sortedPlay = [...currentPlay].sort((a, b) => a.value - b.value);
-
-    if (currentGameState.gameOver) {
-      sortedPlay.forEach(card => {
-        const el = makeCardEl(card, false, false);
-        el.classList.add('highlight-winner');
-        tableArea.appendChild(el);
-      });
-    } else if (currentPlayIsBomb) {
-      sortedPlay.forEach(card => {
-        const el = makeCardEl(card, false, false);
-        el.classList.add('highlight-bomb');
-        tableArea.appendChild(el);
-      });
-    } else {
-      const topValue = Math.max(...currentPlay.map(c => c.value));
-      const hue = Math.round(185 - (185 * topValue / 51));
-      const borderColor = `hsl(${hue}, 80%, 48%)`;
-      const glowColor = `hsla(${hue}, 80%, 48%, 0.6)`;
-      sortedPlay.forEach(card => {
-        const el = makeCardEl(card, false, false);
-        el.style.background = '#ffffff';
-        el.style.border = `1px solid ${borderColor}`;
-        el.style.boxShadow = `0 0 10px ${glowColor}`;
-        tableArea.appendChild(el);
-      });
-    }
-  } else {
-    tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
-  }
-
-  // Hand and buttons
+  renderTable(currentPlay, currentPlayIsBomb);
   renderHand();
   document.getElementById('pass-btn').disabled = !isMyTurn || currentPlay === null || currentPlay === undefined;
 }
 
-function renderHand() {
-  const handArea = document.getElementById('hand-area');
-  handArea.innerHTML = '';
+// --- YOUR HAND ---
+// Cards fan out (tilt and arc depend on how many you hold). On phones they
+// split into two rows (7 + 6) until you're down to 7 or fewer.
+let handKey = '';
+let dragSelect = null;
 
-  const isOpeningMove = currentGameState &&
-  currentGameState.currentPlay === null &&
-  myHand.some(c => c.rank === '3' && c.suit === 'spades') &&
-  currentGameState.players.every(p => p.cardCount === 13);
-
-  myHand.forEach(card => {
-    const isSelected = selectedCards.some(c => c.value === card.value);
-    const isSuggested = suggestedCards.some(c => c.value === card.value);
-    const cardEl = makeCardEl(card, isSelected, !isMyTurn);
-    if (isSuggested && isMyTurn && assistMode) {
-      cardEl.style.borderBottom = '4px solid #22c55e';
-      cardEl.style.boxShadow = '0 4px 12px rgba(34,197,94,0.45)';
+function updateReadout() {
+  const box = document.getElementById('play-readout');
+  const gs = currentGameState;
+  const table = gs?.currentPlay && gs.currentPlay.length ? gs.currentPlay : null;
+  let html = '', cls = '';
+  if (selectedCards.length) {
+    const type = tlPlayType(selectedCards);
+    if (!type) {
+      const sameRankLen2 = selectedCards.length === 2 && Math.abs(rankIdx(selectedCards[0]) - rankIdx(selectedCards[1])) === 1;
+      const reason = sameRankLen2 ? 'Runs need at least 3 cards'
+        : (selectedCards.length >= 3 && selectedCards.some(c => c.rank === '2')) ? "Runs can't include 2s" : 'Not a legal play';
+      html = `<div class="readout-main"><span class="readout-type">${selectedCards.length} CARDS</span><span class="readout-vs">${reason}</span></div>`;
+      cls = 'bad';
+    } else {
+      const name = describePlay(selectedCards).toUpperCase();
+      let vs = table ? '' : 'you lead';
+      if (table) vs = tlBeats(selectedCards, table) ? `beats ${describePlay(table, true)}` : `doesn't beat ${describePlay(table, true)}`;
+      if (!table && isOpeningMove() && !selectedCards.some(c => c.rank === '3' && c.suit === 'spades')) { vs = 'first play needs the 3♠'; cls = 'bad'; }
+      if (table && !tlBeats(selectedCards, table)) cls = 'bad';
+      html = `<div class="readout-main"><span class="readout-type">${name}</span><span class="readout-vs">${vs}</span></div>`;
     }
-
-    // Starting Card Highlight (Purple)
-    // A move is only the "Opening" if the 3 of Spades is still in someone's hand
-    if (isOpeningMove && card.rank === '3' && card.suit === 'spades') {
-      cardEl.style.borderBottom = '4px solid #8b5cf6'; // Purple highlight
-      cardEl.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.45)';
-    }
-
-    cardEl.addEventListener('click', () => {
-      if (!isMyTurn) return;
-      const index = selectedCards.findIndex(c => c.value === card.value);
-      if (index === -1) {
-        selectedCards.push(card);
-        playSound('selectCard');
-      } else {
-        selectedCards.splice(index, 1);
-        playSound('deselectCard');
-      }
-      hideError('game-error');
-      renderHand();
-      const playBtn = document.getElementById('play-btn');
-      playBtn.disabled = selectedCards.length === 0;
-      playBtn.textContent = selectedCards.length > 0
-        ? `Play ${selectedCards.length} card${selectedCards.length !== 1 ? 's' : ''}`
-        : 'Select cards to play';
-    });
-    handArea.appendChild(cardEl);
+  } else if (isMyTurn) {
+    html = `<div class="readout-main"><span class="readout-vs">${isOpeningMove() ? 'Start with the 3♠' : table ? `Select cards to beat ${describePlay(table, true)}` : 'Select cards to lead'}</span></div>`;
+    cls = 'info';
+  }
+  if (html && assistMode && isMyTurn && suggestedCards !== null && suggestionReason) {
+    html += `<button class="readout-hint" type="button" title="${escapeHtml(suggestionReason)}">HINT</button>`;
+  }
+  box.innerHTML = html;
+  box.className = 'play-readout' + (html ? ' visible ' + cls : '');
+  const hint = box.querySelector('.readout-hint');
+  if (hint) hint.addEventListener('click', () => {
+    selectedCards = myHand.filter(c => suggestedCards.some(s => s.value === c.value));
+    if (!suggestedCards.length) showHandPop('hint-pop', 'Hint: pass this turn', 'warn', 2200);
+    else showHandPop('hint-pop', suggestionReason, 'warn', 2600);
+    renderHand();
   });
 
   const playBtn = document.getElementById('play-btn');
-  if (isMyTurn) {
-    playBtn.disabled = selectedCards.length === 0;
-    
-    if (selectedCards.length > 0) {
-      // If playing the 3 of spades on turn 1, make the button special
-      const playingThree = selectedCards.some(c => c.rank === '3' && c.suit === 'spades');
-      if (isOpeningMove && playingThree) {
-          playBtn.textContent = "Start Game";
-          playBtn.style.background = "var(--accent-blue)";
-      } else {
-          playBtn.textContent = `Play ${selectedCards.length} card${selectedCards.length !== 1 ? 's' : ''}`;
-          playBtn.style.background = ""; // Reset to default
-      }
-    } else {
-      playBtn.textContent = 'Select cards to play';
-    }
-  } else {
-    playBtn.disabled = true;
-    playBtn.textContent = 'Wait for turn...';
+  const sub = document.getElementById('play-sub');
+  playBtn.disabled = !isMyTurn || selectedCards.length === 0;
+  if (!isMyTurn) sub.textContent = 'Wait for your turn';
+  else if (!selectedCards.length) sub.textContent = 'Select cards';
+  else if (isOpeningMove() && selectedCards.some(c => c.rank === '3' && c.suit === 'spades')) sub.textContent = 'Start the game';
+  else sub.textContent = describePlay(selectedCards) ?? `${selectedCards.length} cards`;
+}
+
+function isOpeningMove() {
+  return !!(currentGameState && currentGameState.currentPlay === null &&
+    myHand.some(c => c.rank === '3' && c.suit === 'spades') &&
+    currentGameState.players.every(p => p.cardCount === 13));
+}
+
+function toggleCard(card, forceTo) {
+  const i = selectedCards.findIndex(c => c.value === card.value);
+  const want = forceTo === undefined ? i === -1 : forceTo;
+  if (want && i === -1) { selectedCards.push(card); playSound('selectCard'); }
+  else if (!want && i !== -1) { selectedCards.splice(i, 1); playSound('deselectCard'); }
+  else return;
+  hideError('game-error');
+  syncHandClasses();
+  updateReadout();
+}
+
+function syncHandClasses() {
+  document.querySelectorAll('#hand-area .tl-card').forEach(el => {
+    const v = Number(el.dataset.value);
+    el.classList.toggle('selected', selectedCards.some(c => c.value === v));
+    el.classList.toggle('suggested', isMyTurn && assistMode && suggestedCards.some(c => c.value === v));
+  });
+}
+
+function renderHand() {
+  const handArea = document.getElementById('hand-area');
+  // drop selections for cards you no longer hold
+  selectedCards = selectedCards.filter(c => myHand.some(h => h.value === c.value));
+  const isPhone = window.matchMedia('(max-width: 640px)').matches;
+  const key = myHand.map(c => c.value).join(',') + (isPhone ? '|p' : '|d');
+  if (key !== handKey) {
+    handKey = key;
+    const n = myHand.length;
+    const rows = (isPhone && n > 7) ? [myHand.slice(0, Math.ceil(n / 2)), myHand.slice(Math.ceil(n / 2))] : [myHand];
+    handArea.classList.toggle('one-row', rows.length === 1);
+    handArea.innerHTML = rows.map(row => {
+      const m = row.length;
+      const spread = isPhone ? 0 : Math.min(28, m * 2.2);   // total tilt across the fan, in degrees
+      return '<div class="hand-row">' + row.map((card, i) => {
+        const t = m > 1 ? (i / (m - 1)) * 2 - 1 : 0;      // -1 .. 1 across the fan
+        const rot = (t * spread / 2).toFixed(1);
+        const y = (isPhone ? 0 : t * t * Math.min(30, m * 2.3)).toFixed(1);
+        return cardMarkup(card).replace('<div class="tl-card', `<div style="--rot:${rot}deg;--y:${y}px" class="tl-card`);
+      }).join('') + '</div>';
+    }).join('');
+  }
+  handArea.classList.toggle('not-turn', !isMyTurn);
+  document.getElementById('hand-count').textContent = `${myHand.length} card${myHand.length === 1 ? '' : 's'}${selectedCards.length ? ` · ${selectedCards.length} selected` : ''}`;
+  const caption = document.querySelector('.tl-hand-caption');
+  if (caption) caption.textContent = `YOUR HAND · ${myHand.length} CARDS · TAP OR SWIPE TO SELECT`;
+  handArea.querySelectorAll('.tl-card').forEach(el => {
+    el.classList.toggle('opener', isOpeningMove() && myHand.find(c => c.value === Number(el.dataset.value))?.rank === '3' && myHand.find(c => c.value === Number(el.dataset.value))?.suit === 'spades');
+  });
+  syncHandClasses();
+  updateReadout();
+}
+
+// Tap a card to select it, or press and drag across several (swipe-to-select).
+// The first card you touch decides whether the drag selects or deselects.
+(function setupHandInput() {
+  const area = document.getElementById('hand-area');
+  const cardAt = (x, y) => document.elementFromPoint(x, y)?.closest('#hand-area .tl-card');
+  const cardFor = el => myHand.find(c => c.value === Number(el.dataset.value));
+  area.addEventListener('pointerdown', (e) => {
+    if (!isMyTurn) return;
+    const el = e.target.closest('.tl-card');
+    if (!el) return;
+    const card = cardFor(el);
+    if (!card) return;
+    const willSelect = !selectedCards.some(c => c.value === card.value);
+    dragSelect = { to: willSelect, seen: new Set([card.value]), moved: false };
+    toggleCard(card, willSelect);
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragSelect) return;
+    const el = cardAt(e.clientX, e.clientY);
+    if (!el) return;
+    const card = cardFor(el);
+    if (!card || dragSelect.seen.has(card.value)) return;
+    dragSelect.seen.add(card.value);
+    dragSelect.moved = true;
+    if (e.cancelable) e.preventDefault();
+    toggleCard(card, dragSelect.to);
+  }, { passive: false });
+  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, () => { dragSelect = null; }));
+  window.addEventListener('resize', () => { handKey = ''; if (currentGameState) renderHand(); });
+})();
+
+// --- small effects (shared look with Twenty One) ---
+function restartClass(el, cls, ms) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  if (ms) setTimeout(() => el.classList.remove(cls), ms);
+}
+function fxBurst(layer, x, y, { count, palette, spread, minSize = 2, maxSize = 6 }) {
+  if (!layer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const d = 18 + Math.random() * spread;
+    const size = minSize + Math.random() * (maxSize - minSize);
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    const p = document.createElement('span');
+    p.className = 'fx-spark';
+    p.style.cssText = `left:${x}px;top:${y}px;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;background:${c};box-shadow:0 0 6px ${c};`
+      + `--dx:${(Math.cos(a) * d).toFixed(1)}px;--dy:${(Math.sin(a) * d).toFixed(1)}px;animation:tw-spark ${(0.4 + Math.random() * 0.45).toFixed(2)}s cubic-bezier(.15,.7,.4,1) both`;
+    layer.appendChild(p);
+    p.addEventListener('animationend', () => p.remove());
   }
 }
 
 function resetGameUI() {
-  // 1. Hide Timer
   document.getElementById('game-timer-container').style.display = 'none';
   clearInterval(turnTimerInterval);
+  timerDeadline = 0;
   warningPlayed = false;
-
-  // 2. Clear Table
-  const tableArea = document.getElementById('table-area');
-  if (tableArea) tableArea.innerHTML = '<span style="font-size:13px;color:var(--text-main);">No cards played yet</span>';
-
-  // 3. Clear assist hint text
+  const area = document.getElementById('table-area');
+  if (area) area.innerHTML = '<span class="tl-empty">No cards played yet</span>';
+  lastTableKey = null;
+  handKey = '';
   suggestedCards = [];
-  const reasonEl = document.getElementById('assist-reason');
-  if (reasonEl) reasonEl.style.display = 'none';
-  const passBtn = document.getElementById('pass-btn');
-  if (passBtn) passBtn.style.boxShadow = '';
-
-  // 4. Reset State
+  suggestionReason = '';
+  document.getElementById('pass-btn').classList.remove('hint-pass');
   myHand = [];
   selectedCards = [];
   currentGameState = null;
@@ -1347,89 +1483,81 @@ function resetGameUI() {
   yourTurnSoundPlayedFor = null;
 }
 
+let timerDeadline = 0;
+setInterval(() => {
+  const el = document.getElementById('timer-seconds');
+  if (!el) return;
+  if (!timerDeadline) { el.textContent = ''; return; }
+  const secs = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+  el.textContent = `0:${String(secs).padStart(2, '0')}`;
+}, 250);
+
 function updateVisualTimer(isActive, isMyTurn, duration = 30) {
   const container = document.getElementById('game-timer-container');
   const fill = document.getElementById('game-timer-fill');
-  
   clearInterval(turnTimerInterval);
-  warningPlayed = false; // Reset warning for the new turn
-
+  warningPlayed = false;
   if (!isActive) {
     container.style.display = 'none';
-    warningPlayed = false;
+    timerDeadline = 0;
     return;
   }
-
   container.style.display = 'block';
-  const startPercent = (duration / 30) * 100; // Change width instead of speed
+  timerDeadline = Date.now() + duration * 1000;
   fill.style.transition = 'none';
-  fill.style.width = `${startPercent}%`;
-  fill.style.background = isMyTurn ? '#22c55e' : 'var(--accent-blue)';
-
-  fill.offsetHeight; // Trigger reflow
+  fill.style.width = `${(duration / 30) * 100}%`;
+  fill.style.background = '#818cf8';
+  fill.style.boxShadow = '0 0 12px #818cf8';
+  fill.offsetHeight;
   fill.style.transition = `width ${duration}s linear`;
   fill.style.width = '0%';
 
   let timeLeft = duration;
   turnTimerInterval = setInterval(() => {
     timeLeft--;
-    
-    // Play warning at 5 seconds left
     if (timeLeft === 5 && !warningPlayed) {
       playSound('timerWarning');
       warningPlayed = true;
-      fill.style.background = '#ef4444'; // Turn bar red for danger zone
-      if (isMyTurn) {
-        showTimerPopup('⏰ 5 seconds left!', '#ef4444');
-      }
+      fill.style.background = '#ef4444';
+      fill.style.boxShadow = '0 0 12px #ef4444';
+      if (isMyTurn) showTimerPopup('5 seconds left!', '#ef4444');
     }
-
     if (timeLeft <= 0) {
       clearInterval(turnTimerInterval);
       container.style.display = 'none';
+      timerDeadline = 0;
     }
   }, 1000);
 }
 
-function makeCardEl(card, selected, disabled) {
-  const isRed = card.suit === 'diamonds' || card.suit === 'hearts';
-  const suitSymbol = { spades: '♠', clubs: '♣', diamonds: '♦', hearts: '♥' }[card.suit];
-  const el = document.createElement('div');
-  el.className = 'playing-card'
-    + (isRed ? ' red' : '')
-    + (selected ? ' selected' : '')
-    + (disabled ? ' disabled' : '');
-  el.innerHTML = `<div class="card-rank">${card.rank}</div><div class="card-suit">${suitSymbol}</div>`;
-  return el;
+function makeCardEl(card) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = cardMarkup(card);
+  return wrap.firstElementChild;
 }
 
 function showGameOverScreen(winner) {
   const won = winner?.id === myPlayerId;
-  const winnerName = winner?.name ?? winner; // handle both object and legacy string
-
-  const badge = document.getElementById('gameover-badge');
-  badge.className = 'gameover-badge ' + (won ? 'badge-win' : 'badge-lose');
-  badge.innerHTML = won
-    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 4H3v2a4 4 0 0 0 4 4M17 4h4v2a4 4 0 0 1-4 4"/></svg>`
-    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="12" height="16" rx="2" transform="rotate(-8 10 14)"/><rect x="8" y="4" width="12" height="16" rx="2"/></svg>`;
-
-  const headline = document.getElementById('gameover-headline');
-  headline.textContent = won ? 'You Won!' : 'Game Over';
-  headline.className = 'gameover-headline ' + (won ? 'win' : 'lose');
-
-  document.getElementById('gameover-sub').textContent = won
-    ? 'You emptied your hand first.'
-    : `${winnerName} emptied their hand first.`;
+  const winnerName = winner?.name ?? winner;
+  const env = document.getElementById('tl-env');
+  env.className = 'tl-env ' + (won ? 'is-open' : 'is-closed');
+  void env.offsetWidth;
 
   const players = currentGameState?.players || [];
   const sorted = [...players].sort((a, b) => (a.cardCount ?? 0) - (b.cardCount ?? 0));
-  document.getElementById('gameover-stats').innerHTML = sorted.map(p => `
-    <div class="gameover-stat-row">
-      <span>${escapeHtml(p.name)}${p.id === myPlayerId ? ' (You)' : ''}${p.id === winner?.id ? ' — Winner' : ''}</span>
-      <span>${p.cardCount ?? 0} cards left</span>
-    </div>
-  `).join('');
+  const rows = sorted.map((p, i) => `
+    <div class="tl-row${p.id === myPlayerId ? ' me' : ''}">
+      <span><strong>${i + 1}</strong> · ${p.id === myPlayerId ? 'You' : escapeHtml(p.name)}</span>
+      <strong>${p.id === winner?.id ? '0 cards' : `${p.cardCount ?? 0} left`}</strong>
+    </div>`).join('');
 
+  document.getElementById('gameover-headline').textContent = 'YOU WON!';
+  document.getElementById('gameover-sub').textContent = 'You emptied your hand first. The lucky money is yours.';
+  document.getElementById('gameover-stats').innerHTML = won ? rows : '';
+  document.getElementById('tl-env-sub').textContent = `${winnerName} takes the lì xì`;
+  const standings = document.getElementById('gameover-standings');
+  standings.innerHTML = won ? '' : rows;
+  standings.classList.toggle('visible', !won);
   showScreen('gameover');
 }
 
@@ -1460,18 +1588,7 @@ document.getElementById('gameover-lobby-btn').addEventListener('click', () => {
 function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
-
-  const quickRulesBtn = document.getElementById('quick-rules-btn');
-
-  // Quick rules strip only shows on game screen, and the button is only enabled on game screen
-  if (name === 'game') {
-    const strip = document.getElementById('quick-rules-strip');
-    if (strip) strip.style.display = 'block';
-    if (quickRulesBtn) quickRulesBtn.disabled = false;
-  } else {
-    if (quickRulesBtn) quickRulesBtn.disabled = true;
-  }
-
+  if (name === 'game') window.scrollTo({ top: 0, behavior: 'instant' });
   if (name === 'waiting') updateWaitingSettingsVisual();
 }
 
@@ -1513,117 +1630,12 @@ function escapeHtml(str) {
 
 // --- HAND ERROR UI ---
 function showHandError(message) {
-    const existing = document.getElementById('hand-error-popup');
-    if (existing) existing.remove();
-
-    // Target the container of the hand area
-    const handContainer = document.getElementById('hand-area').parentElement;
-    const errorPopup = document.createElement('div');
-    errorPopup.id = 'hand-error-popup';
-    
-    errorPopup.style.cssText = `
-        position: absolute;
-        bottom: 115%;
-        left: 50%;
-        transform: translateX(-50%);
-        background: #fee2e2;
-        color: #dc2626;
-        border: 1px solid #fca5a5;
-        padding: 10px 18px;
-        border-radius: 12px;
-        font-size: 13px;
-        font-weight: 700;
-        z-index: 1000;
-        white-space: nowrap;
-        box-shadow: 0 8px 20px rgba(220, 38, 38, 0.25);
-        animation: errorPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    `;
-    
-    errorPopup.innerHTML = `⚠️ ${message}`;
-    
-    handContainer.style.position = 'relative';
-    handContainer.appendChild(errorPopup);
-
-    playSound('error');
-
-    setTimeout(() => {
-        if (errorPopup) {
-            errorPopup.style.opacity = '0';
-            errorPopup.style.transition = 'opacity 0.4s ease';
-            setTimeout(() => errorPopup.remove(), 400);
-        }
-    }, 2800);
-}
-
-// Add the keyframes once if they don't exist
-if (!document.getElementById('hand-error-style')) {
-  const style = document.createElement('style');
-  style.id = 'hand-error-style';
-  style.textContent = `
-    @keyframes errorPop {
-      0% { transform: translateX(-50%) translateY(15px); opacity: 0; }
-      50% { transform: translateX(-48%) translateY(0); } /* Slight shake */
-      70% { transform: translateX(-52%) translateY(0); } /* Slight shake */
-      100% { transform: translateX(-50%) translateY(0); opacity: 1; }
-    }
-    @keyframes yourTurnPop {
-      0%   { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.85); }
-      40%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(1.08); }
-      65%  { transform: translateX(-50%) translateY(2px) scale(0.98); }
-      80%  { transform: translateX(-50%) translateY(-2px) scale(1.02); }
-      100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-    }
-    @keyframes yourTurnFadeOut {
-      0%   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
-      100% { opacity: 0; transform: translateX(-50%) translateY(-12px) scale(0.95); }
-    }
-    @keyframes timerStatusSlide {
-      0%   { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-      15%  { opacity: 1; transform: translateX(-50%) translateY(0); }
-      80%  { opacity: 1; transform: translateX(-50%) translateY(0); }
-      100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-    }
-  `;
-  document.head.appendChild(style);
+  showHandPop('hand-error-popup', message, 'error', 2800);
+  playSound('error');
 }
 
 function showTimerPopup(message, color = '#f59e0b') {
-  const existing = document.getElementById('timer-popup');
-  if (existing) existing.remove();
-
-  const handContainer = document.getElementById('hand-area')?.parentElement;
-  if (!handContainer) return;
-
-  const popup = document.createElement('div');
-  popup.id = 'timer-popup';
-  popup.style.cssText = `
-    position: absolute;
-    bottom: 115%;
-    left: 50%;
-    transform: translateX(-50%);
-    background: ${color === '#ef4444' ? '#fee2e2' : '#fef3c7'};
-    color: ${color};
-    border: 1px solid ${color};
-    padding: 10px 18px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 700;
-    z-index: 1000;
-    white-space: nowrap;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
-    animation: errorPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  `;
-  popup.textContent = message;
-  handContainer.style.position = 'relative';
-  handContainer.appendChild(popup);
-
-  setTimeout(() => {
-    if (popup.parentNode) {
-      popup.style.opacity = '0';
-      popup.style.transition = 'opacity 0.4s ease';
-      setTimeout(() => popup.remove(), 400);
-    }
-  }, 2500);
+  showHandPop('timer-popup', message.replace(/^⏱\s*|^⏰\s*/, ''), color === '#ef4444' ? 'error' : 'warn', 2500);
 }
 
 function goToLobby() {
