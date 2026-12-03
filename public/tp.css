@@ -1,0 +1,249 @@
+/* ==========================================================================
+   TannerPlayz redesign: shared styles
+   Pages move to this file one at a time. The old style.css stays until
+   every page (including both games and the server pages) has moved over.
+   ========================================================================== */
+
+/* ---------- Tokens ---------- */
+:root {
+  --tp-bg: #0a0a14;
+  --tp-bg-deep: #07070d;
+  --tp-panel: #11112a;
+  --tp-panel-border: #2a2b55;
+  --tp-line: #3b3d6b;
+  --tp-indigo: #4f46e5;
+  --tp-indigo-light: #818cf8;
+  --tp-indigo-pale: #c7d2fe;
+  --tp-ivory: #f2eee4;
+  --tp-ink: #1b1b2f;
+  --tp-ink-soft: #55556b;
+  --tp-text: #c9cbe0;
+  --tp-text-dim: #8b8da8;
+  --tp-heading: #f4f4fb;
+  --tp-red: #c62f3a;
+  --tp-red-bright: #ef4444;
+  --tp-green: #4ade80;
+  --tp-font-display: 'Orbitron', sans-serif;
+  --tp-font-body: 'Roboto Mono', monospace;
+  --tp-max: 1240px;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: var(--tp-font-body);
+  color: var(--tp-text);
+  line-height: 1.6;
+  background-color: var(--tp-bg);
+  background-image:
+    linear-gradient(rgba(99, 102, 241, .09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99, 102, 241, .09) 1px, transparent 1px);
+  background-size: 72px 72px;
+  overflow-x: hidden;
+}
+
+h1, h2, h3 { font-family: var(--tp-font-display); color: var(--tp-heading); margin: 0; line-height: 1.1; }
+p { margin: 0; }
+a { color: #a5b4fc; }
+a:hover { color: var(--tp-indigo-pale); }
+
+.tp-wrap { max-width: var(--tp-max); margin: 0 auto; padding: 0 32px; }
+
+/* Suit stripe across the top of every page */
+.tp-stripe {
+  height: 10px;
+  background: repeating-linear-gradient(90deg, var(--tp-indigo) 0 28px, var(--tp-bg) 28px 56px);
+}
+
+/* ---------- Header ---------- */
+.tp-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+
+.tp-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+
+.tp-logo-mark {
+  width: 34px;
+  height: 44px;
+  border-radius: 5px;
+  background: var(--tp-ivory);
+  color: var(--tp-indigo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--tp-font-display);
+  font-weight: 900;
+  font-size: 14px;
+  transform: rotate(-6deg);
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .3s;
+}
+
+.tp-logo-word {
+  font-family: var(--tp-font-display);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--tp-heading);
+  transition: color .15s, text-shadow .15s;
+}
+
+.tp-logo:hover .tp-logo-mark {
+  transform: rotate(8deg) translateY(-3px) scale(1.06);
+  box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 20px rgba(129, 140, 248, .7);
+}
+.tp-logo:hover .tp-logo-word { color: #fff; text-shadow: 0 0 14px rgba(129, 140, 248, .9); }
+
+.tp-nav { display: flex; flex-wrap: wrap; gap: 28px; font-size: 13px; letter-spacing: 2px; }
+
+.tp-nav a {
+  position: relative;
+  display: inline-block;
+  padding: 6px 2px;
+  text-decoration: none;
+  color: #a5b4fc;
+  transition: color .15s, text-shadow .15s;
+}
+.tp-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--tp-indigo-light);
+  box-shadow: 0 0 8px var(--tp-indigo-light);
+  transform: scaleX(0);
+  transition: transform .2s ease;
+}
+.tp-nav a:hover { color: #fff; text-shadow: 0 0 12px rgba(129, 140, 248, .9); }
+.tp-nav a:hover::after,
+.tp-nav a[aria-current="page"]::after { transform: scaleX(1); }
+.tp-nav a[aria-current="page"] { color: var(--tp-heading); }
+
+/* ---------- Buttons ---------- */
+.tp-btn {
+  display: inline-block;
+  border: none;
+  border-radius: 6px;
+  padding: 15px 26px;
+  font-family: var(--tp-font-body);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .12s, box-shadow .12s;
+}
+.tp-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 24px rgba(129, 140, 248, .55);
+}
+.tp-btn:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+.tp-btn-primary { background: var(--tp-indigo); color: #fff; }
+.tp-btn-primary:hover { color: #fff; }
+.tp-btn-dark { background: var(--tp-ink); color: var(--tp-ivory); }
+.tp-btn-dark:hover { color: var(--tp-ivory); }
+.tp-btn-outline { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); padding: 13px 24px; }
+.tp-btn-outline-bright { background: transparent; border: 2px solid var(--tp-indigo-light); color: var(--tp-indigo-pale); padding: 13px 22px; }
+
+/* ---------- Cards ---------- */
+/* Screwed-down ivory card: fixed in place, never moves on hover */
+.tp-card {
+  position: relative;
+  background: var(--tp-ivory);
+  color: var(--tp-ink);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04);
+}
+.tp-card h2, .tp-card h3 { color: var(--tp-ink); }
+/* Screws: the card is fixed to the board, so it never moves on hover.
+   Flathead screw sitting in a countersunk hole; each one can turn its slot
+   with --tp-screw-angle so they don't all look copy-pasted. */
+.tp-screw {
+  position: absolute;
+  top: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--tp-screw-angle, 35deg), transparent 42%, #4a4d60 42% 58%, transparent 58%),
+    radial-gradient(circle at 35% 30%, #f6f7fa 0%, #b4b7c6 45%, #6b6e82 100%);
+  box-shadow:
+    0 0 0 2px rgba(27, 27, 47, .18),
+    inset 0 -1px 1px rgba(0, 0, 0, .35),
+    0 1px 2px rgba(0, 0, 0, .45);
+}
+.tp-screw-l { left: 16px; }
+.tp-screw-r { right: 16px; --tp-screw-angle: -25deg; }
+
+/* Loose card: straightens and lifts a little on hover */
+.tp-loose { transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+.tp-loose:hover { transform: rotate(0deg) translateY(-2px) !important; }
+
+.tp-tag {
+  border: 1.5px solid var(--tp-ink);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.tp-panel {
+  background: var(--tp-panel);
+  border: 1px solid var(--tp-panel-border);
+  border-radius: 12px;
+}
+
+.tp-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--tp-indigo-light);
+}
+.tp-eyebrow::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--tp-indigo-light);
+  box-shadow: 0 0 12px var(--tp-indigo-light);
+}
+
+.tp-glow { text-shadow: 0 0 28px rgba(99, 102, 241, .55); }
+
+/* ---------- Footer ---------- */
+.tp-footer { border-top: 1px solid #23244a; background: var(--tp-bg-deep); }
+.tp-footer .tp-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  padding-top: 24px;
+  padding-bottom: 24px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--tp-text-dim);
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 640px) {
+  .tp-wrap { padding: 0 20px; }
+  .tp-nav { gap: 18px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

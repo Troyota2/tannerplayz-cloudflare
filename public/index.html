@@ -4,236 +4,216 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>TannerPlayz.com</title>
-    <meta name="description" content="TannerPlayz — multiplayer and solo games built from scratch. Play Tiến Lên online with friends or bots. No account needed, just share a room code.">
+    <meta name="description" content="TannerPlayz: free multiplayer card games built from scratch. Play Twenty One and Tiến Lên online with friends or bots. No account, no ads, just share a room code.">
     <meta property="og:title" content="TannerPlayz.com">
-    <meta property="og:description" content="Multiplayer and solo games built from scratch. Play Tiến Lên online with friends or bots — no account needed.">
+    <meta property="og:description" content="Free multiplayer card games built from scratch. Play Twenty One and Tiến Lên with friends or bots. No account needed.">
     <meta property="og:url" content="https://tannerplayz.com/">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
+    <meta name="theme-color" content="#0a0a14">
     <link rel="canonical" href="https://tannerplayz.com/">
-    <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="stylesheet" href="https://tannerplayz.com/style.css">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tp.css">
     <style>
+        /* ---------- Hero ---------- */
         .hero {
-            padding: 3rem 0 2rem;
-        }
-
-        .hero-eyebrow {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--accent-blue);
-            margin-bottom: 1rem;
-        }
-
-        .hero h1 {
-            margin-bottom: 1rem;
-            line-height: 1.05;
-        }
-
-        .hero-sub {
-            font-size: 17px;
-            color: var(--text-main);
-            opacity: 0.75;
-            margin-bottom: 2rem;
-            max-width: 480px;
-        }
-
-        .hero-actions {
             display: flex;
-            gap: 12px;
             flex-wrap: wrap;
+            gap: 56px;
+            align-items: center;
+            padding-top: 56px;
+            padding-bottom: 40px;
         }
+        .hero-text { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+        .hero h1 { font-weight: 900; font-size: clamp(48px, 7vw, 96px); line-height: .95; }
+        .hero h1 span { color: var(--tp-indigo-light); }
+        .hero-tagline { font-family: var(--tp-font-display); font-weight: 600; font-size: 22px; color: #e4e4f2; letter-spacing: 1px; }
+        .hero-body { max-width: 560px; font-size: 15px; line-height: 1.75; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
 
-        .link-secondary {
-            display: inline-block;
-            padding: 12px 28px;
-            background: transparent;
-            color: var(--accent-blue);
-            text-decoration: none;
-            font-weight: 600;
-            border-radius: 50px;
-            border: 2px solid rgba(79, 70, 229, 0.3);
-            transition: all 0.2s ease;
-            font-size: 15px;
+        /* Featured game card */
+        .featured-slot { flex: 1 1 360px; display: flex; justify-content: center; padding: 20px 0; }
+        .featured { width: 340px; max-width: 100%; padding: 30px 28px 26px; transform: rotate(3deg); }
+        .featured .tp-screw-l { left: 60px; }
+        .featured .tp-screw-r { right: 60px; }
+        .pip {
+            position: absolute;
+            font-family: var(--tp-font-display);
+            font-weight: 900;
+            font-size: 18px;
+            line-height: 1;
+            color: var(--tp-red);
+            text-align: center;
         }
+        .pip-tl { top: 14px; left: 16px; }
+        .pip-br { bottom: 14px; right: 16px; transform: rotate(180deg); }
+        .featured-body { padding: 0 18px; display: flex; flex-direction: column; gap: 14px; }
+        .featured h2 { font-weight: 800; font-size: 20px; letter-spacing: 1px; text-align: center; border-bottom: 3px solid var(--tp-ink); padding-bottom: 12px; }
+        .featured-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; border-bottom: 1px dashed #b9b4a6; padding-bottom: 8px; }
+        .featured-row span:first-child { color: var(--tp-ink-soft); letter-spacing: 1px; }
+        .featured-row span:last-child { font-weight: 700; }
+        .featured .tp-btn { margin-top: 6px; text-align: center; padding: 14px; }
 
-        .link-secondary:hover {
-            border-color: var(--accent-blue);
-            background: rgba(79, 70, 229, 0.06);
-        }
+        /* ---------- Sections ---------- */
+        .section { padding-top: 48px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 32px; }
+        .section-title { font-weight: 900; font-size: 40px; }
 
-        .divider-thin {
-            height: 1px;
-            background: rgba(128,128,128,0.12);
-            margin: 2.5rem 0;
-        }
+        .games { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
+        .game-card { flex: 1 1 420px; padding: 34px 36px 30px; display: flex; flex-direction: column; gap: 14px; }
+        .game-card:nth-child(1) { transform: rotate(-1.5deg); }
+        .game-card:nth-child(2) { transform: rotate(1.8deg); margin-top: 40px; }
+        .game-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+        .game-card h3 { font-weight: 900; font-size: 30px; }
+        .game-card .suit { font-size: 26px; }
+        .game-card p { font-size: 14px; line-height: 1.7; }
+        .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .game-card .tp-btn { align-self: flex-start; margin-top: 8px; }
 
-        .section-label {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--accent-blue);
-            margin-bottom: 16px;
-        }
+        .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+        .rule { padding: 24px; display: flex; flex-direction: column; gap: 10px; }
+        .rule-num { font-family: var(--tp-font-display); font-weight: 900; font-size: 22px; color: var(--tp-indigo-light); }
+        .rule h3 { font-size: 17px; }
+        .rule p { font-size: 14px; line-height: 1.7; }
 
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-            margin-bottom: 2rem;
-        }
-
-        .feature-card {
-            background: var(--footer-bg);
-            border: 1px solid rgba(128,128,128,0.12);
+        .support {
+            border: 2px dashed var(--tp-line);
             border-radius: 14px;
-            padding: 1.2rem;
+            padding: 32px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            align-items: center;
+            justify-content: space-between;
         }
+        .support-text { flex: 1 1 520px; display: flex; flex-direction: column; gap: 10px; }
+        .support h2 { font-weight: 800; font-size: 24px; }
+        .support p { font-size: 14px; line-height: 1.7; }
 
-        .feature-icon {
-            font-size: 22px;
-            margin-bottom: 8px;
-        }
-
-        .feature-title {
-            font-size: 14px;
-            font-weight: 700;
-            color: var(--text-heading);
-            margin-bottom: 4px;
-        }
-
-        .feature-desc {
-            font-size: 13px;
-            color: var(--text-main);
-            opacity: 0.7;
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        .spotlight-card {
-            background: var(--footer-bg);
-            border: 1px solid rgba(79, 70, 229, 0.2);
-            border-radius: 16px;
-            padding: 1.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .spotlight-label {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--accent-blue);
-            margin-bottom: 10px;
-        }
-
-        .spotlight-title {
-            font-size: 20px;
-            font-weight: 800;
-            color: var(--text-heading);
-            letter-spacing: -0.02em;
-            margin-bottom: 8px;
-        }
-
-        .spotlight-desc {
-            font-size: 14px;
-            line-height: 1.7;
-            color: var(--text-main);
-            margin-bottom: 16px;
-        }
-
-        .about-blurb {
-            font-size: 15px;
-            line-height: 1.75;
-            color: var(--text-main);
-            margin: 0 0 1rem;
+        @media (max-width: 640px) {
+            .hero { padding-top: 32px; gap: 32px; }
+            .game-card { padding: 34px 24px 26px; }
+            .game-card:nth-child(2) { margin-top: 0; }
+            .section-title { font-size: 30px; }
         }
     </style>
 </head>
 <body>
-    <div class="content-wrapper">
+    <div class="tp-stripe"></div>
 
-        <div class="hero">
-            <p class="hero-eyebrow">TannerPlayz.com</p>
-            <h1>Games built from scratch, ready to play.</h1>
-            <p class="hero-sub">
-                A collection of multiplayer and solo games made as a high school project — and kept alive because they're actually fun.
-            </p>
-            <div class="hero-actions">
-                <a class="link" href="https://tannerplayz.com/games">Browse games</a>
-                <a class="link-secondary" href="https://tannerplayz.com/about">About the site</a>
+    <header class="tp-wrap tp-header">
+        <a class="tp-logo" href="/" aria-label="TannerPlayz home">
+            <span class="tp-logo-mark" aria-hidden="true">TP</span>
+            <span class="tp-logo-word">TANNERPLAYZ</span>
+        </a>
+        <nav class="tp-nav" aria-label="Main">
+            <a href="/games">GAMES</a>
+            <a href="/about">ABOUT</a>
+            <a href="https://servers.tannerplayz.com">SERVERS</a>
+            <a href="https://ko-fi.com/tannerplayz">KO-FI</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="tp-wrap hero">
+            <div class="hero-text">
+                <div class="tp-eyebrow">NOW DEALING</div>
+                <h1 class="tp-glow">TANNER<br><span>PLAYZ</span></h1>
+                <p class="hero-tagline">Games built from scratch, ready to play.</p>
+                <p class="hero-body">Real-time multiplayer card games, hand-coded without game engines or templates. Pick a username, share a 4-letter room code, and you're playing. No account, no ads.</p>
+                <div class="hero-actions">
+                    <a class="tp-btn tp-btn-primary" href="/games">BROWSE GAMES →</a>
+                    <a class="tp-btn tp-btn-outline" href="/about">ABOUT THE SITE</a>
+                </div>
             </div>
+
+            <div class="featured-slot">
+                <div class="tp-card featured">
+                    <span class="tp-screw tp-screw-l"></span>
+                    <span class="tp-screw tp-screw-r"></span>
+                    <span class="pip pip-tl" aria-hidden="true">21<br>♥</span>
+                    <span class="pip pip-br" aria-hidden="true">21<br>♥</span>
+                    <div class="featured-body">
+                        <h2>FEATURED GAME</h2>
+                        <div class="featured-row"><span>GAME</span><span>Twenty One</span></div>
+                        <div class="featured-row"><span>PLAYERS</span><span>1 v 1</span></div>
+                        <div class="featured-row"><span>KILLERS</span><span>Saw · Chair · Bomb</span></div>
+                        <div class="featured-row"><span>TRUMP CARDS</span><span>33</span></div>
+                        <a class="tp-btn tp-btn-dark" href="/twenty-one">DEAL ME IN →</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="tp-wrap section" aria-labelledby="games-title">
+            <h2 class="section-title" id="games-title">ON THE TABLE</h2>
+            <div class="games">
+                <article class="tp-card game-card">
+                    <span class="tp-screw tp-screw-l"></span>
+                    <span class="tp-screw tp-screw-r"></span>
+                    <div class="game-card-head">
+                        <h3>TWENTY ONE</h3>
+                        <span class="suit" style="color: var(--tp-red)" aria-hidden="true">♥</span>
+                    </div>
+                    <p>A blackjack duel with a killer twist. Win rounds to push your opponent toward the saw, the chair or the bomb, and play trump cards to swing the round your way.</p>
+                    <div class="tags"><span class="tp-tag">2 PLAYERS</span><span class="tp-tag">ORIGINAL</span><span class="tp-tag">BOTS</span><span class="tp-tag">NO ACCOUNT</span></div>
+                    <a class="tp-btn tp-btn-primary" href="/twenty-one">PLAY NOW →</a>
+                </article>
+                <article class="tp-card game-card">
+                    <span class="tp-screw tp-screw-l"></span>
+                    <span class="tp-screw tp-screw-r"></span>
+                    <div class="game-card-head">
+                        <h3>TIẾN LÊN</h3>
+                        <span class="suit" aria-hidden="true">♠</span>
+                    </div>
+                    <p>Vietnam's national card game. Four players race to empty their hands by beating the last play, and bombs can flip the whole table. Assisted Mode gives new players hints.</p>
+                    <div class="tags"><span class="tp-tag">4 PLAYERS</span><span class="tp-tag">CLASSIC</span><span class="tp-tag">BOTS</span><span class="tp-tag">NO ACCOUNT</span></div>
+                    <a class="tp-btn tp-btn-primary" href="/tien-len/">PLAY NOW →</a>
+                </article>
+            </div>
+        </section>
+
+        <section class="tp-wrap section" aria-labelledby="rules-title">
+            <h2 class="section-title" id="rules-title">HOUSE RULES</h2>
+            <div class="rules">
+                <div class="tp-panel rule">
+                    <span class="rule-num">01</span>
+                    <h3>Multiplayer</h3>
+                    <p>Play live with friends from anywhere. No account needed.</p>
+                </div>
+                <div class="tp-panel rule">
+                    <span class="rule-num">02</span>
+                    <h3>Bot support</h3>
+                    <p>Can't fill a lobby? Bots step in so you can always get a game going.</p>
+                </div>
+                <div class="tp-panel rule">
+                    <span class="rule-num">03</span>
+                    <h3>Just a link</h3>
+                    <p>Share a 4-letter room code and your friends join instantly.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="tp-wrap section" style="padding-bottom: 72px">
+            <div class="support">
+                <div class="support-text">
+                    <h2>Free. No ads. Always.</h2>
+                    <p>TannerPlayz is designed, coded and hosted by Troy Boussarath. Every game is free, and the servers run on support from players.</p>
+                </div>
+                <a class="tp-btn tp-btn-outline-bright" href="https://ko-fi.com/tannerplayz">SUPPORT ON KO-FI</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="tp-footer">
+        <div class="tp-wrap">
+            <span>© 2026 TANNERPLAYZ</span>
+            <span>♠ ♥ ♦ ♣ BUILT FROM SCRATCH</span>
         </div>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">What's here</div>
-        <div class="feature-grid">
-            <div class="feature-card">
-                <div class="feature-icon">🃏</div>
-                <div class="feature-title">Multiplayer games</div>
-                <p class="feature-desc">Play live with friends from any distance — no account needed.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🤖</div>
-                <div class="feature-title">Bot support</div>
-                <p class="feature-desc">Can't fill a lobby? Bots step in so you can always get a game going.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🔗</div>
-                <div class="feature-title">Just a link</div>
-                <p class="feature-desc">Share a 4-letter room code and your friends can join instantly.</p>
-            </div>
-        </div>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">Featured game</div>
-        <div class="spotlight-card">
-            <p class="spotlight-label">🃏 Multiplayer · 4 Players · Bot Support</p>
-            <p class="spotlight-title">Tiến Lên</p>
-            <p class="spotlight-desc">
-                Vietnam's national card game — four players race to empty their hand by playing stronger combinations than the last. Free, ad-free, and playable in seconds. No account needed: just pick a username, share your 4-letter room code, and go. If you can't fill a lobby, bots jump in automatically.
-            </p>
-            <p class="spotlight-desc" style="margin-bottom:16px;">
-                Tiến Lên (also called Tiến Lên Mien Nam or Thirteen) is deceptively deep once you learn the bomb rules. New to the game? The built-in Assisted Practice Mode guides your plays so you can learn the rules as you go.
-            </p>
-            <a class="link" href="https://tannerplayz.com/tien-len/">Play Tiến Lên now</a>
-        </div>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">About this site</div>
-        <p class="about-blurb">
-            TannerPlayz is a personal project by Troy Boussarath, a high school student who decided that building a multiplayer game platform from scratch was a good use of his time. Every game here is designed, coded, and hosted entirely without game engines or templates — just a text editor and a lot of trial and error.
-        </p>
-        <p class="about-blurb">
-            The goal is simple: make games that are actually worth playing, keep the experience clean, and never show an ad. All games are free and always will be.
-        </p>
-        <a class="link-secondary" href="https://tannerplayz.com/about">Read more about the project</a>
-
-        <div class="divider"></div>
-
-        <footer>
-            <hr>
-            <p>Navigation:</p>
-            <nav>
-                <a href="https://tannerplayz.com">Home</a> |
-                <a href="https://tannerplayz.com/about">About</a> |
-                <a href="https://tannerplayz.com/games">Games</a> |
-                <a href="https://servers.tannerplayz.com">Servers</a>
-            </nav>
-            <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
-            <p>&copy; 2026 TannerPlayz</p>
-        </footer>
-    </div>
-    <script src="https://tannerplayz.com/script.js"></script>
+    </footer>
 </body>
 </html>
