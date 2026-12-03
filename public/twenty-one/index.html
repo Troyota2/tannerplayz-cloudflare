@@ -11,12 +11,14 @@
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
     <link rel="canonical" href="https://tannerplayz.com/twenty-one/">
-    <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="stylesheet" href="https://tannerplayz.com/style.css">
+    <meta name="theme-color" content="#0a0a14">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tp.css">
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script src="script.js" defer></script>
 </head>
@@ -2589,166 +2591,935 @@
 
 </style>
 
+<!-- Redesign layer (Dec 2026). Sits on top of the styles above: it changes how
+     things look, while the animations and layout hooks above keep working. -->
+<style id="tw-theme">
+    :root {
+        --bg-main: #07070d;
+        --footer-bg: #11112a;
+        --text-main: #c9cbe0;
+        --text-heading: #f4f4fb;
+        --accent-blue: #4f46e5;
+        --accent-hover: #818cf8;
+    }
+
+    .sr-only {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+
+    /* ---------- Page frame ---------- */
+    .content-wrapper { padding-top: 8px; padding-bottom: 72px; }
+    .divider { display: none; }
+    .tw-backlink .tw-arr { display: inline-block; transition: transform .2s ease; }
+    .tw-backlink:hover .tw-arr { transform: translateX(-5px); }
+    #screen-waiting, #screen-game, #screen-gameover { max-width: 1000px; margin: 0 auto; }
+
+    /* ---------- Shared controls ---------- */
+    .btn-primary, .btn-secondary {
+        width: 100%;
+        border-radius: 6px;
+        padding: 15px;
+        font-family: var(--tp-font-body);
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s, opacity .15s, background .15s;
+    }
+    .btn-primary { background: var(--tp-indigo); color: #fff; border: none; }
+    .btn-secondary { background: transparent; color: var(--tp-indigo-pale); border: 2px solid var(--tp-line); padding: 13px; }
+    .btn-primary:hover:not(:disabled), .btn-secondary:hover:not(:disabled),
+    .join-btn:hover:not(:disabled), .lobby-info-btn:hover, button.more-way:hover,
+    .killer-choice:hover, .mode-chip:hover, .trumps-fab:hover, .quick-rules-icon-btn:hover,
+    .killer-pick-btn:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 24px rgba(129, 140, 248, .55);
+    }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary:focus-visible, .btn-secondary:focus-visible, .join-btn:focus-visible,
+    .killer-choice:focus-visible, .killer-ban-btn:focus-visible, .more-way:focus-visible,
+    .lobby-info-btn:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+
+    .form-input {
+        width: 100%;
+        background: var(--tp-bg-deep);
+        border: 2px solid #2f3060;
+        border-radius: 6px;
+        padding: 14px 16px;
+        color: var(--tp-heading);
+        font-family: var(--tp-font-body);
+        font-size: 15px;
+    }
+    .form-input::placeholder { color: #6b6e8e; }
+    .form-input:focus { outline: none; border-color: var(--tp-indigo-light); box-shadow: 0 0 0 3px rgba(129, 140, 248, .3); }
+
+    .error-msg { color: #fca5a5; font-size: 13px; margin: 10px 0 0; }
+
+    .wip-badge {
+        font-family: var(--tp-font-body);
+        font-weight: 400;
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: #a5b4fc;
+        background: none;
+        border: 1px solid var(--tp-line);
+        border-radius: 4px;
+        padding: 3px 8px;
+    }
+
+    /* Killer icons come alive on hover (ban cards, game-over plaque) */
+    .ico-saw, .ico-chair, .ico-bolt, .ico-spark, .ico-ember { transform-box: fill-box; transform-origin: center; }
+    @keyframes tw-spin { to { transform: rotate(360deg); } }
+    @keyframes tw-flick { 0%, 100% { opacity: 1; } 50% { opacity: .1; } }
+    @keyframes tw-jolt { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1px, .5px); } 50% { transform: translate(1px, -.5px); } 75% { transform: translate(-.5px, -1px); } }
+    @keyframes tw-fizz { from { transform: scale(.7); opacity: .75; } to { transform: scale(1.5); opacity: 1; } }
+    @keyframes tw-ember { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--ex), var(--ey)); } }
+    .ico-bolt { opacity: .35; }
+    .ico-ember { opacity: 0; }
+    .tw-ico-host:hover .ico-saw { animation: tw-spin .5s linear infinite; }
+    .tw-ico-host:hover .ico-bolt { animation: tw-flick .22s steps(2) infinite; }
+    .tw-ico-host:hover .ico-bolt2 { animation-delay: .11s; }
+    .tw-ico-host:hover .ico-chair { animation: tw-jolt .1s linear infinite; }
+    .tw-ico-host:hover .ico-spark { animation: tw-fizz .15s ease-in-out infinite alternate; }
+    .tw-ico-host:hover .ico-ember { animation: tw-ember .45s ease-out infinite; }
+
+    /* ---------- Lobby ---------- */
+    .lobby-head { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; padding: 32px 0 36px; }
+    .lobby-title { display: flex; flex-direction: column; gap: 12px; }
+    .tw-eyebrow { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: 3px; color: var(--tp-indigo-light); }
+    .tw-eyebrow::before { content: ""; flex: none; width: 9px; height: 9px; background: var(--tp-indigo-light); box-shadow: 0 0 12px var(--tp-indigo-light); }
+    #screen-lobby h1 { font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 1; }
+    #screen-lobby h1 span { color: var(--tp-indigo-light); }
+    .lobby-info-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+    .lobby-info-btn {
+        background: transparent;
+        border: 2px solid var(--tp-line);
+        color: var(--tp-indigo-pale);
+        padding: 12px 20px;
+        border-radius: 6px;
+        font-family: var(--tp-font-body);
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s;
+    }
+
+    .username-panel { padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .username-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 14px; letter-spacing: 2px; color: var(--tp-heading); }
+    .username-panel .form-input { flex: 1 1 280px; width: auto; margin: 0; }
+
+    .lobby-paths { display: flex; flex-wrap: wrap; gap: 36px; align-items: flex-start; padding-top: 44px; }
+    .lobby-path { flex: 1 1 300px; }
+    .lobby-path-1 { transform: rotate(-1.6deg); }
+    .lobby-path-2 { transform: rotate(1.2deg); margin-top: 28px; }
+    .lobby-path-3 { transform: rotate(-.8deg); margin-top: 8px; }
+    .tp-card.lobby-path-card {
+        margin: 0;
+        border: none;
+        background: var(--tp-ivory);
+        padding: 38px 28px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .lobby-path-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .lobby-path-card h2 { font-weight: 900; font-size: 24px; color: var(--tp-ink); }
+    .lobby-path-card p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--tp-ink); }
+    .suit { font-size: 24px; color: var(--tp-ink); }
+    .suit-red { color: var(--tp-red); }
+    .lobby-path-card .btn-primary { margin-top: 6px; }
+    .join-row { display: flex; gap: 8px; margin: 0; }
+    #join-code-input {
+        flex: 1 1 0;
+        min-width: 0;
+        width: auto;
+        background: #fff;
+        border: 2px solid var(--tp-ink);
+        color: var(--tp-ink);
+        padding: 12px;
+        font-family: var(--tp-font-display);
+        font-weight: 800;
+        font-size: 16px;
+        letter-spacing: 6px;
+        text-align: center;
+        text-transform: uppercase;
+    }
+    #join-code-input::placeholder { color: #8b8798; letter-spacing: 4px; }
+    .join-btn {
+        background: var(--tp-ink);
+        color: var(--tp-ivory);
+        border: none;
+        padding: 12px 20px;
+        border-radius: 6px;
+        font-family: var(--tp-font-body);
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s;
+    }
+
+    .more-ways { display: flex; flex-direction: column; gap: 16px; padding-top: 56px; }
+    .more-ways h2 { font-weight: 900; font-size: 22px; letter-spacing: 1px; }
+    .lobby-wip-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .more-way {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        border-radius: 10px;
+        font-family: var(--tp-font-display);
+        font-weight: 800;
+        font-size: 15px;
+        text-align: left;
+    }
+    button.more-way { background: var(--tp-panel); border: 1px solid var(--tp-line); color: var(--tp-heading); cursor: pointer; transition: transform .12s, box-shadow .12s; }
+    .more-way-arrow { color: var(--tp-indigo-light); }
+    .more-way-wip { border: 1px dashed var(--tp-line); color: var(--tp-text-dim); }
+
+    /* ---------- Waiting room ---------- */
+    .waiting-layout { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; padding-top: 32px; }
+    .room-sticker { flex: 0 1 300px; transform: rotate(-2deg); margin: 0 auto; }
+    .room-card { padding: 36px 26px 24px; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+    .room-card-label { font-size: 11px; letter-spacing: 2px; color: var(--tp-ink-soft); }
+    .room-code-display {
+        font-family: var(--tp-font-display);
+        font-weight: 900;
+        font-size: 48px;
+        letter-spacing: 8px;
+        color: var(--tp-indigo);
+        background: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        line-height: 1.1;
+    }
+    .room-card-share { font-size: 12px; }
+    .room-card-players { border-top: 2px solid var(--tp-ink); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    #player-list { display: flex; flex-direction: column; gap: 8px; }
+    .player-slot { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0; background: none; border: none; font-size: 13px; font-weight: 700; color: var(--tp-ink); }
+    .avatar { width: 26px; height: 26px; flex: none; border-radius: 6px; background: var(--tp-ink); color: var(--tp-ivory); font-family: var(--tp-font-display); font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .player-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tp-ink); }
+    .player-name.bot-name::after { content: "BOT"; margin-left: 8px; font-size: 10px; letter-spacing: 1px; border: 1.5px solid var(--tp-ink); padding: 1px 6px; border-radius: 4px; }
+    .host-badge { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; background: var(--tp-indigo); color: #fff; padding: 3px 8px; border-radius: 4px; border: none; }
+
+    .waiting-panel { flex: 1 1 480px; min-width: 0; padding: 26px; display: flex; flex-direction: column; gap: 22px; }
+    .waiting-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    #start-btn { flex: 1 1 220px; width: auto; margin: 0; font-family: var(--tp-font-display); font-weight: 900; font-size: 15px; padding: 16px; }
+    #leave-lobby-btn { flex: 1 1 auto; width: auto; margin: 0; padding: 14px 22px; }
+    #waiting-for-opponent { text-align: center; padding: 8px 0; }
+    #waiting-for-opponent p { font-size: 13px; color: #a5a8c8; margin-top: 8px; }
+    .matchmaking-spinner circle { stroke: var(--tp-indigo-light); }
+
+    /* Ban a killer (Quick Match) */
+    .killer-vote-card { background: none; border: none; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+    .killer-vote-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; margin-bottom: 22px; }
+    .killer-vote-heading { font-weight: 900; font-size: 24px; color: var(--tp-heading); text-transform: none; letter-spacing: 0; margin: 0; }
+    .killer-vote-sub { font-size: 13px; margin-top: 6px; }
+    .killer-vote-countdown {
+        margin: 0;
+        background: var(--tp-bg-deep);
+        border: 2px solid var(--tp-indigo-light);
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-family: var(--tp-font-display);
+        font-weight: 900;
+        font-size: 15px;
+        color: var(--tp-heading);
+    }
+    .killer-vote-countdown:empty { display: none; }
+    .killer-vote-btn-row { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; padding: 8px 0; }
+    .killer-ban-btn {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 172px;
+        padding: 0;
+        margin: 0;
+        background: none;
+        border: none;
+        color: inherit;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    .killer-ban-btn:nth-child(1) { transform: rotate(-2deg); }
+    .killer-ban-btn:nth-child(2) { transform: rotate(1.5deg); }
+    .killer-ban-btn:nth-child(3) { transform: rotate(-1deg); }
+    .ban-face { padding: 30px 14px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .ban-face svg { width: 64px; height: 64px; }
+    .ban-face svg * { transform-box: fill-box; transform-origin: center; }
+    .ban-name { font-family: var(--tp-font-display); font-weight: 900; font-size: 17px; }
+    .ban-sub { font-size: 11px; color: var(--tp-ink-soft); }
+    .killer-ban-btn:hover:not(:disabled) { filter: drop-shadow(0 0 2px #818cf8) drop-shadow(0 0 12px rgba(129, 140, 248, .7)) drop-shadow(0 16px 20px rgba(0, 0, 0, .55)); }
+    .killer-ban-btn:hover:not(:disabled) .ico-saw { animation: tw-spin .5s linear infinite; }
+    .killer-ban-btn:hover:not(:disabled) .ico-bolt { animation: tw-flick .22s steps(2) infinite; }
+    .killer-ban-btn:hover:not(:disabled) .ico-bolt2 { animation-delay: .11s; }
+    .killer-ban-btn:hover:not(:disabled) .ico-chair { animation: tw-jolt .1s linear infinite; }
+    .killer-ban-btn:hover:not(:disabled) .ico-spark { animation: tw-fizz .15s ease-in-out infinite alternate; }
+    .killer-ban-btn:hover:not(:disabled) .ico-ember { animation: tw-ember .45s ease-out infinite; }
+    .killer-ban-btn:disabled { cursor: default; }
+    .killer-ban-btn:disabled:not(.banned) { opacity: .55; }
+    .killer-ban-btn.banned { filter: drop-shadow(0 0 1.5px #ef4444) drop-shadow(0 0 1.5px #ef4444) drop-shadow(0 0 10px rgba(239, 68, 68, .55)) drop-shadow(0 16px 20px rgba(0, 0, 0, .55)); }
+    .ban-stamp {
+        position: absolute;
+        top: 46%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-14deg) scale(1.6);
+        opacity: 0;
+        border: 4px solid #ef4444;
+        color: #ef4444;
+        border-radius: 6px;
+        padding: 4px 12px;
+        background: rgba(242, 238, 228, .88);
+        font-family: var(--tp-font-display);
+        font-weight: 900;
+        font-size: 22px;
+        letter-spacing: 3px;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: opacity .15s, transform .3s cubic-bezier(.3, 1.6, .5, 1);
+    }
+    .killer-ban-btn.banned .ban-stamp { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(1); }
+    .killer-vote-status { margin: 14px 0 0; text-align: center; font-size: 13px; color: #a5b4fc; }
+    .killer-vote-status:empty { display: none; }
+
+    /* Match settings (private room host) */
+    .settings-title { font-weight: 900; font-size: 17px; margin-bottom: 20px; }
+    .settings-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+    .settings-label { font-size: 11px; letter-spacing: 2px; color: #a5a8c8; text-transform: uppercase; }
+    .killer-choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .killer-choice {
+        background: transparent;
+        color: var(--tp-indigo-pale);
+        border: 2px solid var(--tp-line);
+        border-radius: 8px;
+        padding: 12px 6px;
+        font-family: var(--tp-font-display);
+        font-weight: 800;
+        font-size: 13px;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s, background .15s;
+    }
+    .killer-choice.selected { background: var(--tp-indigo); color: #fff; border-color: var(--tp-indigo-light); }
+    #game-mode-checkboxes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+    .mode-chip {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        margin: 0;
+        background: transparent;
+        color: var(--tp-indigo-pale);
+        border: 2px solid var(--tp-line);
+        border-radius: 999px;
+        padding: 9px 16px;
+        font-family: var(--tp-font-body);
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform .12s, box-shadow .12s, background .15s;
+    }
+    .mode-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .mode-chip.selected { background: var(--tp-ivory); color: var(--tp-ink); border-color: var(--tp-ivory); }
+    .mode-chip.selected::before { content: "✓\00a0"; }
+    .mode-chip:has(input:focus-visible) { outline: 3px solid var(--tp-indigo-light); outline-offset: 2px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 0 14px; }
+    .toggle-text { display: flex; flex-direction: column; gap: 3px; }
+    #bots-text, #timer-text { font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; color: var(--tp-heading); }
+    #bots-desc, #timer-desc { font-size: 11px; color: var(--tp-text); opacity: 1; margin: 0; }
+    .toggle { position: relative; flex: none; width: 52px; height: 30px; cursor: pointer; }
+    .toggle input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+    .toggle-track { position: absolute; inset: 0; border-radius: 15px; background: #1b1c3a; border: 2px solid var(--tp-line); transition: background .2s, border-color .2s; }
+    .toggle input:checked + .toggle-track { border-color: var(--tp-indigo-light); }
+    .toggle input:focus-visible + .toggle-track { outline: 3px solid var(--tp-indigo-light); outline-offset: 2px; }
+    .toggle-thumb { position: absolute; left: 5px; top: 5px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; pointer-events: none; }
+
+    /* ---------- Game screen ---------- */
+    #screen-game { padding-top: 12px; }
+    .game-card { background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; }
+
+    #match-info-bar { background: rgba(10, 10, 20, .9); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .match-info-row { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 10px; }
+    .match-info-stat {
+        flex: 0 0 auto;
+        min-width: 92px;
+        padding: 6px 18px;
+        border: none;
+        border-radius: 10px;
+        background: var(--tp-ivory);
+        color: var(--tp-ink);
+        text-align: center;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, .5);
+        transform: rotate(-2deg);
+        transition: transform .35s cubic-bezier(.2, .8, .3, 1);
+    }
+    .match-info-stat:nth-child(2) { background: var(--tp-indigo); color: #fff; transform: rotate(2deg); box-shadow: 0 0 22px rgba(99, 102, 241, .5); }
+    .match-info-stat.next-card-stat { background: var(--tp-bg-deep); border: 1px solid var(--tp-line); color: var(--tp-indigo-pale); transform: rotate(-1deg); box-shadow: none; }
+    .match-info-stat:hover { transform: rotate(0deg) translateY(-2px); }
+    .match-info-stat .stat-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--tp-ink-soft); opacity: 1; }
+    .match-info-stat:nth-child(2) .stat-label { color: #e0e7ff; }
+    .match-info-stat.next-card-stat .stat-label { color: #a5a8c8; }
+    .match-info-stat .stat-value { font-family: var(--tp-font-display); font-weight: 900; font-size: 28px; line-height: 1.1; color: inherit; }
+    .next-card-slot { background: repeating-linear-gradient(45deg, #4f46e5 0 5px, #3730a3 5px 10px); border: 2px solid var(--tp-ivory); border-radius: 5px; color: var(--tp-ivory); font-family: var(--tp-font-display); }
+    .next-card-slot.empty-deck { background: transparent; border: 2px dashed var(--tp-line); }
+    .turn-indicator { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #a5b4fc; text-align: center; margin: 0 0 8px; }
+    .timer-bar-wrap { height: 8px; border-radius: 4px; background: #1b1c3a; border: none; overflow: hidden; }
+    .timer-bar-fill { background: var(--tp-indigo-light); box-shadow: 0 0 12px var(--tp-indigo-light); border-radius: 4px; }
+    .blitz-timer-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #a5a8c8; }
+
+    .tutorial-instruction-card { background: var(--tp-panel); border-color: var(--tp-indigo-light); }
+    .tutorial-step-count { color: var(--tp-indigo-light); letter-spacing: 2px; }
+    .tutorial-instruction-text { color: var(--tp-heading); }
+    .tutorial-exit-btn { font-family: var(--tp-font-body); letter-spacing: 1px; }
+
+    /* Killer status */
+    #killer-status-bar .trump-section-header { cursor: pointer; }
+    #killer-status-bar .hand-owner-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; letter-spacing: 2px; color: var(--tp-heading); opacity: 1; }
+    .collapse-icon { color: var(--tp-indigo-light); }
+    .killer-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--tp-indigo-light); margin: 14px 0 12px; }
+    .killer-label-icon { width: 18px; height: 18px; vertical-align: -3px; }
+
+    .saw-danger-labels { margin: 0 2px; font-size: 12px; }
+    .saw-danger-left, .saw-danger-right { color: #a5a8c8; opacity: 1; }
+    .saw-danger-left.critical, .saw-danger-right.critical { color: #fca5a5; }
+    .saw-track {
+        height: 6px;
+        border-radius: 3px;
+        margin: 26px 16px 0;
+        background:
+            linear-gradient(#8b8da8, #8b8da8) center / 2px 24px no-repeat,
+            repeating-linear-gradient(90deg, #2f3060 0 calc(5% - 2px), transparent calc(5% - 2px) 5%);
+        overflow: visible;
+    }
+    .saw-track::before, .saw-track::after {
+        content: "✕";
+        position: absolute;
+        top: 50%;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        background: #5b1d24;
+        border: 2px solid var(--tp-red);
+        color: #fca5a5;
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform: translate(-50%, -50%);
+    }
+    .saw-track::before { left: 0; }
+    .saw-track::after { left: 100%; }
+    .saw-marker { width: 36px; height: 36px; background: none; border: none; z-index: 1; cursor: pointer; filter: drop-shadow(0 0 8px rgba(129, 140, 248, .8)); }
+    .saw-marker svg { width: 36px; height: 36px; color: inherit; }
+    .saw-marker:hover svg { animation: tw-spin .5s linear infinite; }
+    .saw-labels { margin-top: 24px; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--tp-heading); }
+
+    .chair-player-header, .bomb-player-header { font-size: 12px; margin-bottom: 8px; }
+    .chair-player-header span:first-child, .bomb-player-header span:first-child { font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--tp-heading); }
+    .chair-charge-count, .bomb-wire-count { font-family: var(--tp-font-display); font-weight: 900; font-size: 14px; color: var(--tp-heading); opacity: 1; }
+    .chair-charge-count.danger, .bomb-wire-count.danger { color: #fca5a5; }
+    .voltage-panel { gap: 4px; }
+    .voltage-segment { height: 26px; border-radius: 4px; background: #1b1c3a; border: 1px solid var(--tp-panel-border); }
+    .voltage-segment:nth-child(n+14):not(.charged) { background: #2a1218; border-color: #7f1d1d; }
+    .voltage-segment.charged { border-color: transparent; }
+    @keyframes tw-zap2 { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.3px, 1px); } 50% { transform: translate(1.3px, -1px); } 75% { transform: translate(-1px, -1.3px); } }
+    @keyframes tw-zap3 { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-2px, 1.5px) rotate(-2deg); } 50% { transform: translate(2px, -1.5px) rotate(2deg); } 75% { transform: translate(-1.5px, -2px) rotate(-1deg); } }
+    @keyframes tw-zap4 { 0%, 100% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(-3px, 2px) rotate(-4deg); } 50% { transform: translate(3px, -2px) rotate(4deg); } 75% { transform: translate(-2px, -3px) rotate(-3deg); } }
+    .voltage-panel .voltage-segment:hover { animation: tw-zap4 .17s linear infinite; filter: brightness(1.5); }
+    .voltage-panel .voltage-segment:hover + .voltage-segment,
+    .voltage-panel .voltage-segment:has(+ .voltage-segment:hover) { animation: tw-zap3 .15s linear infinite; }
+    .voltage-panel .voltage-segment:hover + .voltage-segment + .voltage-segment,
+    .voltage-panel .voltage-segment:has(+ .voltage-segment + .voltage-segment:hover) { animation: tw-zap2 .13s linear infinite; }
+
+    .wire-backing {
+        border: 2px solid #2f3060;
+        border-radius: 12px;
+        padding: 16px 16px;
+        background:
+            linear-gradient(#4b4d80, #2f3060) top / 100% 8px no-repeat,
+            linear-gradient(#2f3060, #4b4d80) bottom / 100% 8px no-repeat,
+            #0c0c1c;
+        transition: border-color .2s, box-shadow .2s;
+    }
+    @keyframes tw-fuse { 0%, 100% { border-color: #2f3060; box-shadow: none; } 50% { border-color: #c62f3a; box-shadow: 0 0 22px rgba(198, 47, 58, .55); } }
+    .wire-backing:hover { animation: tw-fuse 1s ease-in-out infinite; }
+    .wire-panel { height: 52px; }
+    .strike-track { gap: 10px; justify-content: center; }
+    .strike-slot { flex: none; width: 32px; height: 32px; border-radius: 50%; background: none; border: 2px dashed #5b5d92; }
+    .strike-slot.final-strike { border-color: #7f1d1d; }
+    .strike-slot.triggered { background: var(--tp-red); border: 2px solid var(--tp-red); box-shadow: 0 0 12px rgba(198, 47, 58, .7); }
+    .strike-slot .strike-slot-icon svg { color: #fff; }
+    .bomb-strike-caption { font-size: 12px; color: #a5a8c8; opacity: 1; margin: 0 0 14px; }
+
+    /* Hands */
+    #hands-card { background: transparent; border: none; padding: 10px 0; }
+    .hand-owner-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--tp-heading); opacity: 1; }
+    .opponent-trump-badge { font-family: var(--tp-font-body); font-size: 11px; letter-spacing: 1px; text-transform: none; color: var(--tp-indigo-pale); }
+    .disconnected-badge { font-family: var(--tp-font-body); color: #fca5a5; border-color: #7f1d1d; }
+    #hands-card .divider-line { height: 2px; border: none; margin: 20px 0; background: repeating-linear-gradient(90deg, #3b3d6b 0 12px, transparent 12px 22px); opacity: 1; }
+    .hand-row { gap: 12px; min-height: 116px; padding: 6px 2px; }
+    .card {
+        width: 78px;
+        height: 108px;
+        border-radius: 9px;
+        border: none;
+        background: var(--tp-ivory);
+        color: var(--tp-ink);
+        font-family: var(--tp-font-display);
+        font-weight: 900;
+        font-size: 36px;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, .5);
+        transition: transform .35s cubic-bezier(.2, .8, .3, 1);
+    }
+    .hand-row .card:nth-child(odd) { transform: rotate(-2deg); }
+    .hand-row .card:nth-child(even) { transform: rotate(1.5deg); }
+    .hand-row .card:hover { transform: rotate(0deg) translateY(-2px); }
+    .card[data-v]::before { content: attr(data-v); position: absolute; top: 6px; left: 8px; font-size: 13px; line-height: 1; }
+    .card.own-hidden { border: none; outline: 3px dashed var(--tp-indigo-light); outline-offset: 3px; }
+    .card.hidden-card { background: repeating-linear-gradient(45deg, #4f46e5 0 8px, #3730a3 8px 16px); border: 3px solid var(--tp-ivory); color: var(--tp-ivory); font-size: 18px; }
+    .card.hidden-card::before { content: "TP"; }
+    .flip-card { background: none; box-shadow: none; }
+    .flip-card-back { background: repeating-linear-gradient(45deg, #4f46e5 0 8px, #3730a3 8px 16px); border: 3px solid var(--tp-ivory); border-radius: 9px; }
+    .flip-card-front { background: var(--tp-ivory); color: var(--tp-ink); border: none; border-radius: 9px; font-family: var(--tp-font-display); font-weight: 900; font-size: 36px; box-shadow: 0 10px 22px rgba(0, 0, 0, .5); }
+    .loser-card-front { background: var(--tp-red); color: #fff; }
+    @keyframes cardDrawGlow { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 30% { box-shadow: 0 0 0 3px #818cf8, 0 0 22px 6px rgba(129, 140, 248, .8); } 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } }
+    @keyframes cardRevealGlow { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 40% { box-shadow: 0 0 22px 6px rgba(129, 140, 248, .85); } 100% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } }
+    @keyframes trumpMoveHighlight { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, 0); } 15% { box-shadow: 0 0 0 3px #818cf8, 0 0 18px 6px rgba(129, 140, 248, .8); } 100% { box-shadow: 0 10px 22px rgba(0, 0, 0, .5); } }
+    .hand-value { margin-top: 12px; }
+    .hand-value-num { font-family: var(--tp-font-display); font-weight: 900; font-size: 20px; color: var(--tp-indigo-light); }
+    .hand-value-num.outcome-win { color: #c7d2fe; text-shadow: 0 0 20px #818cf8; }
+    .hand-value-num.outcome-lose { color: var(--tp-text-dim); text-shadow: none; opacity: .6; }
+    .hand-value-num.outcome-tie { color: var(--tp-ivory); text-shadow: none; }
+    .standing-tag { font-family: var(--tp-font-body); letter-spacing: 1px; }
+
+    /* Trump cards */
+    .trump-card { background: #1e1b4b; border: 2px solid var(--tp-indigo-light); border-radius: 9px; color: #e0e7ff; }
+    .trump-card:hover { border-color: #c7d2fe; }
+    .trump-card.table-trump { background: #1e1b4b; border-color: var(--tp-indigo-light); }
+    .trump-card.mini { border-width: 1.5px; }
+    .trump-icon { color: #e0e7ff; }
+    .trump-card-label { font-family: var(--tp-font-display); font-weight: 800; letter-spacing: .5px; color: #e0e7ff; }
+    #my-trumps .trump-card { transition: transform .12s; }
+    #my-trumps .trump-card:nth-child(4n+1) { transform: rotate(-3deg); }
+    #my-trumps .trump-card:nth-child(4n+2) { transform: rotate(-1deg); }
+    #my-trumps .trump-card:nth-child(4n+3) { transform: rotate(2deg); }
+    #my-trumps .trump-card:nth-child(4n+4) { transform: rotate(4deg); }
+    #my-trumps .trump-card:hover, #my-trumps .trump-card.expanded { transform: translateY(-8px) rotate(0deg); }
+    .trump-empty-text { color: var(--tp-text-dim); font-size: 12px; }
+    .trumps-drawer { background: var(--tp-panel); border-top: 2px solid var(--tp-indigo-light); }
+    .trumps-drawer .hand-owner-label { font-size: 13px; letter-spacing: 2px; }
+    .trumps-drawer-close { color: var(--tp-indigo-pale); }
+    .trump-desc-popover { background: var(--tp-bg-deep); border: 2px solid var(--tp-indigo-light); color: #e0e7ff; font-family: var(--tp-font-body); border-radius: 8px; }
+    .trump-desc-title { font-family: var(--tp-font-display); color: #fff; letter-spacing: .5px; }
+    .trump-flash-label { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 2px; }
+    .trump-toast { background: var(--tp-panel); border: 2px solid var(--tp-indigo-light); color: #e0e7ff; font-family: var(--tp-font-body); }
+    .trump-toast.error-toast, .trump-toast.toast-fail { border-color: #ef4444; color: #fecaca; background: #1b0b0f; }
+
+    /* Round banner */
+    .round-banner { font-family: var(--tp-font-display); font-weight: 900; font-size: 30px; letter-spacing: 3px; }
+    .round-banner.win { color: #c7d2fe; text-shadow: 0 0 30px rgba(99, 102, 241, .9), 0 2px 0 #1e1b4b; }
+    .round-banner.lose { color: #fecaca; text-shadow: 0 0 30px rgba(239, 68, 68, .7), 0 2px 0 #1b0b0f; }
+    .round-banner.tie { color: var(--tp-ivory); text-shadow: 0 0 24px rgba(242, 238, 228, .4), 0 2px 0 #1b1b2f; }
+    .round-suspense-text { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 3px; }
+
+    /* Action bar: HIT and STAND are equals, and pulse while it's your turn */
+    .action-bar {
+        background: rgba(10, 10, 20, .92);
+        border: 1px solid var(--tp-panel-border);
+        border-radius: 12px 12px 0 0;
+        padding-top: 14px;
+    }
+    .trumps-fab-row { gap: 10px; }
+    .trumps-fab {
+        background: #1e1b4b;
+        border: 2px solid var(--tp-indigo-light);
+        color: #e0e7ff;
+        font-family: var(--tp-font-display);
+        font-weight: 800;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        transition: transform .12s, box-shadow .12s;
+    }
+    .trumps-fab-ring rect { stroke: #c7d2fe; }
+    .quick-rules-icon-btn { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); transition: transform .12s, box-shadow .12s; }
+    .forfeit-btn { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); font-family: var(--tp-font-body); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; transition: border-color .15s, color .15s; }
+    .forfeit-btn:hover { border-color: #ef4444; color: #fecaca; }
+    .guess-row .form-input { font-family: var(--tp-font-display); font-weight: 800; }
+    .action-bar-row { display: flex; gap: 14px; }
+    .action-bar-row button {
+        flex: 1;
+        height: 76px;
+        padding: 0;
+        border: none;
+        border-radius: 12px;
+        font-family: var(--tp-font-display);
+        font-weight: 900;
+        font-size: 24px;
+        letter-spacing: 3px;
+    }
+    #hit-btn { background: linear-gradient(#6366f1, #4f46e5); color: #fff; }
+    #stand-btn { background: var(--tp-ivory); color: var(--tp-ink); }
+    @keyframes tw-ready { 0%, 100% { box-shadow: 0 0 0 2px #818cf8, 0 0 18px rgba(99, 102, 241, .45); } 50% { box-shadow: 0 0 0 3px #a5b4fc, 0 0 36px rgba(99, 102, 241, .85); } }
+    .action-bar-row button:not(:disabled) { animation: tw-ready 1.6s ease-in-out infinite; }
+    .action-bar-row button.tutorial-button-highlight:not(:disabled) { animation: tutorialButtonPulse 1.3s ease-in-out infinite; }
+    #hit-btn:disabled, #stand-btn:disabled { background: #151630; color: #4b4d80; opacity: 1; animation: none; transform: none; box-shadow: inset 0 0 0 2px #2a2b55; cursor: not-allowed; }
+
+    .danger-vignette { mix-blend-mode: normal; }
+    .death-flash-overlay.show-chair { background: radial-gradient(ellipse at center, rgba(129, 140, 248, .5) 0%, rgba(30, 27, 75, .94) 100%); }
+    .death-flash-overlay.show-win { background: radial-gradient(ellipse at center, rgba(129, 140, 248, .45) 0%, rgba(49, 46, 129, .9) 100%); }
+
+    /* ---------- Game over: the bolted steel plaque ---------- */
+    .plaque {
+        position: relative;
+        max-width: 400px;
+        margin: 48px auto 0;
+        padding: 42px 36px 32px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        color: #d4d6e4;
+        background:
+            repeating-linear-gradient(90deg, rgba(255, 255, 255, .03) 0 1px, transparent 1px 4px),
+            linear-gradient(160deg, #4d5169 0%, #2e3148 55%, #1f2135 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .07), 0 20px 40px rgba(0, 0, 0, .6);
+        animation: tw-slam .45s cubic-bezier(.3, 1.4, .5, 1) backwards;
+    }
+    @keyframes tw-slam { from { transform: translateY(-40px) scale(1.04); opacity: 0; } }
+    .plaque.plaque-dead { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -2px 0 rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(239, 68, 68, .25), 0 20px 40px rgba(0, 0, 0, .6), 0 0 36px rgba(198, 47, 58, .35); }
+    .bolt {
+        position: absolute;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background:
+            linear-gradient(var(--a, 35deg), transparent 42%, #2a2c3d 42% 58%, transparent 58%),
+            radial-gradient(circle at 35% 30%, #f2f3f7 0%, #a9acbd 45%, #5d6074 100%);
+        box-shadow: 0 0 0 2px rgba(0, 0, 0, .35), inset 0 -1px 1px rgba(0, 0, 0, .4), 0 1px 1px rgba(255, 255, 255, .15);
+    }
+    .bolt-tl { top: 12px; left: 12px; --a: 35deg; }
+    .bolt-tr { top: 12px; right: 12px; --a: -25deg; }
+    .bolt-bl { bottom: 12px; left: 12px; --a: 80deg; }
+    .bolt-br { bottom: 12px; right: 12px; --a: 10deg; }
+    #gameover-plaque .gameover-badge { align-self: center; width: 72px; height: 72px; margin: 0; padding: 0; background: none; border: none; box-shadow: none; color: inherit; }
+    #gameover-plaque .gameover-badge svg { width: 72px; height: 72px; display: block; }
+    #gameover-plaque.plaque-dead .gameover-badge svg { filter: drop-shadow(0 0 8px rgba(252, 165, 165, .55)); }
+    #gameover-plaque .gameover-badge svg * { transform-box: fill-box; transform-origin: center; }
+    #gameover-plaque:hover .ico-saw { animation: tw-spin .5s linear infinite; }
+    #gameover-plaque:hover .ico-bolt { animation: tw-flick .22s steps(2) infinite; }
+    #gameover-plaque:hover .ico-bolt2 { animation-delay: .11s; }
+    #gameover-plaque:hover .ico-chair { animation: tw-jolt .1s linear infinite; }
+    #gameover-plaque:hover .ico-spark { animation: tw-fizz .15s ease-in-out infinite alternate; }
+    #gameover-plaque:hover .ico-ember { animation: tw-ember .45s ease-out infinite; }
+    #gameover-plaque .gameover-headline {
+        margin: 0;
+        text-align: center;
+        font-family: var(--tp-font-display);
+        font-weight: 900;
+        font-size: 32px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #a5b4fc;
+        text-shadow: 0 -1px 0 rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 255, 255, .12);
+    }
+    #gameover-plaque .gameover-headline.lose { color: #ef4444; }
+    #gameover-plaque .gameover-sub { margin: 0; text-align: center; font-size: 13px; color: #d4d6e4; }
+    #gameover-plaque .gameover-stats { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; padding: 0; background: none; border: none; }
+    #gameover-plaque .gameover-stat-row { display: flex; justify-content: space-between; gap: 12px; padding: 0 0 8px; font-size: 13px; border: none; border-bottom: 1px dashed rgba(255, 255, 255, .14); background: none; }
+    #gameover-plaque .gameover-stat-row span:first-child { color: #9ea1b8; }
+    #gameover-plaque .gameover-stat-row span:last-child { color: #f4f4fb; font-weight: 700; }
+    .gameover-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .gameover-actions .btn-primary, .gameover-actions .btn-secondary { flex: 1; margin: 0; }
+    .gameover-actions .btn-secondary { color: #e0e7ff; border-color: #6b6e8e; }
+    .plaque-dead .gameover-actions .btn-primary { background: #ef4444; color: #1b0b0f; }
+    .plaque-dead .gameover-actions .btn-secondary { color: #fecaca; border-color: #7f1d1d; }
+    .gameover-kofi { margin: 4px 0 0; text-align: center; font-size: 12px; color: #9ea1b8; }
+
+    /* ---------- Pop-ups ---------- */
+    .killer-pick-modal, .confirm-modal, .htp-modal, .qr-strip { background: var(--tp-panel); border: 1px solid var(--tp-line); border-radius: 14px; color: var(--tp-text); box-shadow: 0 24px 60px rgba(0, 0, 0, .7); }
+    .killer-pick-title, .confirm-modal-title, .htp-modal-title, .qr-strip-title { font-family: var(--tp-font-display); font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--tp-heading); }
+    .killer-pick-btn { background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale); border-radius: 8px; font-family: var(--tp-font-display); font-weight: 800; transition: transform .12s, box-shadow .12s; }
+    .forfeit-confirm-btn { background: #ef4444; color: #1b0b0f; }
+    .htp-section-label { color: var(--tp-indigo-light); letter-spacing: 2px; }
+    .htp-modal-close, .qr-strip-close { color: var(--tp-indigo-pale); }
+    .qr-strip-list b, .htp-section b { color: var(--tp-heading); }
+
+    /* ---------- About this game (below the game) ---------- */
+    .content-wrapper > h2 { margin: 80px 0 20px; font-weight: 900; font-size: 28px; letter-spacing: 1px; text-transform: uppercase; }
+    .content-wrapper > p { line-height: 1.75; }
+    .why-section { background: var(--tp-panel); border: 1px solid var(--tp-panel-border); border-radius: 14px; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .why-section h3 { font-weight: 900; font-size: 18px; margin: 0; }
+    .why-section p { margin: 0; font-size: 14px; line-height: 1.75; }
+    .feature-pill { background: none; border: 1.5px solid var(--tp-line); color: var(--tp-indigo-pale); border-radius: 4px; font-size: 11px; letter-spacing: 1px; padding: 4px 10px; }
+    .rules-section-label { font-family: var(--tp-font-display); font-weight: 800; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--tp-indigo-light); }
+    .rule-list li { line-height: 1.7; }
+    .kw { color: var(--tp-indigo-pale); font-weight: 700; }
+    .rules-divider-line { height: 2px; border: none; background: repeating-linear-gradient(90deg, #3b3d6b 0 12px, transparent 12px 22px); opacity: .6; }
+    .win-card { background: var(--tp-ivory); color: var(--tp-ink); border: none; transform: rotate(-1deg); box-shadow: 0 16px 30px rgba(0, 0, 0, .5); }
+    .win-card .rules-section-label { color: var(--tp-indigo); }
+    .win-card .win-title { font-family: var(--tp-font-display); font-weight: 900; color: var(--tp-ink); }
+    .win-card .win-sub { color: var(--tp-ink-soft); }
+
+    /* ---------- Phones ---------- */
+    @media (max-width: 640px) {
+        .lobby-head { padding: 20px 0 28px; }
+        .lobby-paths { gap: 28px; padding-top: 28px; }
+        .lobby-path-2, .lobby-path-3 { margin-top: 0; }
+        .waiting-layout { padding-top: 20px; gap: 32px; }
+        .room-sticker { flex-basis: 100%; max-width: 320px; }
+        .waiting-panel { flex-basis: 100%; padding: 20px; }
+        .killer-ban-btn { width: 150px; }
+        .match-info-row { gap: 10px; }
+        .match-info-stat { min-width: 72px; padding: 5px 12px; }
+        .match-info-stat .stat-value { font-size: 22px; }
+        .saw-track { margin-left: 14px; margin-right: 14px; }
+        .hand-row { gap: 8px; min-height: 84px; }
+        .card { width: 56px; height: 78px; font-size: 26px; }
+        .flip-card-front { font-size: 26px; }
+        .card[data-v]::before { top: 4px; left: 6px; font-size: 10px; }
+        .card.hidden-card { font-size: 14px; }
+        .action-bar-row button { height: 62px; font-size: 20px; }
+        .plaque { padding: 40px 24px 28px; }
+        #gameover-plaque .gameover-headline { font-size: 26px; }
+        .content-wrapper > h2 { font-size: 22px; margin-top: 64px; }
+    }
+    @media (max-width: 400px) {
+        .card { width: 50px; height: 70px; font-size: 22px; }
+        .flip-card-front { font-size: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .action-bar-row button:not(:disabled) { animation: none; box-shadow: 0 0 0 3px #a5b4fc; }
+        .plaque { animation: none; }
+    }
+</style>
+
 <body>
-    <div class="content-wrapper">
-        <h1>Twenty One</h1>
-        <div class="nav-pill-row">
-            <a class="nav-pill" href="https://tannerplayz.com/games">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                Back to Games
-            </a>
-            <a class="nav-pill" target="_blank" href="https://servers.tannerplayz.com/twenty-one">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg>
-                Server Status
-            </a>
-        </div>
+    <div class="tp-stripe"></div>
+
+    <header class="tp-wrap tp-header">
+        <a class="tp-logo" href="https://tannerplayz.com" aria-label="TannerPlayz home">
+            <span class="tp-logo-mark" aria-hidden="true">TP</span>
+            <span class="tp-logo-word">TANNERPLAYZ</span>
+        </a>
+        <nav class="tp-nav" aria-label="Main">
+            <a class="tw-backlink" href="https://tannerplayz.com/games"><span class="tw-arr">←</span> ALL GAMES</a>
+            <a href="https://servers.tannerplayz.com/twenty-one" target="_blank">SERVER STATUS</a>
+        </nav>
+    </header>
+
+    <div class="tp-wrap content-wrapper">
 
         <div id="game-root">
 
             <!-- LOBBY SCREEN -->
             <div class="screen active" id="screen-lobby">
-                <div class="divider"></div>
-                <div class="game-card">
-                    <p class="lobby-subtitle"><strong>Blackjack duel with killers &amp; trump cards &bull; 2 players</strong></p>
+                <div class="lobby-head">
+                    <div class="lobby-title">
+                        <p class="tw-eyebrow">BLACKJACK DUEL · KILLERS &amp; TRUMP CARDS · 2 PLAYERS</p>
+                        <h1 class="tp-glow">TWENTY <span>ONE</span></h1>
+                    </div>
                     <div class="lobby-info-row">
-                        <button class="lobby-info-btn" id="how-to-play-btn" type="button">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                            How to Play
-                        </button>
-                        <button class="lobby-info-btn" id="quick-rules-lobby-btn" type="button">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
-                            Quick Rules
-                        </button>
+                        <button class="lobby-info-btn" id="how-to-play-btn" type="button">HOW TO PLAY</button>
+                        <button class="lobby-info-btn" id="quick-rules-lobby-btn" type="button">QUICK RULES</button>
                     </div>
-                    <label class="form-label">Your username</label>
-                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" />
+                </div>
 
-                    <p class="error-msg" id="lobby-error"></p>
+                <div class="tp-panel username-panel">
+                    <label class="username-label" for="username-input">YOUR USERNAME</label>
+                    <input class="form-input" id="username-input" type="text" placeholder="Enter a username..." maxlength="20" autocomplete="nickname" />
+                </div>
+                <p class="error-msg" id="lobby-error"></p>
 
-                    <div class="divider-line"></div>
-                    <div class="lobby-path-card lobby-path-match">
-                        <p class="lobby-path-title">Quick Match</p>
-                        <p class="lobby-path-desc">Get matched with another player instantly. Standard rules, no game modes — you'll both vote to ban a killer before the match starts.</p>
-                        <button class="btn-primary" id="find-match-btn">Find match</button>
-                    </div>
-
-                    <div class="lobby-path-card lobby-path-private">
-                        <p class="lobby-path-title">Private Room</p>
-                        <p class="lobby-path-desc">Play with a friend. You control the killer, game modes, bots, and timer once you're both in the room.</p>
-                        <button class="btn-primary" id="create-btn">Create private room</button>
-                        <div class="join-row" style="margin-top:10px;">
-                            <input class="form-input" id="join-code-input" type="text" placeholder="Have a code? Join..." maxlength="4" />
-                            <button class="join-btn" id="join-btn">Join</button>
+                <div class="lobby-paths">
+                    <div class="tp-sticker tp-sticker-hero lobby-path lobby-path-1">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>QUICK MATCH</h2><span class="suit suit-red" aria-hidden="true">♥</span></div>
+                            <p>Get matched with another player instantly. Standard rules, no game modes. You'll both vote to ban a killer before the match starts.</p>
+                            <button class="btn-primary" id="find-match-btn">Find match</button>
                         </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
                     </div>
 
-                    <div class="lobby-path-card lobby-path-bot">
-                        <p class="lobby-path-title">Play vs Bot</p>
-                        <p class="lobby-path-desc">Nobody around? Jump straight into a solo match against the computer.</p>
-                        <button class="btn-secondary" id="play-bot-btn">Play against bot</button>
+                    <div class="tp-sticker lobby-path lobby-path-2">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>PRIVATE ROOM</h2><span class="suit" aria-hidden="true">♠</span></div>
+                            <p>Play with a friend. You pick the killer, game modes, bots and timer once you're both in the room.</p>
+                            <button class="btn-primary" id="create-btn">Create room</button>
+                            <div class="join-row">
+                                <label class="sr-only" for="join-code-input">Room code</label>
+                                <input class="form-input" id="join-code-input" type="text" placeholder="CODE" maxlength="4" autocomplete="off" />
+                                <button class="join-btn" id="join-btn">Join</button>
+                            </div>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
                     </div>
 
-                    <div class="divider-line"></div>
-                    <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">More ways to play</p>
+                    <div class="tp-sticker lobby-path lobby-path-3">
+                        <div class="tp-card lobby-path-card">
+                            <div class="lobby-path-head"><h2>VS BOT</h2><span class="suit suit-red" aria-hidden="true">♦</span></div>
+                            <p>Nobody around? Jump straight into a solo match against the computer.</p>
+                            <button class="btn-primary" id="play-bot-btn">Play vs bot</button>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                </div>
+
+                <div class="more-ways">
+                    <h2>MORE WAYS TO PLAY</h2>
                     <div class="lobby-wip-row">
-                        <button class="btn-secondary" id="tutorial-basics-btn" style="flex:1;min-width:100px;">Tutorial</button>
-                        <button class="btn-secondary lobby-wip-btn" disabled>Ranked <span class="wip-badge">WIP</span></button>
-                        <button class="btn-secondary lobby-wip-btn" disabled>Daily Mode <span class="wip-badge">WIP</span></button>
+                        <button class="more-way" id="tutorial-basics-btn" type="button"><span>Tutorial</span><span class="more-way-arrow">→</span></button>
+                        <div class="more-way more-way-wip"><span>Ranked</span><span class="wip-badge">WIP</span></div>
+                        <div class="more-way more-way-wip"><span>Daily Mode</span><span class="wip-badge">WIP</span></div>
                     </div>
                 </div>
             </div>
 
             <!-- WAITING ROOM SCREEN -->
             <div class="screen" id="screen-waiting">
-                <div class="divider"></div>
-                <div class="game-card">
-                    <div style="text-align:center;margin-bottom:1.25rem;">
-                        <p style="font-size:13px;color:var(--text-main);margin-bottom:4px;">Room code</p>
-                        <div class="room-code-display" id="display-room-code">----</div>
-                        <p style="font-size:12px;color:var(--text-main);">Share this code with a friend</p>
-                    </div>
-                    <div class="divider-line"></div>
-                    <p style="font-size:13px;color:var(--text-main);margin-bottom:10px;">Players (<span id="player-count">1</span>/2)</p>
-                    <div id="player-list"></div>
-
-                    <div class="divider-line"></div>
-
-                    <div id="killer-vote-section" class="killer-vote-card" style="display:none;">
-                        <p class="killer-vote-heading">Ban a Killer</p>
-                        <p style="font-size:12px;color:var(--text-main);opacity:0.75;margin:0 0 12px;">Each player secretly bans one killer. Whichever one nobody banned is used.</p>
-                            <div class="killer-vote-btn-row">
-                                <button class="killer-ban-btn" data-killer="saw"><span class="killer-ban-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg></span> The Saw</button>
-                                <button class="killer-ban-btn" data-killer="chair"><span class="killer-ban-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg></span> The Chair</button>
-                                <button class="killer-ban-btn" data-killer="bomb"><span class="killer-ban-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg></span> The Bomb</button>
+                <div class="waiting-layout">
+                    <div class="tp-sticker tp-sticker-hero room-sticker">
+                        <div class="tp-card room-card">
+                            <span class="room-card-label">ROOM CODE</span>
+                            <div class="room-code-display" id="display-room-code">----</div>
+                            <span class="room-card-share">Share this code with a friend</span>
+                            <div class="room-card-players">
+                                <span class="room-card-label">PLAYERS (<span id="player-count">1</span>/2)</span>
+                                <div id="player-list"></div>
                             </div>
-                        <p style="font-size:12px;color:var(--text-main);opacity:0.8;margin:10px 0 0;" id="killer-vote-status"></p>
-                        <p class="killer-vote-countdown" id="killer-vote-timer"></p>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
                     </div>
 
-                    <div id="waiting-for-opponent" style="display:none;text-align:center;padding:8px 0;">
-                        <svg class="matchmaking-spinner" viewBox="0 0 44 44">
-                            <circle cx="22" cy="22" r="18" pathLength="100"></circle>
-                        </svg>
-                        <p style="font-size:13px;color:var(--text-main);opacity:0.7;margin-top:6px;">Waiting for an opponent to join...</p>
+                    <div class="tp-panel waiting-panel">
+                        <div id="killer-vote-section" class="killer-vote-card" style="display:none;">
+                            <div class="killer-vote-head">
+                                <div>
+                                    <h2 class="killer-vote-heading">BAN A KILLER</h2>
+                                    <p class="killer-vote-sub">Each player secretly bans one killer. Whichever one nobody banned is used.</p>
+                                </div>
+                                <p class="killer-vote-countdown" id="killer-vote-timer"></p>
+                            </div>
+                            <div class="killer-vote-btn-row">
+                                <button class="killer-ban-btn tp-sticker" data-killer="saw" type="button">
+                                    <span class="tp-card ban-face">
+                                        <svg class="ico-saw" viewBox="0 0 40 40" aria-hidden="true"><polygon points="37.0,20.0 32.1,23.2 34.7,28.5 28.8,28.8 28.5,34.7 23.2,32.1 20.0,37.0 16.8,32.1 11.5,34.7 11.2,28.8 5.3,28.5 7.9,23.2 3.0,20.0 7.9,16.8 5.3,11.5 11.2,11.2 11.5,5.3 16.8,7.9 20.0,3.0 23.2,7.9 28.5,5.3 28.8,11.2 34.7,11.5 32.1,16.8" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#1e1b4b"/></svg>
+                                        <span class="ban-name">THE SAW</span>
+                                        <span class="ban-sub">A shared tug-of-war</span>
+                                        <span class="ban-stamp" aria-hidden="true">BANNED</span>
+                                    </span>
+                                    <span class="tp-peel" aria-hidden="true"></span>
+                                </button>
+                                <button class="killer-ban-btn tp-sticker" data-killer="chair" type="button">
+                                    <span class="tp-card ban-face">
+                                        <svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible"><g class="ico-chair"><path d="M17 7 Q24 1 31 7" fill="none" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="7" width="18" height="21" rx="3" fill="#312e81" stroke="#1e1b4b" stroke-width="2"/><path d="M15 14 H33 M15 21 H33" stroke="#a5b4fc" stroke-width="1.6"/><rect x="10" y="27" width="28" height="5" rx="2" fill="#312e81" stroke="#1e1b4b" stroke-width="2"/><path d="M9 21 H16 M32 21 H39 M11 21 V27 M37 21 V27 M13 32 V44 M35 32 V44 M13 40 H35" fill="none" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/></g><path class="ico-bolt" d="M8 3 L4 10 H8 L5 16" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path class="ico-bolt ico-bolt2" d="M40 3 L44 10 H40 L43 16" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        <span class="ban-name">THE CHAIR</span>
+                                        <span class="ban-sub">Separate charge meters</span>
+                                        <span class="ban-stamp" aria-hidden="true">BANNED</span>
+                                    </span>
+                                    <span class="tp-peel" aria-hidden="true"></span>
+                                </button>
+                                <button class="killer-ban-btn tp-sticker" data-killer="bomb" type="button">
+                                    <span class="tp-card ban-face">
+                                        <svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible"><circle cx="21" cy="28" r="14" fill="#1e1b4b" stroke="#312e81" stroke-width="2"/><path d="M14 22 Q17 18 21 17.5" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round"/><line x1="28.4" y1="19.9" x2="33.1" y2="14.7" stroke="#312e81" stroke-width="6.5"/><path d="M33.1 14.7 Q36 7 42.5 5.5" fill="none" stroke="#55556b" stroke-width="2" stroke-linecap="round"/><circle class="ico-spark" cx="42.5" cy="5.5" r="3" fill="#f59e0b"/><circle class="ico-ember" cx="42.5" cy="5.5" r="1.2" fill="#fde68a" style="--ex:6px;--ey:-7px"/><circle class="ico-ember" cx="42.5" cy="5.5" r="1.2" fill="#fde68a" style="--ex:-5px;--ey:-8px;animation-delay:.15s"/><circle class="ico-ember" cx="42.5" cy="5.5" r="1" fill="#f59e0b" style="--ex:7px;--ey:3px;animation-delay:.3s"/></svg>
+                                        <span class="ban-name">THE BOMB</span>
+                                        <span class="ban-sub">Shared wires, two strikes</span>
+                                        <span class="ban-stamp" aria-hidden="true">BANNED</span>
+                                    </span>
+                                    <span class="tp-peel" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                            <p class="killer-vote-status" id="killer-vote-status"></p>
+                        </div>
+
+                        <div id="waiting-for-opponent" style="display:none;">
+                            <svg class="matchmaking-spinner" viewBox="0 0 44 44">
+                                <circle cx="22" cy="22" r="18" pathLength="100"></circle>
+                            </svg>
+                            <p>Waiting for an opponent to join...</p>
+                        </div>
+
+                        <div id="host-settings" style="display:none;">
+                            <h2 class="settings-title">MATCH SETTINGS</h2>
+
+                            <div class="settings-group">
+                                <span class="settings-label">KILLER</span>
+                                <select class="form-input sr-only" id="killer-select" aria-hidden="true" tabindex="-1">
+                                    <option value="saw">The Saw</option>
+                                    <option value="chair">The Chair</option>
+                                    <option value="bomb">The Bomb</option>
+                                </select>
+                                <div class="killer-choice-row">
+                                    <button class="killer-choice" data-killer="saw" type="button">THE SAW</button>
+                                    <button class="killer-choice" data-killer="chair" type="button">THE CHAIR</button>
+                                    <button class="killer-choice" data-killer="bomb" type="button">THE BOMB</button>
+                                </div>
+                            </div>
+
+                            <div class="settings-group">
+                                <span class="settings-label" id="game-modes-label">GAME MODES · PICK ANY</span>
+                                <div id="game-mode-checkboxes">
+                                    <label class="mode-chip" title="All trump grants auto-play immediately">
+                                        <input type="checkbox" class="game-mode-checkbox" value="quickdraw" /> Quickdraw
+                                    </label>
+                                    <label class="mode-chip" title="Trump names are hidden as symbols until played">
+                                        <input type="checkbox" class="game-mode-checkbox" value="cipher" /> Cipher
+                                    </label>
+                                    <label class="mode-chip" title="Adds a third action: guess your opponent's hand total to either win or lose the round">
+                                        <input type="checkbox" class="game-mode-checkbox" value="mind_reader" /> Mind Reader
+                                    </label>
+                                    <label class="mode-chip" title="Trump grants are mirrored to your opponent">
+                                        <input type="checkbox" class="game-mode-checkbox" value="mirror" /> Mirror
+                                    </label>
+                                    <label class="mode-chip" title="Per-player time banks instead of a resetting timer">
+                                        <input type="checkbox" class="game-mode-checkbox" value="blitz" /> Blitz
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="toggle-row" id="perfect-bots-container">
+                                <div class="toggle-text">
+                                    <span id="bots-text">&ldquo;Perfect&rdquo; Bot Logic</span>
+                                    <span id="bots-desc">Bots no longer have a chance to make a mistake.</span>
+                                </div>
+                                <label class="toggle">
+                                    <input type="checkbox" id="perfect-bots-toggle" aria-labelledby="bots-text" />
+                                    <span class="toggle-track" id="bots-track"></span>
+                                    <span class="toggle-thumb" id="bots-thumb"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-row" id="timer-toggle-container">
+                                <div class="toggle-text">
+                                    <span id="timer-text">Turn Timer</span>
+                                    <span id="timer-desc">Each turn is timed. Run out and you lose the round.</span>
+                                </div>
+                                <label class="toggle">
+                                    <input type="checkbox" id="timer-toggle" checked aria-labelledby="timer-text" />
+                                    <span class="toggle-track" id="timer-track"></span>
+                                    <span class="toggle-thumb" id="timer-thumb"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <p class="error-msg" id="waiting-error"></p>
+                        <div class="waiting-actions">
+                            <button class="btn-primary" id="start-btn" disabled>Start game (need 2 players)</button>
+                            <button class="btn-secondary" id="leave-lobby-btn">Leave Lobby</button>
+                        </div>
                     </div>
-
-                    <div id="host-settings" style="display:none;">
-                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-main);opacity:0.6;margin:0 0 8px;">Match settings</p>
-
-                        <label class="form-label">Killer</label>
-                        <select class="form-input" id="killer-select" style="margin-bottom:12px;">
-                            <option value="saw">The Saw</option>
-                            <option value="chair">The Chair</option>
-                            <option value="bomb">The Bomb</option>
-                        </select>
-
-                        <label class="form-label" id="game-modes-label">Game modes</label>
-                        <div id="game-mode-checkboxes">
-                            <label class="mode-chip" title="All trump grants auto-play immediately">
-                                <input type="checkbox" class="game-mode-checkbox" value="quickdraw" /> Quickdraw
-                            </label>
-                            <label class="mode-chip" title="Trump names are hidden as symbols until played">
-                                <input type="checkbox" class="game-mode-checkbox" value="cipher" /> Cipher
-                            </label>
-                            <label class="mode-chip" title="Adds a third action: guess your opponent's hand total to either win or lose the round">
-                                <input type="checkbox" class="game-mode-checkbox" value="mind_reader" /> Mind Reader
-                            </label>
-                            <label class="mode-chip" title="Trump grants are mirrored to your opponent">
-                                <input type="checkbox" class="game-mode-checkbox" value="mirror" /> Mirror
-                            </label>
-                            <label class="mode-chip" title="Per-player time banks instead of a resetting timer">
-                                <input type="checkbox" class="game-mode-checkbox" value="blitz" /> Blitz
-                            </label>
-                        </div>
-
-                        <div id="perfect-bots-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
-                            <span id="bots-text" style="font-size:13px;color:var(--text-main);">&ldquo;Perfect&rdquo; Bot Logic</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="perfect-bots-toggle" style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="bots-track" style="position:absolute;inset:0;background:#ccc;border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="bots-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;"></span>
-                            </label>
-                        </div>
-                        <p id="bots-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Bots no longer have a chance to make a mistake.</p>
-
-                        <div id="timer-toggle-container" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;margin-bottom:4px;">
-                            <span id="timer-text" style="font-size:13px;color:var(--text-main);">Turn Timer</span>
-                            <label style="position:relative;display:inline-block;width:36px;height:20px;cursor:pointer;">
-                                <input type="checkbox" id="timer-toggle" checked style="opacity:0;width:0;height:0;position:absolute;" />
-                                <span id="timer-track" style="position:absolute;inset:0;background:var(--accent-blue);border-radius:20px;transition:background 0.2s;"></span>
-                                <span id="timer-thumb" style="position:absolute;width:14px;height:14px;left:3px;bottom:3px;background:white;border-radius:50%;transition:transform 0.2s;transform:translateX(16px);"></span>
-                            </label>
-                        </div>
-                        <p id="timer-desc" style="font-size:10px;color:var(--text-main);opacity:0.6;margin:0 0 10px;">Each turn is timed — run out and you'll lose the round.</p>
-                    </div>
-
-                    <p class="error-msg" id="waiting-error"></p>
-                    <button class="btn-primary" id="start-btn" disabled style="margin-top:16px;">
-                        Start game (need 2 players)
-                    </button>
-                    <button class="btn-secondary" id="leave-lobby-btn" style="margin-top:8px;">
-                        Leave Lobby
-                    </button>
                 </div>
             </div>
 
@@ -2841,7 +3612,7 @@
                                 <span class="saw-danger-right" id="saw-danger-right"></span>
                             </div>
                             <div class="saw-track">
-                                <div class="saw-marker" id="saw-marker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="round"><path d="M12 1L15.06 4.61L19.78 4.22L19.39 8.94L23 12L19.39 15.06L19.78 19.78L15.06 19.39L12 23L8.94 19.39L4.22 19.78L4.61 15.06L1 12L4.61 8.94L4.22 4.22L8.94 4.61Z"/><circle cx="12" cy="12" r="2.3"/></svg></div>
+                                <div class="saw-marker" id="saw-marker"><svg viewBox="0 0 40 40" aria-hidden="true"><polygon points="37.0,20.0 32.1,23.2 34.7,28.5 28.8,28.8 28.5,34.7 23.2,32.1 20.0,37.0 16.8,32.1 11.5,34.7 11.2,28.8 5.3,28.5 7.9,23.2 3.0,20.0 7.9,16.8 5.3,11.5 11.2,11.2 11.5,5.3 16.8,7.9 20.0,3.0 23.2,7.9 28.5,5.3 28.8,11.2 34.7,11.5 32.1,16.8" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#1e1b4b"/></svg></div>
                             </div>
                             <div class="saw-labels">
                                 <span id="saw-label-left"></span>
@@ -2948,18 +3719,17 @@
 
             <!-- GAME OVER SCREEN -->
             <div class="screen" id="screen-gameover">
-                <div class="divider"></div>
-                <div class="game-card" style="text-align:center;">
+                <div class="plaque" id="gameover-plaque">
+                    <span class="bolt bolt-tl" aria-hidden="true"></span><span class="bolt bolt-tr" aria-hidden="true"></span><span class="bolt bolt-bl" aria-hidden="true"></span><span class="bolt bolt-br" aria-hidden="true"></span>
                     <div class="gameover-badge" id="gameover-badge"></div>
                     <p class="gameover-headline" id="gameover-headline"></p>
                     <p class="gameover-sub" id="gameover-sub"></p>
                     <div class="gameover-stats" id="gameover-stats"></div>
-                    <button class="btn-primary" id="gameover-rematch-btn" style="margin-top:16px;">Rematch</button>
-                    <button class="btn-secondary" id="gameover-lobby-btn" style="margin-top:8px;">Return to Lobby</button>
-                    <p style="margin-top:12px;font-size:12px;color:var(--text-main);display:flex;align-items:center;justify-content:center;gap:8px;">
-                        Enjoying the game?
-                        <a href="https://ko-fi.com/tannerplayz" target="_blank" class="kofi-rainbow">Support on Ko-fi ☕</a>
-                    </p>
+                    <div class="gameover-actions">
+                        <button class="btn-primary" id="gameover-rematch-btn">Rematch</button>
+                        <button class="btn-secondary" id="gameover-lobby-btn">Lobby</button>
+                    </div>
+                    <p class="gameover-kofi">Enjoying the game? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support on Ko-fi</a></p>
                 </div>
             </div>
 
@@ -3066,7 +3836,7 @@
 
         <h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin:1.5rem 0 0.75rem;letter-spacing:-0.01em;">Killers</h3>
         <div class="killers-grid">
-            <div class="game-card killer-rule-card" style="--killer-accent:#f87171;">
+            <div class="game-card killer-rule-card" style="--killer-accent:#818cf8;">
                 <span class="rules-section-label">The Saw</span>
                 <ul class="rule-list">
                     <li>Sits at the center of a 10-space track between both players</li>
@@ -3074,7 +3844,7 @@
                     <li>Get pushed the full 10 spaces and it reaches you</li>
                 </ul>
             </div>
-            <div class="game-card killer-rule-card" style="--killer-accent:#38bdf8;">
+            <div class="game-card killer-rule-card" style="--killer-accent:#818cf8;">
                 <span class="rules-section-label">The Chair</span>
                 <ul class="rule-list">
                     <li>Every round you lose adds charge equal to the current bet</li>
@@ -3082,7 +3852,7 @@
                     <li>Hit max charge and it's over</li>
                 </ul>
             </div>
-            <div class="game-card killer-rule-card" style="--killer-accent:#fbbf24;">
+            <div class="game-card killer-rule-card" style="--killer-accent:#818cf8;">
                 <span class="rules-section-label">The Bomb</span>
                 <ul class="rule-list">
                     <li>Losing a round cuts one of your 14 wires at random</li>
@@ -3127,20 +3897,14 @@
 
         <div class="divider"></div>
 
-        <footer>
-            <hr>
-            <p>Navigation:</p>
-            <nav>
-                <a href="https://tannerplayz.com">Home</a> |
-                <a href="https://tannerplayz.com/about">About</a> |
-                <a href="https://tannerplayz.com/games">Games</a> |
-                <a href="https://servers.tannerplayz.com">Servers</a>
-            </nav>
-            <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
-            <p>&copy; 2026 TannerPlayz</p>
-        </footer>
-
     </div>
+
+    <footer class="tp-footer">
+        <div class="tp-wrap">
+            <span>© 2026 TANNERPLAYZ</span>
+            <span>♠ ♥ ♦ ♣ BUILT FROM SCRATCH</span>
+        </div>
+    </footer>
 
     <div class="death-flash-overlay" id="death-flash-overlay">
         <div class="death-icon-wrap" id="death-icon-wrap">
@@ -3165,9 +3929,9 @@
             </div>
             <div class="htp-section">
                 <div class="htp-section-label">Killers</div>
-                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#f87171;"></span><span><b style="color:var(--text-heading, #fff);">The Saw</b> — sits at the center of a 10-space track between both players. Every round you lose pushes the blade toward you by the current bet. Get pushed the full 10 spaces and it reaches you.</span></div>
-                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#38bdf8;"></span><span><b style="color:var(--text-heading, #fff);">The Chair</b> — every round you lose adds charge equal to the current bet. Hit 16 charges and it's over.</span></div>
-                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#fbbf24;"></span><span><b style="color:var(--text-heading, #fff);">The Bomb</b> — losing a round cuts one of your 14 wires at random. The number of bad wires that round equals the current bet, so a higher bet means a riskier cut. Two bad cuts and the match ends.</span></div>
+                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#818cf8;"></span><span><b style="color:var(--text-heading, #fff);">The Saw</b> — sits at the center of a 10-space track between both players. Every round you lose pushes the blade toward you by the current bet. Get pushed the full 10 spaces and it reaches you.</span></div>
+                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#818cf8;"></span><span><b style="color:var(--text-heading, #fff);">The Chair</b> — every round you lose adds charge equal to the current bet. Hit 16 charges and it's over.</span></div>
+                <div class="htp-killer-row"><span class="htp-killer-dot" style="background:#818cf8;"></span><span><b style="color:var(--text-heading, #fff);">The Bomb</b> — losing a round cuts one of your 14 wires at random. The number of bad wires that round equals the current bet, so a higher bet means a riskier cut. Two bad cuts and the match ends.</span></div>
             </div>
             <div class="htp-section">
                 <div class="htp-section-label">Trump cards</div>

@@ -316,13 +316,31 @@ function updateToggleVisual(prefix, isChecked) {
     if (!track || !thumb) return;
 
     if (isChecked) {
-        track.style.background = "var(--accent-blue)";
-        thumb.style.transform = "translateX(16px)";
+        track.style.background = "#4f46e5";
+        thumb.style.transform = "translateX(22px)";
     } else {
-        track.style.background = "#ccc";
+        track.style.background = "#1b1c3a";
         thumb.style.transform = "translateX(0)";
     }
 }
+
+function syncKillerChoiceButtons() {
+    const select = document.getElementById('killer-select');
+    document.querySelectorAll('.killer-choice').forEach(b => {
+        b.classList.toggle('selected', b.dataset.killer === select.value);
+        b.setAttribute('aria-pressed', b.dataset.killer === select.value ? 'true' : 'false');
+    });
+}
+
+document.querySelectorAll('.killer-choice').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const select = document.getElementById('killer-select');
+        select.value = btn.dataset.killer;
+        select.dispatchEvent(new Event('change'));
+        syncKillerChoiceButtons();
+    });
+});
+syncKillerChoiceButtons();
 
 function syncModeChipVisual(cb) {
     const chip = cb.closest('.mode-chip');
@@ -677,7 +695,9 @@ function applyTutorialHighlights(elementIds = [], buttonId = null) {
 document.querySelectorAll('.killer-ban-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.killer-ban-btn').forEach(b => b.disabled = true);
-        document.getElementById('killer-vote-status').textContent = `You banned ${btn.textContent.trim()}. Waiting for opponent...`;
+        btn.classList.add('banned');
+        const killerNames = { saw: 'The Saw', chair: 'The Chair', bomb: 'The Bomb' };
+        document.getElementById('killer-vote-status').textContent = `You banned ${killerNames[btn.dataset.killer]}. Waiting for opponent...`;
         socket.emit('ban_killer', { code: roomCode, killerType: btn.dataset.killer });
     });
 });
@@ -748,9 +768,11 @@ function createCardElement(card) {
     } else if (card.hidden) {
         div.className = 'card own-hidden';
         div.textContent = card.value;
+        div.dataset.v = card.value;
     } else {
         div.className = 'card';
         div.textContent = card.value;
+        div.dataset.v = card.value;
     }
     syncCardHighlight(div, card);
     return div;
@@ -898,6 +920,13 @@ const DEATH_ICONS = {
     chair: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M13 3L6 13h5l-1 8 7-11h-5z" fill="currentColor" stroke="none"/></svg>`,
     bomb: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="14.5" r="7"/><path d="M11 7.5c1.3-2.5 3.9-4.3 7-5"/><path d="M18.2 0.4l0.9 1.3 1.3 0.9-1.3 0.9-0.9 1.3-0.9-1.3-1.3-0.9 1.3-0.9z" fill="currentColor" stroke="none"/></svg>`,
     win: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 1.5l2.9 6.9 7.6.7-5.7 5 1.7 7.4-6.5-3.9-6.5 3.9 1.7-7.4-5.7-5 7.6-.7z"/></svg>`,
+};
+
+const KILLER_ART = {
+    saw: `<svg class="ico-saw" viewBox="0 0 40 40" aria-hidden="true"><polygon points="37.0,20.0 32.1,23.2 34.7,28.5 28.8,28.8 28.5,34.7 23.2,32.1 20.0,37.0 16.8,32.1 11.5,34.7 11.2,28.8 5.3,28.5 7.9,23.2 3.0,20.0 7.9,16.8 5.3,11.5 11.2,11.2 11.5,5.3 16.8,7.9 20.0,3.0 23.2,7.9 28.5,5.3 28.8,11.2 34.7,11.5 32.1,16.8" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1.5"/><circle cx="20" cy="20" r="4" fill="#1e1b4b"/></svg>`,
+    chair: `<svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible"><g class="ico-chair"><path d="M17 7 Q24 1 31 7" fill="none" stroke="#c7d2fe" stroke-width="2.5" stroke-linecap="round"/><rect x="15" y="7" width="18" height="21" rx="3" fill="#312e81" stroke="#c7d2fe" stroke-width="2"/><path d="M15 14 H33 M15 21 H33" stroke="#a5b4fc" stroke-width="1.6"/><rect x="10" y="27" width="28" height="5" rx="2" fill="#312e81" stroke="#c7d2fe" stroke-width="2"/><path d="M9 21 H16 M32 21 H39 M11 21 V27 M37 21 V27 M13 32 V44 M35 32 V44 M13 40 H35" fill="none" stroke="#c7d2fe" stroke-width="2.5" stroke-linecap="round"/></g><path class="ico-bolt" d="M8 3 L4 10 H8 L5 16" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path class="ico-bolt ico-bolt2" d="M40 3 L44 10 H40 L43 16" fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    bomb: `<svg viewBox="0 0 48 48" aria-hidden="true" style="overflow:visible"><circle cx="21" cy="28" r="14" fill="#2e2a6b" stroke="#fca5a5" stroke-width="2"/><path d="M14 22 Q17 18 21 17.5" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-linecap="round"/><line x1="28.4" y1="19.9" x2="33.1" y2="14.7" stroke="#fca5a5" stroke-width="6.5"/><path d="M33.1 14.7 Q36 7 42.5 5.5" fill="none" stroke="#e7c3c8" stroke-width="2" stroke-linecap="round"/><circle class="ico-spark" cx="42.5" cy="5.5" r="3" fill="#f59e0b"/><circle class="ico-ember" cx="42.5" cy="5.5" r="1.2" fill="#fde68a" style="--ex:6px;--ey:-7px"/><circle class="ico-ember" cx="42.5" cy="5.5" r="1.2" fill="#fde68a" style="--ex:-5px;--ey:-8px;animation-delay:.15s"/><circle class="ico-ember" cx="42.5" cy="5.5" r="1" fill="#f59e0b" style="--ex:7px;--ey:3px;animation-delay:.3s"/></svg>`,
+    win: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.9 6.9 7.6.7-5.7 5 1.7 7.4-6.5-3.9-6.5 3.9 1.7-7.4-5.7-5 7.6-.7z" fill="#c7d2fe" stroke="#4f46e5" stroke-width="1"/></svg>`,
 };
 
 const TRUMP_ICONS = {
@@ -1842,10 +1871,10 @@ function lerpRgb(c1, c2, t) {
     ];
 }
 
-const CHAIR_COLOR_TOP_LOW = [56, 189, 248];
-const CHAIR_COLOR_TOP_HIGH = [186, 230, 253];
-const CHAIR_COLOR_BOTTOM_LOW = [2, 132, 199];
-const CHAIR_COLOR_BOTTOM_HIGH = [14, 165, 233];
+const CHAIR_COLOR_TOP_LOW = [199, 210, 254];
+const CHAIR_COLOR_TOP_HIGH = [252, 165, 165];
+const CHAIR_COLOR_BOTTOM_LOW = [99, 102, 241];
+const CHAIR_COLOR_BOTTOM_HIGH = [198, 47, 58];
 
 function renderVoltagePanel(containerId, charges, intensity = 0) {
     const container = document.getElementById(containerId);
@@ -1880,7 +1909,7 @@ function triggerChairShock(containerId) {
     el.classList.remove('shock');
     void el.offsetWidth;
     el.classList.add('shock');
-    spawnParticles(el, 0.5, 0.3, '#38bdf8', 8, 'game-particle');
+    spawnParticles(el, 0.5, 0.3, '#fde68a', 10, 'game-particle');
 }
 
 function renderStrikeTrack(containerId, strikes) {
@@ -1940,15 +1969,15 @@ function clearRoundOutcomeGlow() {
 }
 
 const KILLER_GLOW_COLORS = {
-    saw: '248,113,113',
-    chair: '56,189,248',
-    bomb: '245,158,11',
+    saw: '129,140,248',
+    chair: '129,140,248',
+    bomb: '129,140,248',
 };
 
 const DANGER_COLORS = {
-    saw: '220,38,38',
-    chair: '56,189,248',
-    bomb: '245,158,11',
+    saw: '198,47,58',
+    chair: '198,47,58',
+    bomb: '198,47,58',
 };
 
 function computeMyDangerFraction(data, myId) {
@@ -2147,7 +2176,8 @@ function showGameOverScreen(data) {
     const killerType = data.matchConfig.killerType;
     const badgeIconKey = won ? 'win' : killerType;
     badge.className = 'gameover-badge badge-' + badgeIconKey;
-    badge.innerHTML = DEATH_ICONS[badgeIconKey] || '';
+    badge.innerHTML = KILLER_ART[badgeIconKey] || '';
+    document.getElementById('gameover-plaque').classList.toggle('plaque-dead', !won && !data.isTutorial);
     void badge.offsetWidth;
     badge.classList.add('pop');
     if (data.gameOver && !data.winner) {
@@ -3005,7 +3035,7 @@ socket.on('game_started', (data) => {
 socket.on('rematch_ready', (data) => {
     if (rematchDisableTimer) { clearTimeout(rematchDisableTimer); rematchDisableTimer = null; }
     hostId = data.hostId;
-    document.querySelectorAll('.killer-ban-btn').forEach(b => b.disabled = false);
+    document.querySelectorAll('.killer-ban-btn').forEach(b => { b.disabled = false; b.classList.remove('banned'); });
     const voteStatus = document.getElementById('killer-vote-status');
     if (voteStatus) voteStatus.textContent = '';
     renderWaitingPlayers(data.players);
@@ -3013,6 +3043,7 @@ socket.on('rematch_ready', (data) => {
     if (data.lastMatchConfig) {
         const killerSelect = document.getElementById('killer-select');
         if (killerSelect) killerSelect.value = data.lastMatchConfig.killerType;
+        syncKillerChoiceButtons();
         document.querySelectorAll('.game-mode-checkbox').forEach(cb => {
             cb.checked = data.lastMatchConfig.gameModes.includes(cb.value);
             syncModeChipVisual(cb);
