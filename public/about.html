@@ -4,258 +4,166 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>About - TannerPlayz.com</title>
-    <meta name="description" content="TannerPlayz is a personal project by Troy Boussarath — a high schooler building multiplayer games from scratch, just for fun.">
+    <meta name="description" content="TannerPlayz is a personal project by Troy Boussarath, a Computer Science student building multiplayer card games from scratch. No engines, no templates, no ads.">
     <meta property="og:title" content="About — TannerPlayz.com">
-    <meta property="og:description" content="Games designed, coded, and hosted entirely from scratch by a high school student. No engines, no templates.">
+    <meta property="og:description" content="Multiplayer card games designed, coded and hosted from scratch by a Computer Science student. No engines, no templates.">
     <meta property="og:url" content="https://tannerplayz.com/about">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png">
+    <meta name="theme-color" content="#0a0a14">
     <link rel="canonical" href="https://tannerplayz.com/about">
-    <link rel="icon" type="image/png" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="apple-touch-icon" href="https://tannerplayz.com/tannerplayz-logo.png">
-    <link rel="stylesheet" href="https://tannerplayz.com/style.css">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tp.css">
     <style>
-        .about-hero {
-            padding: 2.5rem 0 1.5rem;
-        }
+        .page { padding-top: 40px; padding-bottom: 72px; display: flex; flex-direction: column; gap: 56px; }
 
-        .about-hero h1 {
-            margin-bottom: 0.75rem;
-        }
+        .intro { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
+        .intro-text { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+        .intro h1 { font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 1; }
+        .intro-text p { max-width: 620px; font-size: 16px; line-height: 1.75; }
+        .project { flex: 1 1 380px; transform: rotate(2deg); }
+        .project .tp-card { padding: 38px 34px 30px; display: flex; flex-direction: column; gap: 14px; }
+        .project h2 { font-weight: 900; font-size: 22px; border-bottom: 3px solid var(--tp-ink); padding-bottom: 10px; }
+        .project p { font-size: 14px; line-height: 1.75; }
 
-        .about-lead {
-            font-size: 17px;
-            color: var(--text-main);
-            opacity: 0.8;
-            line-height: 1.7;
-            margin: 0;
-        }
-
-        .divider-thin {
-            height: 1px;
-            background: rgba(128,128,128,0.12);
-            margin: 2rem 0;
-        }
-
-        .section-label {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            color: var(--accent-blue);
-            margin-bottom: 14px;
-        }
-
-        .about-body {
-            font-size: 16px;
-            line-height: 1.75;
-            color: var(--text-main);
-            margin: 0 0 1.25rem;
-        }
-
-        .socials-list {
+        .built { display: flex; flex-direction: column; gap: 22px; }
+        .built h2 { font-weight: 900; font-size: 36px; }
+        .built > p { max-width: 860px; font-size: 14px; line-height: 1.75; }
+        .stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 22px; padding-top: 6px; }
+        .stack-card {
+            background: var(--tp-ivory);
+            color: var(--tp-ink);
+            border-radius: 10px;
+            padding: 16px 18px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 6px;
+            box-shadow: 0 10px 22px rgba(0, 0, 0, .5);
         }
+        .stack-card:nth-child(1) { transform: rotate(-2deg); }
+        .stack-card:nth-child(2) { transform: rotate(1.5deg); }
+        .stack-card:nth-child(3) { transform: rotate(-1deg); }
+        .stack-card:nth-child(4) { transform: rotate(2deg); }
+        .stack-card:nth-child(5) { transform: rotate(-1.5deg); }
+        .stack-card:nth-child(6) { transform: rotate(1deg); }
+        .stack-label { font-size: 11px; letter-spacing: 2px; color: var(--tp-ink-soft); }
+        .stack-value { font-family: var(--tp-font-display); font-weight: 800; font-size: 15px; }
 
-        .social-link {
+        .bottom { display: flex; flex-wrap: wrap; gap: 24px; }
+        .play-now { flex: 1 1 420px; border: 2px dashed var(--tp-line); border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+        .socials { flex: 1 1 420px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+        .bottom h2 { font-weight: 900; font-size: 22px; }
+        .bottom p { font-size: 13px; line-height: 1.7; }
+        .row { display: flex; flex-wrap: wrap; gap: 12px; }
+        .social {
             display: flex;
             align-items: center;
-            gap: 14px;
-            padding: 14px 16px;
-            background: var(--footer-bg);
-            border: 1px solid rgba(128,128,128,0.12);
-            border-radius: 12px;
-            text-decoration: none;
-            transition: border-color 0.2s, transform 0.2s;
-        }
-
-        .social-link:hover {
-            border-color: rgba(79, 70, 229, 0.35);
-            transform: translateX(4px);
-        }
-
-        .social-icon {
-            font-size: 20px;
-            width: 36px;
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .social-info {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .social-platform {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-main);
-            opacity: 0.5;
-            margin-bottom: 1px;
-        }
-
-        .social-handle {
-            font-size: 15px;
-            font-weight: 600;
-            color: var(--accent-blue);
-        }
-
-        .social-link:hover .social-handle {
-            text-decoration: underline;
-        }
-
-        .tech-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
             gap: 10px;
-            margin-bottom: 1.5rem;
+            text-decoration: none;
+            border: 2px solid var(--tp-line);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #e0e7ff;
+            letter-spacing: 0;
         }
+        .social:hover { color: #e0e7ff; }
+        .social svg { flex: none; }
+        .social-name { display: block; font-weight: 700; font-size: 13px; }
+        .social-handle { display: block; font-size: 11px; font-weight: 400; color: #a5a8c8; }
 
-        .tech-card {
-            background: var(--footer-bg);
-            border: 1px solid rgba(128,128,128,0.12);
-            border-radius: 12px;
-            padding: 1rem;
-        }
-
-        .tech-card-label {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--accent-blue);
-            margin-bottom: 4px;
-        }
-
-        .tech-card-value {
-            font-size: 14px;
-            color: var(--text-heading);
-            font-weight: 600;
-        }
-
-        .cta-card {
-            background: var(--footer-bg);
-            border: 1px solid rgba(79, 70, 229, 0.2);
-            border-radius: 16px;
-            padding: 1.5rem;
-            text-align: center;
-            margin-bottom: 1rem;
-        }
-
-        .cta-card p {
-            font-size: 15px;
-            color: var(--text-main);
-            margin-bottom: 16px;
+        @media (max-width: 640px) {
+            .page { padding-top: 24px; }
+            .project .tp-card { padding: 34px 24px 26px; }
         }
     </style>
 </head>
 <body>
-    <div class="content-wrapper">
+    <div class="tp-stripe"></div>
 
-        <div class="about-hero">
-            <h1>About</h1>
-            <div class="nav-pill-row">
-                <a class="nav-pill" href="https://tannerplayz.com">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                    Home
-                </a>
+    <header class="tp-wrap tp-header">
+        <a class="tp-logo" href="/" aria-label="TannerPlayz home">
+            <span class="tp-logo-mark" aria-hidden="true">TP</span>
+            <span class="tp-logo-word">TANNERPLAYZ</span>
+        </a>
+        <nav class="tp-nav" aria-label="Main">
+            <a href="/games">GAMES</a>
+            <a href="/about" aria-current="page">ABOUT</a>
+            <a href="https://servers.tannerplayz.com">SERVERS</a>
+            <a href="https://ko-fi.com/tannerplayz">KO-FI</a>
+        </nav>
+    </header>
+
+    <main class="tp-wrap page">
+        <section class="intro">
+            <div class="intro-text">
+                <div class="tp-eyebrow">THE DEALER</div>
+                <h1 class="tp-glow">ABOUT</h1>
+                <p>TannerPlayz is a personal project by Troy Boussarath, a Computer Science student who decided that building an online game platform from scratch was the best use of his time.</p>
             </div>
-            <p class="about-lead">
-                TannerPlayz is a personal project by Troy Boussarath — a high schooler who decided that building a website that hosts online games was the best use of his time.
-            </p>
-        </div>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">The project</div>
-        <p class="about-body">
-            What started as a school assignment (and still is) transformed into an archive of a student's creativity. The games here are designed, coded, and hosted entirely from scratch — no game engines, no templates, just a text editor and a LOT of trial and error.
-        </p>
-        <p class="about-body">
-            The goal is simple: make games that are actually worth playing, and keep adding more.
-        </p>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">How it's built</div>
-        <p class="about-body">
-            The flagship game, <a href="https://tannerplayz.com/tien-len/" style="color:var(--accent-blue);font-weight:600;">Tiến Lên</a>, is a fully custom real-time multiplayer card game built with vanilla JavaScript on the frontend and a Node.js WebSocket server on the backend. There are no third-party game frameworks involved — every piece of game logic, from hand validation to bot AI, is hand-written.
-        </p>
-        <div class="tech-grid">
-            <div class="tech-card">
-                <p class="tech-card-label">Frontend</p>
-                <p class="tech-card-value">HTML, CSS, Vanilla JS</p>
-            </div>
-            <div class="tech-card">
-                <p class="tech-card-label">Multiplayer</p>
-                <p class="tech-card-value">Socket.io / WebSockets</p>
-            </div>
-            <div class="tech-card">
-                <p class="tech-card-label">Backend</p>
-                <p class="tech-card-value">Node.js</p>
-            </div>
-            <div class="tech-card">
-                <p class="tech-card-label">Hosting</p>
-                <p class="tech-card-value">Custom server</p>
-            </div>
-        </div>
-        <p class="about-body">
-            The site is intentionally simple — no databases, no accounts, no tracking. Rooms are created on demand, bots fill empty seats, and everything resets cleanly between games. The server status page at <a href="https://servers.tannerplayz.com" target="_blank" style="color:var(--accent-blue);font-weight:600;">servers.tannerplayz.com</a> shows live uptime and latency for all game servers.
-        </p>
-        <p class="about-body">
-            Everything is ad-free and always will be. If you enjoy the games and want to help keep the server running, there's a Ko-fi link in the footer.
-        </p>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">Play now</div>
-        <div class="cta-card">
-            <p>The main game — Tiến Lên — is free, multiplayer, and playable right now with no account required.</p>
-            <a class="link" href="https://tannerplayz.com/tien-len/">Play Tiến Lên</a>
-        </div>
-
-        <div class="divider-thin"></div>
-
-        <div class="section-label">Socials</div>
-        <div class="socials-list">
-            <a class="social-link" href="https://www.youtube.com/@TroyotaDrawz" target="_blank">
-                <span class="social-icon">▶️</span>
-                <div class="social-info">
-                    <span class="social-platform">YouTube</span>
-                    <span class="social-handle">@TroyotaDrawz</span>
+            <div class="tp-sticker tp-sticker-hero project">
+                <div class="tp-card">
+                    <h2>THE PROJECT</h2>
+                    <p>What started as a school assignment turned into an archive of a student's creativity. Every game here is designed, coded and hosted from scratch: no game engines, no templates, just a text editor and a LOT of trial and error.</p>
+                    <p>The goal is simple: make games that are actually worth playing, and keep adding more.</p>
                 </div>
-            </a>
-            <a class="social-link" href="https://www.instagram.com/troyboussarath" target="_blank">
-                <span class="social-icon">📷</span>
-                <div class="social-info">
-                    <span class="social-platform">Instagram</span>
-                    <span class="social-handle">@TroyBoussarath</span>
+                <span class="tp-peel" aria-hidden="true"></span>
+            </div>
+        </section>
+
+        <section class="built" aria-labelledby="built-title">
+            <h2 id="built-title">HOW IT'S BUILT</h2>
+            <p>Both games are custom real-time multiplayer card games: plain JavaScript in the browser, talking to Node.js game servers over WebSockets. Every piece of game logic, from hand validation to the bots, is hand-written.</p>
+            <div class="stack">
+                <div class="stack-card tp-loose"><span class="stack-label">FRONTEND</span><span class="stack-value">HTML, CSS, JavaScript</span></div>
+                <div class="stack-card tp-loose"><span class="stack-label">MULTIPLAYER</span><span class="stack-value">Socket.IO (WebSockets)</span></div>
+                <div class="stack-card tp-loose"><span class="stack-label">BACKEND</span><span class="stack-value">Node.js + Express</span></div>
+                <div class="stack-card tp-loose"><span class="stack-label">SERVERS</span><span class="stack-value">AWS EC2, Nginx, PM2</span></div>
+                <div class="stack-card tp-loose"><span class="stack-label">WEBSITE</span><span class="stack-value">Cloudflare</span></div>
+                <div class="stack-card tp-loose"><span class="stack-label">DEPLOYS</span><span class="stack-value">GitHub Actions</span></div>
+            </div>
+            <p>The site is intentionally simple: no databases, no accounts, no tracking. Rooms are created on demand, bots fill empty seats, and everything resets cleanly between games. Live server status lives at <a href="https://servers.tannerplayz.com">servers.tannerplayz.com</a>, and the code is on <a href="https://github.com/Troyota2">GitHub</a>.</p>
+        </section>
+
+        <section class="bottom">
+            <div class="play-now">
+                <h2>PLAY NOW</h2>
+                <p>Free, multiplayer and playable right now. No account required.</p>
+                <div class="row">
+                    <a class="tp-btn tp-btn-primary" href="/twenty-one">TWENTY ONE →</a>
+                    <a class="tp-btn tp-btn-primary" href="/tien-len/">TIẾN LÊN →</a>
                 </div>
-            </a>
+            </div>
+            <div class="tp-panel socials">
+                <h2>SOCIALS</h2>
+                <div class="row">
+                    <a class="tp-btn social" href="https://www.youtube.com/@TroyotaDrawz">
+                        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="4" width="17" height="12" rx="3.5" fill="none" stroke="#a5b4fc" stroke-width="1.8"/><path d="M8.5 7.5 L13 10 L8.5 12.5 Z" fill="#a5b4fc"/></svg>
+                        <span><span class="social-name">YouTube</span><span class="social-handle">@TroyotaDrawz</span></span>
+                    </a>
+                    <a class="tp-btn social" href="https://www.instagram.com/troyboussarath">
+                        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="16" rx="4.5" fill="none" stroke="#a5b4fc" stroke-width="1.8"/><circle cx="10" cy="10" r="3.6" fill="none" stroke="#a5b4fc" stroke-width="1.8"/><circle cx="14.6" cy="5.4" r="1.1" fill="#a5b4fc"/></svg>
+                        <span><span class="social-name">Instagram</span><span class="social-handle">@TroyBoussarath</span></span>
+                    </a>
+                    <a class="tp-btn social" href="https://github.com/Troyota2">
+                        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6 L2 10 L6 14 M14 6 L18 10 L14 14 M11.5 4 L8.5 16" fill="none" stroke="#a5b4fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span><span class="social-name">GitHub</span><span class="social-handle">Troyota2</span></span>
+                    </a>
+                </div>
+                <p>Everything is ad-free and always will be. If you enjoy the games, the <a href="https://ko-fi.com/tannerplayz">Ko-fi</a> helps keep the servers running.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="tp-footer">
+        <div class="tp-wrap">
+            <span>© 2026 TANNERPLAYZ</span>
+            <span>♠ ♥ ♦ ♣ BUILT FROM SCRATCH</span>
         </div>
-
-        <div class="divider"></div>
-
-        <footer>
-            <hr>
-            <p>Navigation:</p>
-            <nav>
-                <a href="https://tannerplayz.com">Home</a> |
-                <a href="https://tannerplayz.com/about">About</a> |
-                <a href="https://tannerplayz.com/games">Games</a> |
-                <a href="https://servers.tannerplayz.com">Servers</a>
-            </nav>
-            <p style="margin-top: 10px; font-size: 14px;">Enjoying the games? <a href="https://ko-fi.com/tannerplayz" target="_blank">Support the server on Ko-fi ☕</a></p>
-            <p>&copy; 2026 TannerPlayz</p>
-        </footer>
-    </div>
-    <script src="https://tannerplayz.com/script.js"></script>
+    </footer>
 </body>
 </html>
