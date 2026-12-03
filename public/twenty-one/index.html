@@ -3446,6 +3446,64 @@
     .win-card .win-title { font-family: var(--tp-font-display); font-weight: 900; color: var(--tp-ink); }
     .win-card .win-sub { color: var(--tp-ink-soft); }
 
+    /* Game takes the whole window: no site header during a match */
+    body:has(#screen-game.active) .tp-header { display: none; }
+    body:has(#screen-game.active) .content-wrapper { padding-top: 14px; }
+
+    /* Short windows (half screen, laptops): squeeze the table vertically */
+    @media (min-width: 641px) and (max-height: 900px) {
+        #screen-game.active { gap: 12px; padding-top: 0; }
+        .tw-ghost-btn { padding: 8px 14px; }
+        .tw-chip { padding: 4px 16px; }
+        .tw-chip .stat-value { font-size: 22px; }
+        .next-card-slot { width: 20px; height: 26px; }
+        .tw-killer { padding: 10px 16px; gap: 6px; }
+        .killer-caption { display: none; }
+        .saw-rail { height: 72px; }
+        .saw-end { top: 46px; }
+        .chair-row { margin-bottom: 8px; }
+        .voltage-segment { height: 20px; }
+        .wire-panel, .wire { height: 50px; }
+        .w-top, .w-bot { height: 17px; }
+        .tip-top { top: 15px; }
+        .tip-bot { bottom: 15px; }
+        .wire-backing { padding: 10px 12px; background-size: calc(100% - 24px) 6px, calc(100% - 24px) 6px, auto; background-position: top 6px left 12px, bottom 6px left 12px, 0 0; }
+        .bomb-side { gap: 6px; }
+        .strike-slot { width: 24px; height: 24px; }
+        .bomb-status { margin-top: 6px; }
+        .tw-seat-main { gap: 6px; }
+        .hand-row { min-height: 90px; gap: 10px; }
+        .card { width: 62px; height: 86px; font-size: 30px; border-radius: 8px; }
+        .card.hidden-card { width: 58px; height: 82px; font-size: 15px; }
+        .flip-card-front, .flip-card-back { font-size: 30px; border-radius: 8px; }
+        .card[data-v]::before, .flip-card-front[data-v]::before { top: 5px; left: 6px; font-size: 11px; }
+        .card.own-hidden::after { bottom: 4px; font-size: 8px; }
+        .tw-dash { margin: -4px 0; }
+        .tw-bottom { gap: 16px; }
+        .trump-row { min-height: 92px; padding-top: 4px; }
+        #my-trumps .trump-card { width: 82px; height: 92px; padding: 8px 7px; }
+        .trump-card-desc { -webkit-line-clamp: 3; }
+        .action-bar-row button { width: 150px; height: 66px; font-size: 20px; }
+    }
+    @media (min-width: 641px) and (max-height: 760px) {
+        .tw-chip .stat-label { font-size: 9px; }
+        .saw-rail { height: 66px; }
+        .saw-end { top: 42px; }
+        .voltage-segment { height: 16px; }
+        .chair-row { margin-bottom: 4px; }
+        .wire-panel, .wire { height: 40px; }
+        .w-top, .w-bot { height: 13px; }
+        .tip-top { top: 11px; }
+        .tip-bot { bottom: 11px; }
+        .hand-row { min-height: 80px; }
+        .card { width: 54px; height: 76px; font-size: 26px; }
+        .card.hidden-card { width: 52px; height: 74px; }
+        .flip-card-front, .flip-card-back { font-size: 26px; }
+        .trump-row { min-height: 84px; }
+        #my-trumps .trump-card { width: 76px; height: 84px; }
+        .action-bar-row button { height: 58px; }
+    }
+
     /* ---------- Phones ---------- */
     @media (max-width: 640px) {
         .lobby-head { padding: 20px 0 28px; }
