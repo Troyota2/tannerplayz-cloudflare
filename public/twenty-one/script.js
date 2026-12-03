@@ -2035,11 +2035,9 @@ function revealKillerBarIntro(killerType) {
     }, TIMING.killerBarOpenMs);
 }
 
+// A new match always starts at the very top of the page (no jump after the deal)
 function scrollToGameStart() {
-    const target = document.getElementById('screen-game');
-    if (!target) return;
-    const targetTop = target.getBoundingClientRect().top + window.scrollY - 8;
-    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function showGameOverScreen(data) {
@@ -2844,7 +2842,8 @@ socket.on('game_started', (data) => {
     botRematchReady = false;
     pendingKillerBarIntro = !isTutorialSession;
     isTutorialSession = false;
-    pendingAutoScroll = true;
+    pendingAutoScroll = false;
+    scrollToGameStart();
     seenTrumpCount = 0;
     lastOpponentTrumpCount = null;
     document.getElementById('opponent-trump-badge').textContent = '';
