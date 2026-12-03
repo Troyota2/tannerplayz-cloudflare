@@ -218,7 +218,8 @@
     .hand-area .tl-card.suggested.selected { box-shadow: 0 0 0 3px var(--tp-indigo-light), 0 0 0 6px #fde68a, 0 0 22px rgba(129, 140, 248, .75); }
     .hand-area .tl-card.opener { outline: 3px dashed var(--tp-indigo-light); outline-offset: 3px; }
     .hand-area.not-turn .tl-card { cursor: default; }
-    .hand-area.not-turn .tl-card:not(.selected) { opacity: .92; }
+    /* Not your turn: dim with brightness, not transparency, so overlapping cards stay solid */
+    .hand-area.not-turn .tl-card:not(.selected) { filter: brightness(.82) saturate(.85); }
     .tl-hand-caption { display: none; text-align: center; font-size: 10px; color: var(--tp-text-dim); }
 
     .tl-actions { flex: 0 1 200px; min-width: 180px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
@@ -339,6 +340,34 @@
     .win-card .rules-section-label { color: var(--tp-indigo); }
     .win-title { font-family: var(--tp-font-display); font-weight: 900; font-size: 16px; color: var(--tp-ink); }
     .win-sub { color: var(--tp-ink-soft); font-size: 13px; margin-top: 4px; }
+
+    /* Game takes the whole window: no site header during a match */
+    body:has(#screen-game.active) .tp-header { display: none; }
+    body:has(#screen-game.active) .content-wrapper { padding-top: 14px; }
+
+    /* Short windows (half screen, laptops): squeeze the table vertically */
+    @media (min-width: 641px) and (max-height: 900px) {
+        #screen-game.active { gap: 12px; padding-top: 0; }
+        .tl-ghost-btn { padding: 8px 14px; }
+        .tl-table-zone { gap: 10px 20px; }
+        .tl-seat { padding: 10px 14px; gap: 6px; }
+        .tl-cb { width: 18px; height: 26px; }
+        .tl-felt { min-height: 170px; padding: 12px 20px; gap: 8px; }
+        .table-area { min-height: 80px; }
+        .table-area .tl-card { --w: 62px; }
+        .tl-hand-panel { padding: 12px 18px; gap: 6px; }
+        .hand-area { padding: 30px 0 14px; }
+        .hand-area .tl-card { --w: clamp(40px, min(calc(100cqw / 12.4), 8.5vh), 72px); }
+        #play-btn { height: 76px; }
+        .play-main { font-size: 22px; }
+        #pass-btn { height: 50px; font-size: 16px; }
+    }
+    @media (min-width: 641px) and (max-height: 760px) {
+        .tl-felt { min-height: 140px; }
+        .table-area .tl-card { --w: 54px; }
+        .table-area { min-height: 70px; }
+        .hand-area { padding: 24px 0 10px; }
+    }
 
     /* Phones */
     @media (max-width: 640px) {
