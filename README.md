@@ -46,6 +46,10 @@ Browser ──► tannerplayz.com (this repo, on Cloudflare)
 - [tannerplayz-server-tien-len](https://github.com/Troyota2/tannerplayz-server-tien-len)
 - [tannerplayz-server-hub](https://github.com/Troyota2/tannerplayz-server-hub)
 
+## Credits
+
+Sound effects are from [Mixkit](https://mixkit.co/free-sound-effects/game/) and are used under the Mixkit Sound Effects Free License. They are not covered by this repo's license. To use them yourself, download them from Mixkit.
+
 ## License
 
 © 2026 Troy Boussarath. All rights reserved. The code is public so people can read it. Please don't copy or redistribute it.
