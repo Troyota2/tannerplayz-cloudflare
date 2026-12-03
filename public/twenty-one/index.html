@@ -3609,6 +3609,42 @@
         .action-bar-row button { height: 50px; font-size: 18px; }
     }
 
+    /* Smaller number cards; hands scroll sideways (with arrows) instead of wrapping */
+    .tw-hand-scroll { position: relative; min-width: 0; }
+    .tw-seat-main { min-width: 0; max-width: 100%; }
+    .hand-row { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 4px 6px; min-height: 0; }
+    .hand-row::-webkit-scrollbar { display: none; }
+    .tw-scroller.can-left > .hand-row, .tw-scroller.can-left > .trump-row { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px); mask-image: linear-gradient(90deg, transparent 0, #000 44px); }
+    .tw-scroller.can-right > .hand-row, .tw-scroller.can-right > .trump-row { -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 44px); mask-image: linear-gradient(270deg, transparent 0, #000 44px); }
+    .tw-scroller.can-left.can-right > .hand-row, .tw-scroller.can-left.can-right > .trump-row { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 44px, #000 calc(100% - 44px), transparent 100%); }
+    .tw-scroller.can-left .tw-scroll-left, .tw-scroller.can-right .tw-scroll-right { display: flex; }
+    .tw-hand-scroll .tw-scroll-btn { margin-top: -17px; }
+    .trump-row { scroll-snap-type: none; }
+    .card { width: 72px; height: 100px; font-size: 34px; }
+    .card.hidden-card { width: 68px; height: 96px; }
+    .flip-card-front, .flip-card-back { font-size: 34px; }
+    .hand-row { height: 108px; }
+    @media (min-width: 641px) and (max-height: 900px) {
+        .card { width: 56px; height: 78px; font-size: 27px; }
+        .card.hidden-card { width: 54px; height: 76px; font-size: 14px; }
+        .flip-card-front, .flip-card-back { font-size: 27px; }
+        .hand-row { height: 86px; }
+    }
+    @media (min-width: 641px) and (max-height: 700px) {
+        .card { width: 46px; height: 64px; font-size: 22px; }
+        .card.hidden-card { width: 44px; height: 62px; font-size: 12px; }
+        .flip-card-front, .flip-card-back { font-size: 22px; }
+        .card[data-v]::before, .flip-card-front[data-v]::before { font-size: 9px; top: 4px; left: 5px; }
+        .card.own-hidden::after { font-size: 7px; }
+        .hand-row { height: 72px; }
+    }
+    @media (min-width: 641px) and (max-height: 680px) {
+        .card { width: 44px; height: 60px; font-size: 21px; }
+        .card.hidden-card { width: 42px; height: 58px; }
+        .hand-row { height: 68px; }
+    }
+    @media (max-width: 640px) { .hand-row { height: 92px; } }
+
     /* ---------- Phones ---------- */
     @media (max-width: 640px) {
         .lobby-head { padding: 20px 0 28px; }
@@ -4044,7 +4080,7 @@
                             <span class="opponent-trump-badge" id="opponent-trump-badge"></span>
                             <span id="opponent-disconnected-badge" class="disconnected-badge" style="display:none;">Disconnected</span>
                         </div>
-                        <div class="hand-row" id="opponent-hand"></div>
+                        <div class="tw-hand-scroll tw-scroller"><button class="tw-scroll-btn tw-scroll-left" type="button" aria-label="Scroll cards left">‹</button><div class="hand-row" id="opponent-hand"></div><button class="tw-scroll-btn tw-scroll-right" type="button" aria-label="Scroll cards right">›</button></div>
                     </div>
                     <div class="tw-table-side">
                         <span class="tw-side-label">ON THEIR TABLE</span>
@@ -4056,7 +4092,7 @@
 
                 <section class="tw-seat" id="my-hand-section" aria-label="Your hand">
                     <div class="tw-seat-main">
-                        <div class="hand-row" id="my-hand"></div>
+                        <div class="tw-hand-scroll tw-scroller"><button class="tw-scroll-btn tw-scroll-left" type="button" aria-label="Scroll cards left">‹</button><div class="hand-row" id="my-hand"></div><button class="tw-scroll-btn tw-scroll-right" type="button" aria-label="Scroll cards right">›</button></div>
                         <div class="tw-seat-head">
                             <span class="tw-seat-role">YOU</span>
                             <span class="hand-value" id="my-hand-value"></span>
@@ -4080,7 +4116,7 @@
                 <div class="tw-bottom">
                     <div class="tw-trumps" id="trumps-area">
                         <span class="tw-side-label">YOUR TRUMPS · <span id="trumps-count">0</span><span class="tw-trumps-hint"> · TAP AGAIN TO PLAY</span></span>
-                        <div class="tw-trump-scroll" id="trump-scroll">
+                        <div class="tw-trump-scroll tw-scroller" id="trump-scroll">
                             <button class="tw-scroll-btn tw-scroll-left" id="trumps-left" type="button" aria-label="Scroll trumps left">‹</button>
                             <div class="trump-row" id="my-trumps"></div>
                             <button class="tw-scroll-btn tw-scroll-right" id="trumps-right" type="button" aria-label="Scroll trumps right">›</button>

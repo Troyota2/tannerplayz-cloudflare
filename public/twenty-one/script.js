@@ -1246,29 +1246,33 @@ function syncOpponentTrumpCount(data, oppId) {
     if (badge) badge.textContent = `${data.opponentTrumpCount} Trump${data.opponentTrumpCount === 1 ? '' : 's'}`;
 }
 
-// Trump row arrows: show an arrow only when there are more trumps that way
-function updateTrumpScroll() {
-    const row = document.getElementById('my-trumps');
-    const box = document.getElementById('trump-scroll');
-    if (!row || !box) return;
+// Sideways scrollers (your trumps and both hands): an arrow shows only when
+// there's more that way. The 10px slack stops the arrow flickering at the ends.
+function updateScroller(box) {
+    const row = box.querySelector('.hand-row, .trump-row');
+    if (!row) return;
     const max = row.scrollWidth - row.clientWidth;
-    box.classList.toggle('can-left', row.scrollLeft > 4);
-    box.classList.toggle('can-right', row.scrollLeft < max - 4);
+    box.classList.toggle('can-left', max > 10 && row.scrollLeft > 10);
+    box.classList.toggle('can-right', max > 10 && row.scrollLeft < max - 10);
 }
-(function setupTrumpScroll() {
-    const row = document.getElementById('my-trumps');
+function updateTrumpScroll() {
+    document.querySelectorAll('.tw-scroller').forEach(updateScroller);
+}
+document.querySelectorAll('.tw-scroller').forEach(box => {
+    const row = box.querySelector('.hand-row, .trump-row');
     const step = dir => row.scrollBy({ left: dir * Math.max(120, row.clientWidth * 0.7), behavior: 'smooth' });
-    document.getElementById('trumps-left').addEventListener('click', () => step(-1));
-    document.getElementById('trumps-right').addEventListener('click', () => step(1));
-    row.addEventListener('scroll', updateTrumpScroll, { passive: true });
-    window.addEventListener('resize', updateTrumpScroll);
-    // mouse wheel scrolls the row sideways when it overflows
+    box.querySelector('.tw-scroll-left').addEventListener('click', () => step(-1));
+    box.querySelector('.tw-scroll-right').addEventListener('click', () => step(1));
+    row.addEventListener('scroll', () => updateScroller(box), { passive: true });
     row.addEventListener('wheel', (e) => {
         if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         e.preventDefault();
         row.scrollBy({ left: e.deltaY });
     }, { passive: false });
-})();
+    // cards come and go: recheck after the change and after fade-outs finish
+    new MutationObserver(() => { updateScroller(box); setTimeout(() => updateScroller(box), 320); }).observe(row, { childList: true });
+});
+window.addEventListener('resize', updateTrumpScroll);
 
 function setTrumpFabCount(count) {
     trumpFabDisplayedCount = count;
