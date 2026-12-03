@@ -162,18 +162,24 @@ a:hover { color: var(--tp-indigo-pale); }
    The wrapper (.tp-sticker) carries the tilt, layout and shadow; the face
    (.tp-card) is cut at the corner and the folded flap sits on top of it.
    Stickers never move on hover, so buttons inside stay still; only the
-   corner peels back further. */
-@property --tp-peel { syntax: '<length>'; inherits: true; initial-value: 28px; }
+   corner peels. Screws are reserved for one place: the bolted steel plaque
+   on Twenty One's game-over screen. */
+@property --tp-peel { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
 .tp-sticker {
   position: relative;
   display: flex;
   flex-direction: column;
-  --tp-peel: 28px;
+  --tp-peel: 0px;
   transition: --tp-peel .4s cubic-bezier(.3, 1.5, .5, 1);
   filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .55));
 }
-.tp-sticker:hover { --tp-peel: 46px; }
+.tp-sticker:hover { --tp-peel: 32px; }
+
+/* The main card on each screen peels a little even at rest. Every other
+   sticker lies flat until you hover it, so the peel stays a surprise. */
+.tp-sticker-hero { --tp-peel: 28px; }
+.tp-sticker-hero:hover { --tp-peel: 46px; }
 
 .tp-card {
   position: relative;
