@@ -1273,6 +1273,12 @@ document.querySelectorAll('.tw-scroller').forEach(box => {
     new MutationObserver(() => { updateScroller(box); setTimeout(() => updateScroller(box), 320); }).observe(row, { childList: true });
 });
 window.addEventListener('resize', updateTrumpScroll);
+// Mouse wheel scrolls the table-trump rows sideways too
+document.querySelectorAll('.tw-table-trumps').forEach(row => row.addEventListener('wheel', (e) => {
+    if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    row.scrollBy({ left: e.deltaY });
+}, { passive: false }));
 
 function setTrumpFabCount(count) {
     trumpFabDisplayedCount = count;
