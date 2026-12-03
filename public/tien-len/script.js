@@ -143,6 +143,7 @@ let isPracticeSession = false;
 let turnTimerInterval = null;
 let warningPlayed = false;
 let timerEnabled = false;
+let timerPausedForDisconnect = false; // true only while the timer is stopped for a disconnected player
 let lastWinSetSoundTime = 0;
 let timerCurrentPlayerId = null;
 let prevTimerActive = null;
@@ -496,6 +497,7 @@ socket.on('game_started', ({ hand, currentPlayerIndex, turnOrder: order, players
   }
 
   prevTimerActive = timerEnabled;
+  timerPausedForDisconnect = false;
   if (isMine) {
     yourTurnSoundPlayedFor = null;
     triggerYourTurn(activePlayerId);
@@ -705,10 +707,17 @@ socket.on('game_update', ({ hand, currentPlayerIndex, turnOrder: order, currentP
 
   // First time or state change
   if (prevTimerActive !== nowTimerActive) {
-    showTimerStatusToast(nowTimerActive
-      ? 'Turn timer on'
-      : 'Turn timer paused');
-      
+    // The timer always stops on a bot's turn and at game over; that's normal, so no toast.
+    // Only announce a real pause (a player disconnected mid-turn) and when it resumes after one.
+    const activeIsBot = !!players.find(p => p.id === activePlayerId)?.isBot;
+    if (!nowTimerActive && timerEnabled && !gameOver && !activeIsBot) {
+      showTimerStatusToast('Turn timer paused — waiting for a player to reconnect');
+      timerPausedForDisconnect = true;
+    } else if (nowTimerActive && timerPausedForDisconnect) {
+      showTimerStatusToast('Turn timer back on');
+      timerPausedForDisconnect = false;
+    }
+
     if (!nowTimerActive) {
       updateVisualTimer(false);
       timerCurrentPlayerId = null;
