@@ -3645,6 +3645,30 @@
     }
     @media (max-width: 640px) { .hand-row { height: 92px; } }
 
+    /* A few more pixels off in short windows so HIT/STAND and trumps sit fully on screen */
+    @media (min-width: 641px) and (max-height: 900px) {
+        #screen-game.active { gap: 8px; }
+        .card { width: 52px; height: 72px; font-size: 25px; }
+        .card.hidden-card { width: 50px; height: 70px; }
+        .flip-card-front, .flip-card-back { font-size: 25px; }
+        .hand-row { height: 80px; }
+        .trump-row { height: 100px; }
+        #my-trumps .trump-card { height: 82px; }
+        .action-bar-row button { height: 58px; }
+    }
+    @media (min-width: 641px) and (max-height: 700px) {
+        .card { width: 44px; height: 60px; font-size: 21px; }
+        .hand-row { height: 68px; }
+        .trump-row { height: 86px; }
+        #my-trumps .trump-card { height: 72px; }
+        .action-bar-row button { height: 50px; }
+    }
+    @media (min-width: 641px) and (max-height: 680px) {
+        #screen-game.active { gap: 5px; }
+        .action-bar-row button { height: 46px; }
+        .trump-row { height: 82px; padding-top: 8px; }
+        #my-trumps .trump-card { height: 68px; }
+    }
     /* ---------- Phones ---------- */
     @media (max-width: 640px) {
         .lobby-head { padding: 20px 0 28px; }
