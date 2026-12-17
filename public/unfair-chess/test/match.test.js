@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, realSteps, resign, LEVELS } from '../src/match.js';
+import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, realSteps, resign, LEVELS, endingMoves } from '../src/match.js';
+import { BOSS_RUSH } from '../src/presets.js';
 import { botLine, refLine, vetoNote, BOT_LINES, REF_LINES } from '../src/lines.js';
 import { applyPlan } from '../src/hallucinate.js';
 import { fenToBoard } from '../src/board.js';
@@ -72,6 +73,30 @@ test('stalemating the bot starts the boss fight', () => {
   assert.equal(ply.skippedMate, 'Qg7#');
   assert.match(ply.speech, /Qg7#/);
   assert.doesNotMatch(ply.speech, /\{/);
+});
+
+test('stalemate mode: every preset has a mate and a stalemate, and only those are allowed', () => {
+  for (const p of BOSS_RUSH) {
+    const { mates, stalemates } = endingMoves(p.fen);
+    assert.ok(mates.length && stalemates.length, p.name);
+    assert.ok(stalemates.some((m) => m.from + m.to === p.solution), p.name + ' solution stalemates');
+    const s = createMatch({ playerColor: 'w', fen: p.fen, mode: 'stalemate' });
+    assert.match(s.speech, new RegExp(s.mateMove.replace('+', '\\+')), 'it begs you to play the mate');
+    // Every movable piece/target is a mate or a stalemate; nothing else.
+    for (const from of movablePieces(s)) for (const m of movesFrom(s, from)) assert.ok(s.allowed.has(m.from + m.to));
+    const boring = new Chess(p.fen).moves({ verbose: true }).find((m) => !s.allowed.has(m.from + m.to));
+    if (boring) assert.equal(playerMove(s, boring, never), null, 'other moves are refused');
+  }
+});
+
+test('stalemate mode: checkmate = happy bot, stalemate = boss', () => {
+  const happy = createMatch({ playerColor: 'w', fen: BOSS_RUSH[0].fen, mode: 'stalemate' });
+  const ply = playerMove(happy, { from: 'g5', to: 'g7' }, never);
+  assert.equal(happy.status, 'won');
+  assert.match(ply.speech, /FINALLY|Thank you/);
+  const boss = createMatch({ playerColor: 'w', fen: BOSS_RUSH[0].fen, mode: 'stalemate' });
+  playerMove(boss, { from: 'g5', to: 'g6' }, never);
+  assert.equal(boss.status, 'boss');
 });
 
 test('checkmating the bot is a win, and the bot denies it', () => {

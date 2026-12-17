@@ -228,6 +228,75 @@
     .uc-log .tag { font-size: 9px; font-weight: 700; letter-spacing: 1px; margin-left: 4px; padding: 1px 4px; border-radius: 3px; background: var(--tp-red); color: #fff; vertical-align: 1px; text-decoration: none; display: inline-block; }
     .uc-log .veto .tag { background: #3b3d6b; }
 
+
+    /* ================= TANNER BOSS FIGHT ================= */
+    .fx-flash { position: fixed; inset: 0; z-index: 50; background: #fff; pointer-events: none; }
+    .fx-bolt, .fx-beam { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; }
+    .fx-bolt { filter: drop-shadow(0 0 10px #fef08a); }
+    .fx-beam { filter: drop-shadow(0 0 8px #ef4444); }
+
+    /* Tanner: the bot's king with glowing eyes and an aura that grows with his anger */
+    .uc-sq img.tanner { filter: drop-shadow(0 0 calc(4px + var(--anger, 1) * 4px) rgba(239, 68, 68, .95)); animation: uc-aura 1.2s ease-in-out infinite; }
+    @keyframes uc-aura { 50% { filter: drop-shadow(0 0 calc(10px + var(--anger, 1) * 5px) rgba(239, 68, 68, 1)); } }
+    .uc-eyes { position: absolute; left: 0; right: 0; top: 45%; height: 10%; z-index: 2; pointer-events: none; display: flex; justify-content: center; gap: 13%; }
+    .uc-eyes i { width: 11%; aspect-ratio: 1; border-radius: 50%; background: #fecaca; box-shadow: 0 0 6px 2px #ef4444, 0 0 14px 4px rgba(239, 68, 68, .7); }
+    .uc-float.tanner img { filter: drop-shadow(0 0 10px rgba(239, 68, 68, .95)); }
+    /* Frozen pieces: grayed out, slightly icy */
+    .uc-sq img.frozen { filter: grayscale(1) brightness(2.2) contrast(.55) drop-shadow(0 0 4px rgba(186, 230, 253, .9)); opacity: .6; }
+    /* Laser target crosshair: fires right after your next move */
+    .uc-sq.marked::after {
+        content: ""; position: absolute; inset: 8%; z-index: 3; border-radius: 50%; pointer-events: none;
+        border: 3px solid rgba(239, 68, 68, .9); box-shadow: 0 0 12px rgba(239, 68, 68, .8), inset 0 0 12px rgba(239, 68, 68, .5);
+        background:
+            linear-gradient(rgba(239, 68, 68, .85), rgba(239, 68, 68, .85)) center / 3px 100% no-repeat,
+            linear-gradient(rgba(239, 68, 68, .85), rgba(239, 68, 68, .85)) center / 100% 3px no-repeat;
+        animation: uc-target 1s ease-in-out infinite;
+    }
+    @keyframes uc-target { 50% { transform: scale(.88) rotate(45deg); } }
+    /* Where Tanner could move next (in his next form) */
+    .uc-sq.threat::before { content: ""; position: absolute; inset: 0; background: rgba(239, 68, 68, .16); pointer-events: none; z-index: 1; }
+    #screen-game.boss .uc-board-wrap { border-color: rgba(239, 68, 68, .5); box-shadow: 0 0 40px rgba(239, 68, 68, .25), 0 18px 40px rgba(0, 0, 0, .5); }
+    #screen-game.boss .uc-face { border-color: var(--tp-red-bright); }
+    #screen-game.boss #resign-btn { display: none; }
+    #screen-game.boss .uc-face::before, #screen-game.boss .uc-face::after { background: var(--tp-red-bright); box-shadow: 0 0 10px var(--tp-red-bright); }
+
+    /* Cutscene */
+    .uc-board-wrap.dark .uc-board { filter: brightness(.45) saturate(.6); transition: filter 1s; }
+    .uc-title-card {
+        position: absolute; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; gap: 8px; pointer-events: none; border-radius: 12px;
+        background: radial-gradient(circle, rgba(127, 29, 29, .55), rgba(7, 7, 13, .85) 70%);
+    }
+    .uc-title-card.show { display: flex; animation: uc-fade .6s ease-out; }
+    .uc-title-card strong { font-family: var(--tp-font-display); font-weight: 900; font-size: clamp(44px, 10vw, 96px); letter-spacing: 8px; color: var(--tp-red-bright); text-shadow: 0 0 30px rgba(239, 68, 68, .9), 0 0 4px #fff; animation: uc-slam .5s cubic-bezier(.2, 1.4, .4, 1); }
+    .uc-title-card span { font-size: 12px; font-weight: 700; letter-spacing: 3px; color: #fecaca; }
+    .uc-title-card em { font-style: normal; font-size: 13px; color: var(--tp-text); max-width: 80%; line-height: 1.6; }
+    .uc-skip { position: absolute; right: 14px; bottom: 14px; z-index: 10; display: none; }
+    .uc-skip.show { display: block; }
+
+    /* Boss info panel */
+    .uc-boss-info { display: none !important; }
+    #screen-game.boss .uc-boss-info { display: flex !important; }
+    #screen-game.boss .uc-normal-info { display: none; }
+    .uc-hearts { display: flex; gap: 6px; font-size: 22px; line-height: 1; }
+    .uc-hearts b { color: var(--tp-red-bright); text-shadow: 0 0 8px rgba(239, 68, 68, .7); }
+    .uc-hearts b.lost { color: #3b3d6b; text-shadow: none; }
+    .uc-boss-row { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+    .uc-boss-row .uc-label { width: 78px; flex: none; }
+    .uc-boss-row img { width: 30px; height: 30px; }
+    .uc-boss-row strong { font-family: var(--tp-font-display); letter-spacing: 1.5px; color: var(--tp-heading); font-size: 13px; }
+    .uc-laser-status { font-size: 12px; line-height: 1.5; color: var(--tp-text-dim); margin: 0; }
+    .uc-laser-status.armed { color: #fca5a5; font-weight: 700; }
+    .uc-boss-help { font-size: 11.5px; line-height: 1.6; color: var(--tp-text-dim); margin: 0; padding-left: 16px; }
+    .uc-anger { letter-spacing: 3px; color: var(--tp-red-bright); }
+
+    /* Lobby: the secret mode card */
+    .uc-level-4 { transform: rotate(1.8deg); margin-top: 10px; }
+    .uc-level-4 .tp-card { background: #15152e; color: var(--tp-text); border: 1px solid rgba(239, 68, 68, .45); }
+    .uc-level-4 h2 { color: var(--tp-red-bright); text-shadow: 0 0 14px rgba(239, 68, 68, .6); letter-spacing: 6px; }
+    .uc-level-4 p { color: var(--tp-text); }
+    .uc-level-4 .uc-secret-sub { font-weight: 700; letter-spacing: 1px; color: #fecaca; font-size: 12px; flex: 0; }
+
     /* Narrow screens: bot panel on top, board, then the log */
     @media (max-width: 820px) {
         .uc-layout { grid-template-columns: 1fr; grid-template-areas: "bot" "board" "info"; grid-template-rows: auto; gap: 14px; }
@@ -307,8 +376,17 @@
                         </div>
                         <span class="tp-peel" aria-hidden="true"></span>
                     </div>
+                    <div class="uc-level uc-level-4 tp-sticker">
+                        <div class="tp-card uc-level-card">
+                            <h2>???</h2>
+                            <p class="uc-secret-sub">DON'T LISTEN TO IT. STALEMATE IT.</p>
+                            <p>It's one move from losing and it will beg you to checkmate it. Don't. Stalemate it instead, and find out what wakes up.</p>
+                            <button class="tp-btn tp-btn-dark uc-play-btn" type="button" id="secret-btn">START →</button>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
                 </div>
-                <p class="uc-rumor">Rumor has it: stalemate the bot and something wakes up.</p>
+
             </div>
 
             <!-- GAME SCREEN -->
@@ -326,6 +404,8 @@
                     <div class="uc-board-col">
                         <div class="uc-board-wrap" id="board-wrap">
                             <div class="uc-board" id="board" role="grid" aria-label="Chess board"></div>
+                            <div class="uc-title-card" id="title-card" aria-live="assertive"><span id="title-pre">THE BOT HAS BECOME</span><strong>TANNER</strong><em id="title-sub">Capture him 3 times. Don't stand where he's aiming.</em></div>
+                            <button class="uc-ghost-btn uc-skip" id="skip-btn" type="button">SKIP ›</button>
                             <button class="uc-stamp" id="stamp" type="button" aria-live="assertive"><strong>VETOED</strong><span class="uc-stamp-try" id="stamp-try"></span><span class="uc-stamp-note" id="stamp-note"></span><span class="uc-stamp-hint">TAP TO CONTINUE</span></button>
 
                             <div class="uc-overlay" id="promo-overlay">
@@ -365,7 +445,19 @@
                     </div>
 
                     <div class="uc-info tp-panel">
-                        <div class="uc-info-card">
+                        <div class="uc-info-card uc-boss-info" id="boss-info">
+                            <div class="uc-boss-row"><span class="uc-label">TANNER</span><span class="uc-hearts" id="boss-hearts" aria-label="Tanner's lives"></span></div>
+                            <div class="uc-boss-row"><span class="uc-label">ANGER</span><span class="uc-anger" id="boss-anger"></span></div>
+                            <div class="uc-boss-row"><span class="uc-label">NEXT MOVE</span><img id="boss-form-img" alt=""><strong id="boss-form"></strong></div>
+                            <p class="uc-laser-status" id="laser-status"></p>
+                            <ul class="uc-boss-help">
+                                <li>Capture Tanner 3 times to win. Each hit reshuffles the board.</li>
+                                <li>He moves like a rook, then a knight, then a bishop, over and over. Red squares = where he can go next.</li>
+                                <li>Crosshairs fire right after your move. Get your pieces off them.</li>
+                                <li>Gray pieces are frozen. In his last life, they start waking up.</li>
+                            </ul>
+                        </div>
+                        <div class="uc-info-card uc-normal-info">
                             <div class="uc-took"><span class="uc-label">YOU TOOK</span><span class="uc-took-pieces" id="you-took"></span><span class="uc-adv" id="you-adv"></span></div>
                             <div class="uc-took"><span class="uc-label">IT TOOK</span><span class="uc-took-pieces" id="bot-took"></span><span class="uc-adv" id="bot-adv"></span></div>
                             <span class="uc-label">MOVES</span>
