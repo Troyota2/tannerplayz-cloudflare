@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
-  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares, SHRINK_AT, ringOf, isScorched,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -199,6 +199,35 @@ test("danger squares: Tanner's next-form moves plus what awake pieces attack", (
   s.board.h8.frozen = false; s.board.h8.awake = true;
   assert.ok(dangerSquares(s).has('h5'), 'awake rook: its file is dangerous');
   for (const sq of tannerMoves(s)) assert.ok(dangerSquares(s).has(sq));
+});
+
+test('arena: warns one turn before, then scorches rings at turns 10 and 18', () => {
+  const rng = rngFrom(11);
+  const s = startBoss('b', rng);
+  const seen = {};
+  for (let t = 1; t <= 18 && s.status === 'playing'; t++) {
+    const ev = tannerTurn(s, rng);
+    for (const e of ev) if (e.type === 'shrink' || e.type === 'shrinkWarn') seen[e.type + e.ring] = s.turns;
+    if (s.status !== 'playing') break;
+    const moves = playerMoves(s).filter((m) => m.to !== s.tanner);
+    if (!moves.length) break;
+    applyPlayerMove(s, moves[Math.floor(rng() * moves.length)], rng);
+  }
+  if (s.status === 'playing') {
+    assert.deepEqual(seen, { shrinkWarn0: SHRINK_AT[0] - 1, shrink0: SHRINK_AT[0], shrinkWarn1: SHRINK_AT[1] - 1, shrink1: SHRINK_AT[1] });
+    assert.equal(s.scorched, 2);
+  }
+});
+
+test("scorched squares: Tanner can't land there or check your king there; your pieces can", () => {
+  // Tanner d4 (rook form) on an empty board, your king on d1 (edge ring 0).
+  const s = bossFromFen('8/8/8/8/3k4/8/8/3K4 w - - 0 1', 'b');
+  assert.deepEqual(checkers(s), ['tanner'], 'normally the rook form checks d1');
+  s.scorched = 1;
+  assert.ok(tannerMoves(s).every((sq) => ringOf(sq) >= 1), 'no landing on the edge ring');
+  assert.deepEqual(checkers(s), [], 'your king on a scorched square is safe from him');
+  assert.ok(isScorched(s, 'a1') && !isScorched(s, 'b2'));
+  assert.ok(playerMoves(s).some((m) => ringOf(m.to) === 0), 'your pieces can still use scorched squares');
 });
 
 test('charges grow the longer a life lasts', () => {

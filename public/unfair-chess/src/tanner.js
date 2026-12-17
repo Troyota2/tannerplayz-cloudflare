@@ -14,6 +14,7 @@
 //    the start of his next turn, destroying your pieces on them.
 //  - Checking Tanner (your move attacks his square) makes his armed lasers fizzle.
 //  - Spawn shield: Tanner can't be captured during your first 2 moves of each life.
+//  - The arena shrinks late in a round (SHRINK_AT): scorched squares are off-limits to Tanner.
 //  - The longer a life lasts, the more squares each charge marks (stalling loses).
 //  - Each Tanner turn: 1) fire marked squares  2) he moves  3) awake pieces move,
 //    then maybe a new piece wakes  4) maybe charge.
@@ -27,6 +28,13 @@ export const KING_SHARE = 0.4;   // at full strength, this share of each charge 
 export const kingShare = (turns) => (turns <= 4 ? 0 : turns <= 6 ? KING_SHARE / 2 : KING_SHARE);
 export const SHIELD_TURNS = 2;   // Tanner can't be captured during your first 2 moves of each life
 export const GROW_EVERY = 3;     // every 3 Tanner turns in the same life, charges mark +1 square
+// The arena shrinks: after his 10th turn in a round the outer ring of squares is scorched,
+// after his 18th the next ring. Tanner can't land on scorched squares (he can slide over
+// them); your pieces can. A ring glows as a warning on the turn before it burns.
+export const SHRINK_AT = [10, 18];
+/** 0 = outer edge ring, 1 = next ring in, ... 3 = the middle 2x2. */
+export const ringOf = (sq) => { const [x, y] = sqToXY(sq); return Math.min(x, 7 - x, y, 7 - y); };
+export const isScorched = (state, sq) => ringOf(sq) < (state.scorched || 0);
 
 // Difficulty per life. `anger` is for the UI (eye glow, shake). `wake` = how many frozen
 // pieces wake up during the life; `wakeTurns` = on which of his turns they wake.
@@ -73,7 +81,7 @@ export function bossFromFen(fen, botColor, life = 1) {
   }
   return {
     board, tanner, botColor, playerColor: opp(botColor),
-    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0,
+    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0, scorched: 0,
   };
 }
 
@@ -119,7 +127,7 @@ export function layoutLife(state, rng = Math.random) {
     const tanner = place('t', state.botColor, tannerRanks);
     for (let i = 0; i < cfg.frozen; i++) place(pick(FROZEN_POOL, rng), state.botColor, frozenRanks, { frozen: true });
 
-    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, status: 'playing', reason: null });
+    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, scorched: 0, status: 'playing', reason: null });
     if (pseudoMoves(state, state.playerColor).some((m) => m.to === tanner)) continue;
     if (safeTannerMoves(state).length < 2) continue;
     return state;
@@ -149,10 +157,12 @@ function slideOrJump(board, from, form, canLand) {
   return out;
 }
 
-/** Tanner's moves in a form (default: his current one). Never onto his own pieces or your king. */
+/** Tanner's moves in a form (default: his current one). Never onto his own pieces, your king,
+ *  or a scorched square. */
 export function tannerMoves(state, form = currentForm(state), from = state.tanner) {
   const { board, botColor } = state;
-  return slideOrJump(board, from, form, (p) => !p || (p.color !== botColor && p.type !== 'k'));
+  return slideOrJump(board, from, form, (p) => !p || (p.color !== botColor && p.type !== 'k'))
+    .filter((to) => !isScorched(state, to));
 }
 
 /** Tanner's moves that land on squares none of your pieces could capture. */
@@ -165,9 +175,10 @@ export function safeTannerMoves(state) {
   });
 }
 
-/** Squares Tanner attacks from `from` in `form` (including your king's square). */
-function tannerAttacks(board, from, form, botColor) {
-  return slideOrJump(board, from, form, (p) => !p || p.color !== botColor);
+/** Squares Tanner attacks from `from` in `form` (including your king's square). He can't
+ *  strike a scorched square, so your king is safe from HIM there (not from lasers). */
+function tannerAttacks(board, from, form, botColor, scorched = 0) {
+  return slideOrJump(board, from, form, (p) => !p || p.color !== botColor).filter((sq) => ringOf(sq) >= scorched);
 }
 
 /** Every square a piece on `from` attacks (pawns: diagonals only). */
@@ -247,7 +258,7 @@ export function checkers(state, board = state.board, { formIndex = state.formInd
   if (!king) return [];
   const out = [];
   if (tanner && board[tanner] && board[tanner].type === 't'
-      && tannerAttacks(board, tanner, FORMS[formIndex], state.botColor).includes(king)) out.push('tanner');
+      && tannerAttacks(board, tanner, FORMS[formIndex], state.botColor, state.scorched || 0).includes(king)) out.push('tanner');
   if (marked.includes(king) && !checksTanner(state, board, tanner)) out.push('laser');
   for (const sq of Object.keys(board)) {
     const p = board[sq];
@@ -380,7 +391,7 @@ function chooseTannerMove(state, moves, rng) {
     delete board[state.tanner];
     board[to] = { type: 't', color: state.botColor };
     const unsafe = pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
-    const reach = tannerAttacks(board, to, FORMS[nextFormIndex], state.botColor);
+    const reach = tannerAttacks(board, to, FORMS[nextFormIndex], state.botColor, state.scorched || 0);
     const givesCheck = king && reach.includes(king);
     const boxes = escapes.filter((sq) => reach.includes(sq)).length;
     const gain = captured ? VALUES[captured.type] : 0;
@@ -414,7 +425,7 @@ function chooseAwakeMove(state, moves, rng) {
  * so the UI can animate it:
  *   {type:'fire', squares, destroyed}   {type:'move', form, from, to, captured}   {type:'stuck', form}
  *   {type:'awakeMove', from, to, piece, captured}   {type:'wake', square, piece}
- *   {type:'charge', squares, forced}
+ *   {type:'shrinkWarn', ring, squares}   {type:'shrink', ring, squares}   {type:'charge', squares, forced}
  * Afterwards it checks whether you have any legal moves (status 'lost' if not).
  */
 export function tannerTurn(state, rng = Math.random) {
@@ -489,6 +500,16 @@ export function tannerTurn(state, rng = Math.random) {
       p.waking = true;
       events.push({ type: 'wake', square: sq, piece: p.type });
     }
+  }
+
+  // 3b) The arena shrinks: warn one turn ahead, then scorch the next ring.
+  const ringIndex = SHRINK_AT.indexOf(state.turns);
+  if (ringIndex !== -1) {
+    state.scorched = ringIndex + 1;
+    events.push({ type: 'shrink', ring: ringIndex, squares: allSquares().filter((sq) => ringOf(sq) === ringIndex) });
+  } else if (SHRINK_AT.includes(state.turns + 1)) {
+    const ring = SHRINK_AT.indexOf(state.turns + 1);
+    events.push({ type: 'shrinkWarn', ring, squares: allSquares().filter((sq) => ringOf(sq) === ring) });
   }
 
   // 4) Charge. Forced if he couldn't move (no-softlock rule).

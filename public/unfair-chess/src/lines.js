@@ -294,6 +294,8 @@ const TANNER = {
   capture: ["Yoink.", "That piece is part of me now.", "Brilliant!"],
   hit: ["OW. OW. I should resign. I WON'T.", "That was my only life... no wait. I have more. I'm getting nervous now!", "AAAGH. Again. AGAIN."],
   stuck: ["I can't move. FINE. CHARGING.", "Boxed in? Then everything burns."],
+  shrinkWarn: ["The floor is getting hot... for ME? Why only for me?", "Something's burning. I think it's the edges. I think it's ME."],
+  shrink: ["THE FLOOR IS LAVA. ONLY FOR ME. THIS IS DISCRIMINATION.", "My arena! It's shrinking! Who approved this?!", "Ow ow ow. Hot. HOT."],
   wake: ["Wake up, my pieces.", "This one's awake. Say hi. It moves next turn.", "RISE."],
   checkYou: ["Check. Run, little king.", "Check! Where will you go now?", "I see your king. CHECK."],
   fizzle: ["NO! MY LASERS!", "You can't check ME! ...you just did. Ugh.", "My beautiful lasers... fizzled."],

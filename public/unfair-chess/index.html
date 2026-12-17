@@ -260,6 +260,11 @@
     /* Spawn shield: Tanner can't be captured for your first 2 moves of a life */
     .uc-sq.shielded { box-shadow: inset 0 0 0 4px rgba(56, 189, 248, .9), inset 0 0 24px rgba(56, 189, 248, .6); animation: uc-shield 1.4s ease-in-out infinite; }
     @keyframes uc-shield { 50% { box-shadow: inset 0 0 0 4px rgba(56, 189, 248, .5), inset 0 0 12px rgba(56, 189, 248, .3); } }
+    /* Shrinking arena: scorched squares (Tanner can't land there) and the ring about to burn */
+    .uc-sq.scorched { background-image: radial-gradient(circle at 30% 70%, rgba(251, 146, 60, .55), transparent 55%), radial-gradient(circle at 75% 25%, rgba(239, 68, 68, .5), transparent 50%), linear-gradient(rgba(60, 10, 0, .55), rgba(60, 10, 0, .55)); animation: uc-embers 1.6s ease-in-out infinite; }
+    @keyframes uc-embers { 50% { filter: brightness(1.25) saturate(1.3); } }
+    .uc-sq.scorching { box-shadow: inset 0 0 0 3px rgba(251, 146, 60, .9), inset 0 0 18px rgba(251, 146, 60, .6); animation: uc-scorching .6s ease-in-out infinite; }
+    @keyframes uc-scorching { 50% { box-shadow: inset 0 0 0 3px rgba(251, 146, 60, .3), inset 0 0 6px rgba(251, 146, 60, .2); } }
     /* Where Tanner could move next (in his next form) */
     .uc-sq.threat::before { content: ""; position: absolute; inset: 0; background: rgba(239, 68, 68, .22); pointer-events: none; z-index: 1; }
     #screen-game.boss .uc-board-wrap { border-color: rgba(239, 68, 68, .5); box-shadow: 0 0 40px rgba(239, 68, 68, .25), 0 18px 40px rgba(0, 0, 0, .5); }
@@ -491,6 +496,7 @@
                                 <li>Your king can be checked: by Tanner, by a crosshair, or by an awake piece. No way out = you lose the life.</li>
                                 <li>Crosshairs fire right after your move. Step off them, or <b>check Tanner</b> to make them fizzle.</li>
                                 <li>Gray pieces are frozen. Glowing orange ones are awake and move every turn.</li>
+                                <li>Late in a round the arena shrinks: scorched squares are off-limits to Tanner (your pieces can stand there). Use them to trap him.</li>
                             </ul>
                         </div>
                         <div class="uc-info-card uc-normal-info">

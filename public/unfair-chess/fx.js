@@ -281,3 +281,24 @@ export function playBuffer(wav) {
   }).catch(finish);
   return { done, stop() { try { if (src) src.stop(); } catch (e) {} finish(); } };
 }
+
+/** The arena shrinks: a roaring fire whoosh over a low rumble. */
+export function burn() {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const n = noise(ac, 1.6);
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(300, t);
+  bp.frequency.exponentialRampToValueAtTime(1800, t + 0.5);
+  bp.frequency.exponentialRampToValueAtTime(400, t + 1.5);
+  bp.Q.value = 0.8;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.7, t + 0.25);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+  n.connect(bp).connect(g).connect(ac.destination);
+  n.start(t);
+  thunder(0.5);
+}
