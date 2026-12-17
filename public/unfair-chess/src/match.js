@@ -17,7 +17,7 @@
 //   threefold repetition, 50-move rule, insufficient material -> 'draw'
 import { Chess } from 'chess.js';
 import { botTurn, LEVELS } from './bot.js';
-import { NAMES, materialFor } from './hallucinate.js';
+import { NAMES, materialFor, applyPlan } from './hallucinate.js';
 import { fenToBoard } from './board.js';
 import { botLine, refLine, vetoNote, rageLine, begLine } from './lines.js';
 
@@ -107,6 +107,39 @@ export function realSteps(m) {
   }
   if (m.flags.includes('e')) steps.unshift({ type: 'remove', sq: m.to[0] + m.from[1] });
   return steps;
+}
+
+/**
+ * Undo animation for a move: the steps that turn `fenAfter` back into `fenBefore`, so
+ * stepping BACKWARD through the move list animates too. Walks the original steps in
+ * reverse: a move slides back (and whatever it captured reappears), a ghost move just
+ * fades out (its start square kept its real piece), an appear fades out, a remove fades back in.
+ */
+export function reverseSteps(fenBefore, steps) {
+  // The board before each original step, so we know what was captured / removed.
+  const boards = [];
+  let b = fenToBoard(fenBefore);
+  for (const st of steps) {
+    boards.push(b);
+    b = applyPlan(b, [st]);
+  }
+  const out = [];
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const st = steps[i];
+    const before = boards[i];
+    if (st.type === 'move') {
+      const piece = st.piece || before[st.from];
+      if (st.ghost) out.push({ type: 'remove', sq: st.to });
+      else out.push({ type: 'move', from: st.to, to: st.from, piece });
+      if (before[st.to]) out.push({ type: 'appear', sq: st.to, piece: before[st.to] });
+    } else if (st.type === 'appear') {
+      out.push({ type: 'remove', sq: st.sq });
+      if (before[st.sq]) out.push({ type: 'appear', sq: st.sq, piece: before[st.sq] });
+    } else if (st.type === 'remove') {
+      if (before[st.sq]) out.push({ type: 'appear', sq: st.sq, piece: before[st.sq] });
+    }
+  }
+  return out;
 }
 
 /** Material lead from the bot's side -> its mood. */

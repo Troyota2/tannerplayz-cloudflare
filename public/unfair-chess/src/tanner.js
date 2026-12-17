@@ -21,7 +21,10 @@ import { sqToXY, xyToSq, allSquares, VALUES, fenToBoard } from './board.js';
 
 export const FORMS = ['r', 'n', 'b'];
 export const PIECE_WEIGHT = 6;   // a square with one of your pieces is this many times likelier to be marked
-export const KING_SHARE = 0.4;   // this share of each charge lands on/around your king
+export const KING_SHARE = 0.4;   // at full strength, this share of each charge lands on/around your king
+// ...but not right away: early in a round he aims at your pieces, not your king.
+// Tanner turns 1-4: 0%, turns 5-6: 20%, turn 7+: 40%.
+export const kingShare = (turns) => (turns <= 4 ? 0 : turns <= 6 ? KING_SHARE / 2 : KING_SHARE);
 export const SHIELD_TURNS = 2;   // Tanner can't be captured during your first 2 moves of each life
 export const GROW_EVERY = 3;     // every 3 Tanner turns in the same life, charges mark +1 square
 
@@ -327,6 +330,7 @@ const playerPieceSquares = (state) =>
 function pickLaserSquares(state, rng) {
   const count = chargeSize(state);
   const king = kingSquare(state);
+  const share = kingShare(state.turns || 0);
   const chosen = [];
   const take = (pool, weightOf, n) => {
     pool = pool.filter((sq) => !chosen.includes(sq) && sq !== state.tanner);
@@ -339,15 +343,17 @@ function pickLaserSquares(state, rng) {
       chosen.push(pool.splice(i, 1)[0]);
     }
   };
-  if (king) {
+  if (king && share > 0) {
     // The king's square (check!) and its escape squares.
     const [x, y] = sqToXY(king);
     const zone = [king, ...DIRS.q.map(([dx, dy]) => xyToSq(x + dx, y + dy)).filter(Boolean)]
       .filter((sq) => !state.board[sq] || state.board[sq].color === state.playerColor);
-    take(zone, (sq) => (sq === king ? 3 : 1), Math.ceil(count * KING_SHARE));
+    take(zone, (sq) => (sq === king ? 3 : 1), Math.ceil(count * share));
   }
   const mine = new Set(playerPieceSquares(state).filter((sq) => sq !== king));
-  take(allSquares(), (sq) => (mine.has(sq) ? PIECE_WEIGHT : 1), count - chosen.length);
+  // Early in the round (share 0) the rest of the charge stays off your king's square too.
+  const pool = share > 0 ? allSquares() : allSquares().filter((sq) => sq !== king);
+  take(pool, (sq) => (mine.has(sq) ? PIECE_WEIGHT : 1), count - chosen.length);
   return chosen;
 }
 

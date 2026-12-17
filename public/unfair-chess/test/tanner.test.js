@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
-  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -171,6 +171,24 @@ test('promotion: you pick the piece', () => {
   assert.ok(isPromotion(s, m));
   applyPlayerMove(s, { ...m, promotion: 'n' }, rngFrom(1));
   assert.equal(s.board.a8.type, 'n');
+});
+
+test('early in a round the lasers never target your king; later they do', () => {
+  assert.equal(kingShare(1), 0);
+  assert.equal(kingShare(4), 0);
+  assert.ok(kingShare(5) > 0 && kingShare(7) > kingShare(5));
+  // 300 early charges: the king's square is never marked.
+  const rng = rngFrom(4);
+  for (let i = 0; i < 300; i++) {
+    const s = startBoss('b', rng);
+    for (let t = 0; t < 4 && s.status === 'playing'; t++) {
+      tannerTurn(s, rng);
+      assert.ok(!s.marked.includes(kingSquare(s)), 'king targeted on Tanner turn ' + s.turns);
+      const moves = playerMoves(s).filter((m) => m.to !== s.tanner);
+      if (!moves.length) break;
+      applyPlayerMove(s, moves[Math.floor(rng() * moves.length)], rng);
+    }
+  }
 });
 
 test('charges grow the longer a life lasts', () => {

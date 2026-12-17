@@ -28,3 +28,13 @@ export const BOSS_RUSH = [
     hint: 'From far away, cover b8 without touching his king.',
   },
 ];
+
+/** The same position from the other side: flip the board top-to-bottom and swap colors.
+ *  Used so the ??? mode works when you play Black. */
+export function mirrorFen(fen) {
+  const [board, turn] = fen.split(' ');
+  const flipped = board.split('/').reverse()
+    .map((row) => [...row].map((ch) => (ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase())).join(''))
+    .join('/');
+  return `${flipped} ${turn === 'w' ? 'b' : 'w'} - - 0 1`;
+}

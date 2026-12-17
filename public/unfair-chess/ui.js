@@ -2,11 +2,11 @@
 // bot + referee panel, move log, veto card, game over.
 // The rules (and what everyone says) live in src/match.js; this file only draws.
 import { Chess } from 'chess.js';
-import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS } from './src/match.js';
+import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS, reverseSteps } from './src/match.js';
 import { applyPlan } from './src/hallucinate.js';
 import { fenToBoard } from './src/board.js';
 import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion } from './src/tanner.js';
-import { BOSS_RUSH } from './src/presets.js';
+import { BOSS_RUSH, mirrorFen } from './src/presets.js';
 import { tannerLine } from './src/lines.js';
 import * as fx from './fx.js';
 
@@ -39,6 +39,9 @@ let voiceOn = true;      // bot text-to-speech + sound effects (remembered in lo
 let rematch = () => startGame(); // what the end card's left button does
 let boss = null;         // the Tanner fight state (src/tanner.js), or null
 let skipCutscene = null; // resolves the cutscene early (SKIP button)
+let viewPly = null;      // reviewing: how many moves are shown (0 = start). null = live
+let drag = null;         // piece being dragged: { from, el, startX, startY, moved }
+let suppressClick = false; // a drag just ended: ignore the click event that follows
 
 const pieceSrc = (color, type) => `./pieces/${color}${(type === 't' ? 'k' : type).toUpperCase()}.svg`;
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -81,9 +84,12 @@ function showScreen(id) {
 function startGame({ secret = false } = {}) {
   stopEverything();
   if (secret) {
-    // Stalemate mode: one move from the end, you're White, it begs you to mate it.
+    // Stalemate mode: one move from the end, it begs you to mate it. Uses your PLAY AS color.
     const preset = BOSS_RUSH[Math.floor(Math.random() * BOSS_RUSH.length)];
-    state = createMatch({ level: 'overconfident', playerColor: 'w', fen: preset.fen, mode: 'stalemate' });
+    const color = settings.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : settings.color;
+    // Playing Black? Use the same position flipped (src/presets.js mirrorFen).
+    const fen = color === 'b' ? mirrorFen(preset.fen) : preset.fen;
+    state = createMatch({ level: 'overconfident', playerColor: color, fen, mode: 'stalemate' });
   } else {
     const playerColor = settings.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : settings.color;
     state = createMatch({ level: settings.level, playerColor });
@@ -121,6 +127,10 @@ function stopEverything() {
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   boss = null;
   skipCutscene = null;
+  viewPly = null;
+  endDrag(true);
+  $('review-banner').classList.remove('show');
+  $('board-wrap').classList.remove('reviewing');
   $('screen-game').classList.remove('boss');
   $('board-wrap').classList.remove('dark');
   $('title-card').classList.remove('show');
@@ -155,7 +165,7 @@ function buildBoard() {
       btn.dataset.sq = sq;
       if (col === 0) btn.insertAdjacentHTML('beforeend', `<span class="coord rank">${rank}</span>`);
       if (row === 7) btn.insertAdjacentHTML('beforeend', `<span class="coord file">${FILES[file]}</span>`);
-      btn.addEventListener('click', () => onSquareClick(sq));
+      btn.addEventListener('click', () => { if (!suppressClick) onSquareClick(sq); });
       board.appendChild(btn);
       squares[sq] = btn;
     }
@@ -213,6 +223,7 @@ function render() {
   renderStatus(chess);
   renderTook();
   renderLog();
+  renderReviewControls();
 }
 
 function findKing(chess, color) {
@@ -254,13 +265,15 @@ function material(color) {
 /** Move list from state.plies. Vetoed tries are struck through, right before the real move. */
 function renderLog() {
   const plies = state.plies;
+  const current = viewPly === null ? plies.length : viewPly;
   const cell = (p) => {
     if (!p) return '<span class="mv"></span>';
+    const idx = plies.indexOf(p);
     const veto = p.veto ? `<span class="veto" title="${esc(p.veto.note)}">${esc(p.veto.san)}<span class="tag">VETO</span></span> ` : '';
     const hall = p.kind !== 'real';
     const tag = hall ? `<span class="tag">${KIND_TAG[p.kind]}</span>` : '';
     const accused = p.accusation && p.accusation !== 'mateDenial' ? '<span class="tag accused">"ILLEGAL"</span>' : '';
-    return `<span class="mv${hall ? ' chaos' : ''}" title="${esc(p.note || '')}">${veto}${esc(p.san)}${tag}${accused}</span>`;
+    return `<span class="mv${hall ? ' chaos' : ''}${idx + 1 === current && viewPly !== null ? ' current' : ''}" data-ply="${idx + 1}" title="${esc(p.note || '')}">${veto}${esc(p.san)}${tag}${accused}</span>`;
   };
   const startColor = state.startFen.split(' ')[1];
   let html = '';
@@ -273,7 +286,9 @@ function renderLog() {
   for (; i < plies.length; i += 2, n++) html += `<li class="n">${n}.</li>${cell(plies[i])}${cell(plies[i + 1])}`;
   const log = $('move-log');
   log.innerHTML = html;
-  log.scrollTop = log.scrollHeight;
+  const cur = log.querySelector('.mv.current');
+  if (cur) cur.scrollIntoView({ block: 'nearest' });
+  else log.scrollTop = log.scrollHeight;
 }
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -396,10 +411,145 @@ async function animateMove(board, step, fast) {
   return el;
 }
 
+
+// ---------- Reviewing past moves ----------
+// Step back and forth through the game (buttons, ← → Home End, or click a move in the log).
+// One step animates (backward uses reverseSteps from match.js); jumps redraw instantly.
+// The bot's chat and the referee's note from that move come back too (without re-speaking).
+
+const fenAt = (k) => (k === 0 ? state.startFen : state.plies[k - 1].fenAfter);
+
+function renderReviewControls() {
+  if (!state) return;
+  const n = state.plies.length;
+  const cur = viewPly === null ? n : viewPly;
+  const locked = busy || !!boss;
+  $('rv-start').disabled = locked || cur === 0;
+  $('rv-prev').disabled = locked || cur === 0;
+  $('rv-next').disabled = locked || cur === n;
+  $('rv-live').disabled = locked || viewPly === null;
+}
+
+async function reviewTo(k) {
+  if (!state || boss || busy) return;
+  const n = state.plies.length;
+  k = Math.max(0, Math.min(n, k));
+  const from = viewPly === null ? n : viewPly;
+  if (k === from) return;
+  const myGame = gameId;
+  selected = null;
+  targets = [];
+  clearHighlights();
+  busy = true;
+  if (Math.abs(k - from) === 1) {
+    const ply = state.plies[Math.min(k, from)];
+    if (k > from) await animateSteps(ply.fenBefore, ply.steps);
+    else await animateSteps(ply.fenAfter, reverseSteps(ply.fenBefore, ply.steps));
+  }
+  if (myGame !== gameId) return;
+  busy = false;
+  viewPly = k === n ? null : k;
+  showReviewPosition();
+}
+
+/** Draw the reviewed position (or live) with that move's highlight and chat. */
+function showReviewPosition() {
+  const n = state.plies.length;
+  if (viewPly === null) {
+    $('review-banner').classList.remove('show');
+    $('board-wrap').classList.remove('reviewing');
+    render();
+    const last = state.plies[n - 1];
+    say(last ? last.speech || (last.veto && last.veto.speech) : state.speech, last ? last.note || (last.veto && last.veto.note) : null, null, { silent: true });
+    if (state.status !== 'playing') $('end-overlay').classList.add('show'); // done reviewing a finished game
+    return;
+  }
+  const k = viewPly;
+  drawPieces(fenToBoard(fenAt(k)));
+  const ply = state.plies[k - 1];
+  for (const [sq, btn] of Object.entries(squares)) {
+    const hit = ply && (sq === ply.from || sq === ply.to);
+    btn.classList.remove('movable', 'selected', 'target', 'capture', 'check');
+    btn.classList.toggle('last', !!hit && ply.kind === 'real');
+    btn.classList.toggle('chaos', !!hit && ply.kind !== 'real');
+  }
+  const moveNo = Math.ceil(k / 2);
+  $('review-label').textContent = k === 0 ? 'VIEWING THE START' : `VIEWING MOVE ${moveNo} (${ply.san})`;
+  $('review-banner').classList.add('show');
+  $('board-wrap').classList.add('reviewing');
+  renderLog();
+  renderReviewControls();
+  $('status').textContent = 'REVIEWING';
+  $('status').classList.remove('your-turn');
+  if (ply) say(ply.speech || (ply.veto && ply.veto.speech) || '…', ply.note || (ply.veto && ply.veto.note) || null, null, { silent: true });
+  else say(state.speech, null, null, { silent: true });
+}
+
+const reviewStep = (d) => reviewTo((viewPly === null ? state.plies.length : viewPly) + d);
+
+// ---------- Drag to move ----------
+// Press on one of your movable pieces, drag it, release on a highlighted square.
+// A press without dragging still works as a normal click.
+
+function onBoardPointerDown(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  const btn = e.target.closest('.uc-sq');
+  if (!btn || busy || viewPly !== null) return;
+  const sq = btn.dataset.sq;
+  const img = btn.querySelector('img');
+  if (!img || !btn.classList.contains('movable')) return;
+  e.preventDefault();
+  const isSelected = boss ? bossSelected === sq : selected === sq;
+  if (!isSelected) onSquareClick(sq); // pick it up (shows its targets)
+  const el = document.createElement('div');
+  el.className = 'uc-float dragging';
+  const size = btn.offsetWidth;
+  Object.assign(el.style, { width: size + 'px', height: size + 'px', left: btn.offsetLeft + 'px', top: btn.offsetTop + 'px' });
+  el.innerHTML = `<img src="${img.src}" alt="">`;
+  drag = { from: sq, el, startX: e.clientX, startY: e.clientY, moved: false, size, origin: { x: btn.offsetLeft, y: btn.offsetTop } };
+  $('board').setPointerCapture && $('board').setPointerCapture(e.pointerId);
+}
+
+function onBoardPointerMove(e) {
+  if (!drag) return;
+  const dx = e.clientX - drag.startX;
+  const dy = e.clientY - drag.startY;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    $('board').appendChild(drag.el);
+    const img = squares[drag.from].querySelector('img');
+    if (img) img.style.visibility = 'hidden';
+  }
+  drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+function onBoardPointerUp(e) {
+  if (!drag) return;
+  const d = drag;
+  suppressClick = true; // the browser fires a click right after this; it's already handled
+  setTimeout(() => { suppressClick = false; }, 0);
+  endDrag();
+  if (!d.moved) return; // just a press: the piece stays selected, like a click
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const target = under && under.closest('.uc-sq');
+  if (target && target.classList.contains('target')) onSquareClick(target.dataset.sq);
+  else if (boss) renderBoss(); else render();
+}
+
+function endDrag(silent = false) {
+  if (!drag) return;
+  drag.el.remove();
+  const img = squares[drag.from] && squares[drag.from].querySelector('img');
+  if (img) img.style.visibility = '';
+  drag = null;
+}
+
 // ---------- Your moves ----------
 
 function onSquareClick(sq) {
   if (boss) return onBossSquareClick(sq);
+  if (viewPly !== null) return reviewTo(state.plies.length); // clicking the board while reviewing = back to live
   if (!state || busy || !isPlayerTurn(state)) return;
   armExit(false);
   const move = targets.find((m) => m.to === sq);
@@ -552,14 +702,14 @@ async function undoTriedMove(left, fenBefore) {
 // ---------- Bot panel + effects ----------
 
 /** Show the bot's line (and speak it), then the referee's note a beat later. Either can be null. */
-function say(text, note, voice = null) {
+function say(text, note, voice = null, { silent = false } = {}) {
   const el = $('bot-speech');
   if (text) {
     el.textContent = text;
     el.classList.remove('new');
     void el.offsetWidth;
     el.classList.add('new');
-    speechDone = speak(text, voice);
+    if (!silent) speechDone = speak(text, voice);
   }
   const ref = $('ref-note');
   clearTimeout(refTimer);
@@ -899,7 +1049,7 @@ async function bossMove(move) {
     say(tannerLine('fizzle', { anger: lifeConfig(boss).anger }), null, 'tanner');
   }
   renderBoss();
-  later(playTannerTurn, 450);
+  later(playTannerTurn, 250);
 }
 
 const snapshot = (board) => Object.fromEntries(Object.entries(board).map(([sq, p]) => [sq, { ...p }]));
@@ -910,9 +1060,8 @@ async function playTannerTurn() {
   if (!boss || boss.status !== 'playing') return;
   busy = true;
   renderBoss();
-  // Let his last line finish first (capped: you read while you think about your move anyway).
-  await waitForSpeech(voiceOn ? 4000 : 1800);
-  if (myGame !== gameId) return;
+  // No waiting for speech here: his line keeps playing over his move. (The cutscene and
+  // the hit sequence still wait for lines to finish.)
   let board = snapshot(boss.board);
   const anger = lifeConfig(boss).anger;
   const events = tannerTurn(boss);
@@ -943,7 +1092,7 @@ async function playTannerTurn() {
           { duration: ms(500), fill: 'forwards' }).finished.then(() => el.remove());
         delete board[d.square];
       }
-      if (ev.destroyed.length) { fx.shakeHard($('board-wrap'), 2); talk('fireHit'); } else talk('fireMiss', 0.5);
+      if (ev.destroyed.length) { fx.shakeHard($('board-wrap'), 2); talk('fireHit'); } else talk('fireMiss', 0.3);
       await wait(ms(550));
       drawPieces(board);
     } else if (ev.type === 'move') {
@@ -953,7 +1102,7 @@ async function playTannerTurn() {
       if (ev.captured === 'r') talk('captureRook');
       else if (ev.captured === 'n') talk('captureKnight');
       else if (ev.captured) talk('capture');
-      else talk('move', 0.45);
+      else talk('move', 0.22);
     } else if (ev.type === 'stuck') {
       talk('stuck');
       fx.shakeHard($('board-wrap'), 1);
@@ -975,7 +1124,7 @@ async function playTannerTurn() {
       await wait(ms(800));
     } else if (ev.type === 'charge') {
       fx.charge();
-      talk('charge', 0.7);
+      talk('charge', 0.45);
     }
   }
   if (myGame !== gameId) return;
@@ -1075,6 +1224,23 @@ $('resign-btn').addEventListener('click', () => {
 });
 
 $('stamp').addEventListener('click', () => { if (waitingForTap) waitingForTap(); });
+$('rv-start').addEventListener('click', () => reviewTo(0));
+$('rv-prev').addEventListener('click', () => reviewStep(-1));
+$('rv-next').addEventListener('click', () => reviewStep(1));
+$('rv-live').addEventListener('click', () => reviewTo(state.plies.length));
+$('review-live-btn').addEventListener('click', () => reviewTo(state.plies.length));
+$('move-log').addEventListener('click', (e) => {
+  const mv = e.target.closest('.mv[data-ply]');
+  if (mv && state && !boss) reviewTo(Number(mv.dataset.ply));
+});
+$('review-game-btn').addEventListener('click', () => {
+  $('end-overlay').classList.remove('show');
+  reviewTo(Math.max(0, state.plies.length - 1));
+});
+$('board').addEventListener('pointerdown', onBoardPointerDown);
+$('board').addEventListener('pointermove', onBoardPointerMove);
+$('board').addEventListener('pointerup', onBoardPointerUp);
+$('board').addEventListener('pointercancel', () => endDrag());
 $('voice-btn').addEventListener('click', () => setVoice(!voiceOn));
 $('rematch-btn').addEventListener('click', () => rematch());
 $('secret-btn').addEventListener('click', () => startGame({ secret: true }));
@@ -1086,6 +1252,14 @@ document.addEventListener('keydown', (e) => {
   if (waitingForTap && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
     e.preventDefault();
     waitingForTap();
+    return;
+  }
+  if (!boss && !waitingForTap && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && !e.target.closest('input, textarea')) {
+    e.preventDefault();
+    if (e.key === 'ArrowLeft') reviewStep(-1);
+    else if (e.key === 'ArrowRight') reviewStep(1);
+    else if (e.key === 'Home') reviewTo(0);
+    else reviewTo(state.plies.length);
     return;
   }
   if (e.key === 'Escape') {
