@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, realSteps, resign, LEVELS, endingMoves } from '../src/match.js';
-import { BOSS_RUSH } from '../src/presets.js';
+import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, realSteps, resign, LEVELS, endingMoves, reverseSteps } from '../src/match.js';
+import { BOSS_RUSH, mirrorFen } from '../src/presets.js';
 import { botLine, refLine, vetoNote, BOT_LINES, REF_LINES } from '../src/lines.js';
 import { applyPlan } from '../src/hallucinate.js';
 import { fenToBoard } from '../src/board.js';
@@ -86,6 +86,19 @@ test('stalemate mode: every preset has a mate and a stalemate, and only those ar
     for (const from of movablePieces(s)) for (const m of movesFrom(s, from)) assert.ok(s.allowed.has(m.from + m.to));
     const boring = new Chess(p.fen).moves({ verbose: true }).find((m) => !s.allowed.has(m.from + m.to));
     if (boring) assert.equal(playerMove(s, boring, never), null, 'other moves are refused');
+  }
+});
+
+test('stalemate mode works as Black (mirrored presets)', () => {
+  for (const p of BOSS_RUSH) {
+    const fen = mirrorFen(p.fen);
+    assert.equal(fen.split(' ')[1], 'b');
+    const { mates, stalemates } = endingMoves(fen);
+    assert.ok(mates.length && stalemates.length, p.name + ' mirrored');
+    const s = createMatch({ playerColor: 'b', fen, mode: 'stalemate' });
+    const st = stalemates[0];
+    playerMove(s, { from: st.from, to: st.to }, never);
+    assert.equal(s.status, 'boss', p.name);
   }
 });
 
@@ -218,6 +231,9 @@ test('fuzz: 60 random games end cleanly, every ply replays exactly from its step
       }
       const rebuilt = applyPlan(fenToBoard(ply.fenBefore), ply.steps);
       assert.deepEqual(rebuilt, fenToBoard(ply.fenAfter), `${ply.kind} ${ply.san}`);
+      // ...and the undo animation (for reviewing moves backward) lands exactly on the position before.
+      const undone = applyPlan(fenToBoard(ply.fenAfter), reverseSteps(ply.fenBefore, ply.steps));
+      assert.deepEqual(undone, fenToBoard(ply.fenBefore), `undo ${ply.kind} ${ply.san}`);
       for (const t of [ply.speech, ply.note, ply.veto && ply.veto.speech, ply.veto && ply.veto.note]) {
         if (t) assert.doesNotMatch(t, /\{\w+\}|undefined/, t);
       }
