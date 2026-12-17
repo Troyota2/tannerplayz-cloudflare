@@ -14,7 +14,8 @@
 //    the start of his next turn, destroying your pieces on them.
 //  - Checking Tanner (your move attacks his square) makes his armed lasers fizzle.
 //  - Spawn shield: Tanner can't be captured during your first 2 moves of each life.
-//  - The arena shrinks late in a round (SHRINK_AT): scorched squares are off-limits to Tanner.
+//  - The arena burns from YOUR side late in a round (BURN_AT): burned ranks are off the board
+//    for everyone, and anything standing on a rank when it burns falls off (your king too).
 //  - The longer a life lasts, the more squares each charge marks (stalling loses).
 //  - Each Tanner turn: 1) fire marked squares  2) he moves  3) awake pieces move,
 //    then maybe a new piece wakes  4) maybe charge.
@@ -28,13 +29,25 @@ export const KING_SHARE = 0.4;   // at full strength, this share of each charge 
 export const kingShare = (turns) => (turns <= 4 ? 0 : turns <= 6 ? KING_SHARE / 2 : KING_SHARE);
 export const SHIELD_TURNS = 2;   // Tanner can't be captured during your first 2 moves of each life
 export const GROW_EVERY = 3;     // every 3 Tanner turns in the same life, charges mark +1 square
-// The arena shrinks: after his 10th turn in a round the outer ring of squares is scorched,
-// after his 18th the next ring. Tanner can't land on scorched squares (he can slide over
-// them); your pieces can. A ring glows as a warning on the turn before it burns.
-export const SHRINK_AT = [10, 18];
-/** 0 = outer edge ring, 1 = next ring in, ... 3 = the middle 2x2. */
-export const ringOf = (sq) => { const [x, y] = sqToXY(sq); return Math.min(x, 7 - x, y, 7 - y); };
-export const isScorched = (state, sq) => ringOf(sq) < (state.scorched || 0);
+// The arena burns from YOUR side, a rank at a time, after his 10th, 16th, 22nd and 28th turns
+// in a round (4 ranks max, his half survives). That pushes you toward him. A burned rank is
+// off the board for everyone; whatever stands on it when it burns falls off, and if that's
+// your king you lose the life. The rank glows for BURN_WARNING turns before it burns.
+// Your pawns still promote on his back rank, which never burns.
+export const BURN_AT = [10, 16, 22, 28];
+export const BURN_WARNING = 3;
+/** How many ranks a square is from YOUR back rank (0 = your back rank). */
+export const rankFromPlayer = (state, sq) => (state.playerColor === 'w' ? +sq[1] - 1 : 8 - +sq[1]);
+export const isBurnt = (state, sq) => rankFromPlayer(state, sq) < (state.burned || 0);
+/** The squares of the Nth rank to burn (0 = your back rank). */
+export const burnRank = (state, n) => allSquares().filter((sq) => rankFromPlayer(state, sq) === n);
+/** How many of his turns until the next rank burns, if it's within the warning window; else -1.
+ *  (1 = it burns at the end of his next turn.) */
+export const nextBurn = (state) => {
+  const t = state.turns || 0;
+  const at = BURN_AT.find((b) => b > t && b - t <= BURN_WARNING);
+  return at === undefined ? -1 : at - t;
+};
 
 // Difficulty per life. `anger` is for the UI (eye glow, shake). `wake` = how many frozen
 // pieces wake up during the life; `wakeTurns` = on which of his turns they wake.
@@ -81,7 +94,7 @@ export function bossFromFen(fen, botColor, life = 1) {
   }
   return {
     board, tanner, botColor, playerColor: opp(botColor),
-    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0, scorched: 0,
+    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0, burned: 0,
   };
 }
 
@@ -127,7 +140,7 @@ export function layoutLife(state, rng = Math.random) {
     const tanner = place('t', state.botColor, tannerRanks);
     for (let i = 0; i < cfg.frozen; i++) place(pick(FROZEN_POOL, rng), state.botColor, frozenRanks, { frozen: true });
 
-    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, scorched: 0, status: 'playing', reason: null });
+    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, burned: 0, status: 'playing', reason: null });
     if (pseudoMoves(state, state.playerColor).some((m) => m.to === tanner)) continue;
     if (safeTannerMoves(state).length < 2) continue;
     return state;
@@ -158,11 +171,11 @@ function slideOrJump(board, from, form, canLand) {
 }
 
 /** Tanner's moves in a form (default: his current one). Never onto his own pieces, your king,
- *  or a scorched square. */
+ *  or a burned square. */
 export function tannerMoves(state, form = currentForm(state), from = state.tanner) {
   const { board, botColor } = state;
   return slideOrJump(board, from, form, (p) => !p || (p.color !== botColor && p.type !== 'k'))
-    .filter((to) => !isScorched(state, to));
+    .filter((to) => !isBurnt(state, to));
 }
 
 /** Tanner's moves that land on squares none of your pieces could capture. */
@@ -175,10 +188,9 @@ export function safeTannerMoves(state) {
   });
 }
 
-/** Squares Tanner attacks from `from` in `form` (including your king's square). He can't
- *  strike a scorched square, so your king is safe from HIM there (not from lasers). */
-function tannerAttacks(board, from, form, botColor, scorched = 0) {
-  return slideOrJump(board, from, form, (p) => !p || p.color !== botColor).filter((sq) => ringOf(sq) >= scorched);
+/** Squares Tanner attacks from `from` in `form` (including your king's square). */
+function tannerAttacks(board, from, form, botColor) {
+  return slideOrJump(board, from, form, (p) => !p || p.color !== botColor);
 }
 
 /** Every square a piece on `from` attacks (pawns: diagonals only). */
@@ -230,7 +242,7 @@ function pseudoMoves(state, color, onlyFrom = null) {
     } else {
       targets = slideOrJump(board, from, p.type, canLand);
     }
-    for (const to of targets) moves.push({ from, to, piece: p.type, captured: board[to] ? board[to].type : null });
+    for (const to of targets) if (!isBurnt(state, to)) moves.push({ from, to, piece: p.type, captured: board[to] ? board[to].type : null });
   }
   return moves;
 }
@@ -238,11 +250,11 @@ function pseudoMoves(state, color, onlyFrom = null) {
 export const kingSquare = (state) =>
   Object.keys(state.board).find((sq) => state.board[sq].type === 'k' && state.board[sq].color === state.playerColor);
 
-/** Does any of your pieces attack Tanner? (= you're checking him: his lasers fizzle) */
+/** Does one of your pieces (not your king) attack Tanner? (= you're checking him: his lasers fizzle) */
 export function checksTanner(state, board = state.board, tanner = state.tanner) {
   for (const sq of Object.keys(board)) {
     const p = board[sq];
-    if (p.color === state.playerColor && attacksFrom(board, sq).includes(tanner)) return true;
+    if (p.color === state.playerColor && p.type !== 'k' && attacksFrom(board, sq).includes(tanner)) return true;
   }
   return false;
 }
@@ -258,7 +270,7 @@ export function checkers(state, board = state.board, { formIndex = state.formInd
   if (!king) return [];
   const out = [];
   if (tanner && board[tanner] && board[tanner].type === 't'
-      && tannerAttacks(board, tanner, FORMS[formIndex], state.botColor, state.scorched || 0).includes(king)) out.push('tanner');
+      && tannerAttacks(board, tanner, FORMS[formIndex], state.botColor).includes(king)) out.push('tanner');
   if (marked.includes(king) && !checksTanner(state, board, tanner)) out.push('laser');
   for (const sq of Object.keys(board)) {
     const p = board[sq];
@@ -373,13 +385,13 @@ function pickLaserSquares(state, rng) {
   if (king && share > 0) {
     // The king's square (check!) and its escape squares.
     const [x, y] = sqToXY(king);
-    const zone = [king, ...DIRS.q.map(([dx, dy]) => xyToSq(x + dx, y + dy)).filter(Boolean)]
+    const zone = [king, ...DIRS.q.map(([dx, dy]) => xyToSq(x + dx, y + dy)).filter((sq) => sq && !isBurnt(state, sq))]
       .filter((sq) => !state.board[sq] || state.board[sq].color === state.playerColor);
     take(zone, (sq) => (sq === king ? 3 : 1), Math.ceil(count * share));
   }
   const mine = new Set(playerPieceSquares(state).filter((sq) => sq !== king));
   // Early in the round (share 0) the rest of the charge stays off your king's square too.
-  const pool = share > 0 ? allSquares() : allSquares().filter((sq) => sq !== king);
+  const pool = allSquares().filter((sq) => !isBurnt(state, sq) && (share > 0 || sq !== king));
   take(pool, (sq) => (mine.has(sq) ? PIECE_WEIGHT : 1), count - chosen.length);
   return chosen;
 }
@@ -390,17 +402,19 @@ function chooseTannerMove(state, moves, rng) {
   const king = kingSquare(state);
   const [kx, ky] = king ? sqToXY(king) : [0, 0];
   const escapes = king ? DIRS.q.map(([dx, dy]) => xyToSq(kx + dx, ky + dy)).filter(Boolean) : [];
+  const burning = nextBurn(state) === -1 ? -1 : (state.burned || 0); // he steps off a rank about to burn
   const scored = moves.map((to) => {
     const captured = state.board[to];
     const board = { ...state.board };
     delete board[state.tanner];
     board[to] = { type: 't', color: state.botColor };
     const unsafe = pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
-    const reach = tannerAttacks(board, to, FORMS[nextFormIndex], state.botColor, state.scorched || 0);
+    const reach = tannerAttacks(board, to, FORMS[nextFormIndex], state.botColor);
     const givesCheck = king && reach.includes(king);
     const boxes = escapes.filter((sq) => reach.includes(sq)).length;
     const gain = captured ? VALUES[captured.type] : 0;
-    return { to, score: (unsafe ? -100 : 0) + gain * 10 + (givesCheck ? 8 : 0) + boxes * 1.5 + rng() };
+    const doomed = burning !== -1 && rankFromPlayer(state, to) === burning;
+    return { to, score: (unsafe ? -100 : 0) + (doomed ? -60 : 0) + gain * 10 + (givesCheck ? 8 : 0) + boxes * 1.5 + rng() };
   });
   scored.sort((a, b) => b.score - a.score);
   return scored[0].to;
@@ -430,7 +444,8 @@ function chooseAwakeMove(state, moves, rng) {
  * so the UI can animate it:
  *   {type:'fire', squares, destroyed}   {type:'move', form, from, to, captured}   {type:'stuck', form}
  *   {type:'awakeMove', from, to, piece, captured}   {type:'wake', square, piece}
- *   {type:'shrinkWarn', ring, squares}   {type:'shrink', ring, squares}   {type:'charge', squares, forced}
+ *   {type:'burnWarn', rank, squares}   {type:'burn', rank, squares, fallen:[{square, piece}], kingFell}
+ *   {type:'charge', squares, forced}
  * Afterwards it checks whether you have any legal moves (status 'lost' if not).
  */
 export function tannerTurn(state, rng = Math.random) {
@@ -507,14 +522,43 @@ export function tannerTurn(state, rng = Math.random) {
     }
   }
 
-  // 3b) The arena shrinks: warn one turn ahead, then scorch the next ring.
-  const ringIndex = SHRINK_AT.indexOf(state.turns);
-  if (ringIndex !== -1) {
-    state.scorched = ringIndex + 1;
-    events.push({ type: 'shrink', ring: ringIndex, squares: allSquares().filter((sq) => ringOf(sq) === ringIndex) });
-  } else if (SHRINK_AT.includes(state.turns + 1)) {
-    const ring = SHRINK_AT.indexOf(state.turns + 1);
-    events.push({ type: 'shrinkWarn', ring, squares: allSquares().filter((sq) => ringOf(sq) === ring) });
+  // 3b) The arena burns from your side: warn one turn ahead, then the rank burns and
+  //     everything on it falls off (both sides). Your king falling = you lose the life.
+  const burnIndex = BURN_AT.indexOf(state.turns);
+  if (burnIndex !== -1) {
+    const rank = state.burned || 0;
+    const squares = burnRank(state, rank);
+    const fallen = [];
+    let kingFell = false;
+    for (const sq of squares) {
+      const p = state.board[sq];
+      if (!p) continue;
+      if (p.type === 't') {
+        // Boxed in on a burning rank: he's shoved forward onto the nearest free square.
+        const spot = allSquares().filter((t) => !state.board[t] && rankFromPlayer(state, t) > rank)
+          .sort((a, b) => rankFromPlayer(state, a) - rankFromPlayer(state, b) || Math.abs(sqToXY(a)[0] - sqToXY(sq)[0]) - Math.abs(sqToXY(b)[0] - sqToXY(sq)[0]))[0];
+        delete state.board[sq];
+        state.board[spot] = p;
+        state.tanner = spot;
+        fallen.push({ square: sq, piece: p, to: spot });
+        continue;
+      }
+      if (p.type === 'k' && p.color === state.playerColor) kingFell = true;
+      fallen.push({ square: sq, piece: p });
+      delete state.board[sq];
+    }
+    state.burned = rank + 1;
+    state.marked = state.marked.filter((sq) => !isBurnt(state, sq));
+    events.push({ type: 'burn', rank, squares, fallen, kingFell });
+    if (kingFell) {
+      state.status = 'lost';
+      state.reason = 'burned';
+      state.marked = [];
+      return events;
+    }
+  } else if (nextBurn(state) === BURN_WARNING) {
+    const rank = state.burned || 0;
+    events.push({ type: 'burnWarn', rank, squares: burnRank(state, rank), turns: BURN_WARNING });
   }
 
   // 4) Charge. Forced if he couldn't move (no-softlock rule).
