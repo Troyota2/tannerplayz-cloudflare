@@ -6,9 +6,11 @@ import { findBestMove } from './engine.js';
 import { pickChaosMove, referee } from './chaos.js';
 
 export const LEVELS = {
-  confused:      { name: 'Mildly Confused',    chaos: 0.15, depth: 2, margin: 40 },
-  overconfident: { name: 'Overconfident',      chaos: 0.30, depth: 2, margin: 20 },
-  hallucination: { name: 'Full Hallucination', chaos: 0.50, depth: 3, margin: 15 },
+// depth = how many moves ahead it looks; quiesce = finishes capture trades before judging;
+// margin = how close (centipawns) a move must be to the best one to maybe get picked instead.
+  confused:      { name: 'Mildly Confused',    chaos: 0.15, depth: 2, margin: 40, quiesce: false },
+  overconfident: { name: 'Overconfident',      chaos: 0.30, depth: 3, margin: 20, quiesce: true },
+  hallucination: { name: 'Full Hallucination', chaos: 0.50, depth: 3, margin: 15, quiesce: true },
 };
 
 /**
@@ -38,7 +40,7 @@ export function botTurn(fen, levelKey, captured = [], rng = Math.random) {
     }
   }
 
-  const { move } = findBestMove(fen, { depth: level.depth, margin: level.margin, rng });
+  const { move } = findBestMove(fen, { depth: level.depth, margin: level.margin, quiesce: !!level.quiesce, rng });
   if (!move) return { fen, events, captured: pool }; // no legal moves: caller handles mate/stalemate
   const chess = new Chess(fen, { skipValidation: true });
   chess.move(move);

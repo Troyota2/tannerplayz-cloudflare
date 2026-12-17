@@ -7,7 +7,7 @@ import { LINES, pickLine } from './src/lines.js';
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const BOT_DELAY = 550;   // ms the bot "thinks" before moving (the search itself takes ~50ms)
+const BOT_DELAY = 550;   // ms from your move to the bot's move (its search time counts toward this)
 const VETO_PAUSE = 1300; // ms the VETOED stamp stays up before the real move lands
 
 const VETO_REASON = {
@@ -292,12 +292,19 @@ function makePlayerMove(move) {
 function scheduleBot() {
   busy = true;
   render();
-  later(runBot, BOT_DELAY);
+  // Give the browser a moment to paint "THINKING…", then search. The search time
+  // counts toward BOT_DELAY, so harder (slower) levels don't feel any slower.
+  later(() => {
+    if (!state) return;
+    const started = performance.now();
+    const result = botMove(state);
+    const waitLeft = Math.max(0, BOT_DELAY - (performance.now() - started));
+    later(() => showBotTurn(result), waitLeft);
+  }, 60);
 }
 
-function runBot() {
+function showBotTurn(result) {
   if (!state) return;
-  const result = botMove(state);
   if (!result) { busy = false; return render(); }
 
   if (result.vetoes.length) {
