@@ -181,7 +181,7 @@ export function playerMove(state, move, rng = Math.random) {
       .filter((x) => x.san.endsWith('#'));
     const mate = mates.length ? (mates.find((x) => x.piece === 'q') || mates[0]).san : null;
     ply.skippedMate = mate;
-    ply.speech = rageLine({ mate, san: m.san }, rng);
+    ply.speech = rageLine({ mate, san: m.san, tookQueen: m.captured === 'q' }, rng);
   }
   else if (state.status === 'draw') ply.speech = botLine(state.level, 'draw', {}, rng);
 
