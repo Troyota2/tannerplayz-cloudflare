@@ -1,0 +1,14 @@
+vendor/espeak.js — the bot's voice.
+
+It is meSpeak (https://www.masswerk.at/mespeak/) by Norbert Landsteiner, a JavaScript
+build of the eSpeak speech synthesizer (http://espeak.sourceforge.net/), via the npm
+package "mespeak" 2.0.2 (https://www.npmjs.com/package/mespeak), with the en-us voice.
+eSpeak and meSpeak are licensed under the GNU General Public License (GPL v3); their full
+source code is available at the links above.
+
+How this file was made (from vendor/espeak-entry.js):
+  npm install esbuild mespeak@2.0.2
+  npx esbuild espeak-entry.js --bundle --format=esm --platform=browser --minify --outfile=espeak.js
+
+One edit after bundling: removed meSpeak's window 'unload' listener (browsers are
+phasing out unload handlers; the page doesn't need it).

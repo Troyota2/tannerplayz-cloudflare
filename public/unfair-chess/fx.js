@@ -259,3 +259,25 @@ export function boom() {
   osc.stop(t + 1.35);
   thunder(0.4);
 }
+
+/**
+ * Play a WAV file (ArrayBuffer), e.g. the bot's voice from vendor/espeak.js.
+ * Returns { done: Promise (resolves when it ends or is stopped), stop() }, or null if sound is off.
+ */
+export function playBuffer(wav) {
+  const ac = audio();
+  if (!ac) return null;
+  let src = null;
+  let finish;
+  const done = new Promise((r) => { finish = r; });
+  ac.decodeAudioData(wav.slice(0)).then((buf) => {
+    src = ac.createBufferSource();
+    src.buffer = buf;
+    const g = ac.createGain();
+    g.gain.value = 0.9;
+    src.connect(g).connect(ac.destination);
+    src.onended = finish;
+    src.start();
+  }).catch(finish);
+  return { done, stop() { try { if (src) src.stop(); } catch (e) {} finish(); } };
+}
