@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
-  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares, SHRINK_AT, ringOf, isScorched,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares, pieceDangerSquares, SHRINK_AT, ringOf, isScorched,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -339,3 +339,20 @@ test('fuzz: 500 full 3-life fights with random players never get stuck or break'
 });
 
 function pick(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
+
+test('promotion still works after the arena shrinks (the last rank is scorched)', () => {
+  const s = bossFromFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1', 'b');
+  s.scorched = 2;
+  const m = playerMoves(s).find((x) => x.from === 'e7' && x.to === 'e8');
+  assert.ok(m && isScorched(s, 'e8'));
+  applyPlayerMove(s, { ...m, promotion: 'q' });
+  assert.equal(s.board.e8.type, 'q');
+});
+
+test("awake pieces' danger is reported separately from Tanner's", () => {
+  const s = bossFromFen('8/8/8/8/3k4/8/7r/K7 w - - 0 1', 'b');
+  s.board.h2.awake = true;
+  const pieces = pieceDangerSquares(s);
+  assert.ok(pieces.has('h5') && pieces.has('b2'));
+  for (const sq of pieces) assert.ok(dangerSquares(s).has(sq));
+});

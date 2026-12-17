@@ -272,7 +272,12 @@ export const inCheck = (state) => checkers(state).length > 0;
 /** Squares where your pieces are in danger next turn: where Tanner can move in his
  *  next form, plus everything an awake piece attacks (not during its warning turn). */
 export function dangerSquares(state) {
-  const out = new Set(tannerMoves(state));
+  return new Set([...tannerMoves(state), ...pieceDangerSquares(state)]);
+}
+
+/** Just the squares his awake pieces cover (drawn in a different color from Tanner's). */
+export function pieceDangerSquares(state) {
+  const out = new Set();
   for (const sq of Object.keys(state.board)) {
     const p = state.board[sq];
     if (p.color === state.botColor && p.awake && !p.waking) for (const t of attacksFrom(state.board, sq)) out.add(t);

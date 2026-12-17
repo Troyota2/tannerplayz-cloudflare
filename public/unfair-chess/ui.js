@@ -5,7 +5,7 @@ import { Chess } from 'chess.js';
 import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS, reverseSteps } from './src/match.js';
 import { applyPlan } from './src/hallucinate.js';
 import { fenToBoard } from './src/board.js';
-import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion, dangerSquares, isScorched, SHRINK_AT, ringOf } from './src/tanner.js';
+import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion, tannerMoves as tannerMovesFor, pieceDangerSquares, isScorched, SHRINK_AT, ringOf } from './src/tanner.js';
 import { BOSS_RUSH, mirrorFen } from './src/presets.js';
 import { tannerLine } from './src/lines.js';
 import * as fx from './fx.js';
@@ -136,7 +136,7 @@ function stopEverything() {
   $('title-card').classList.remove('show');
   $('skip-btn').classList.remove('show');
   document.querySelector('.uc-bot-name').textContent = 'THE BOT';
-  for (const btn of Object.values(squares)) btn.classList.remove('marked', 'threat');
+  for (const btn of Object.values(squares)) btn.classList.remove('marked', 'threat', 'threat-piece', 'scorched', 'scorching');
 }
 
 let exitArmed = false;
@@ -961,9 +961,11 @@ function renderBoss(board = boss.board) {
   const movable = new Set(myTurn && live ? bossPlayerMoves(boss).map((m) => m.from) : []);
   const targetSet = new Set(bossTargets.map((m) => m.to));
   const marked = new Set(live ? boss.marked : []);
-  // Red squares = danger next turn (Tanner's next form + awake pieces). They stay red even
-  // when your selected piece could move there, so you can see it's a trap.
-  const threat = live && boss.status === 'playing' ? dangerSquares(boss) : new Set();
+  // Danger next turn: red = Tanner (next form), yellow = his awake pieces, half-and-half = both.
+  // They stay colored even when your selected piece could move there, so you can see it's a trap.
+  const showDanger = live && boss.status === 'playing';
+  const threat = new Set(showDanger ? tannerMovesFor(boss) : []);
+  const pieceThreat = showDanger ? pieceDangerSquares(boss) : new Set();
   const checks = boss.status === 'playing' && board === boss.board ? checkers(boss) : [];
   const checkSq = checks.length ? kingSquare(boss) : null;
   // The ring that burns after his NEXT turn glows as a warning.
@@ -975,6 +977,7 @@ function renderBoss(board = boss.board) {
     btn.classList.toggle('capture', targetSet.has(sq) && !!board[sq]);
     btn.classList.toggle('marked', marked.has(sq));
     btn.classList.toggle('threat', threat.has(sq));
+    btn.classList.toggle('threat-piece', pieceThreat.has(sq));
     btn.classList.remove('last', 'chaos');
     btn.classList.toggle('check', sq === checkSq);
     btn.classList.toggle('shielded', live && boss.shield > 0 && sq === boss.tanner);
@@ -982,7 +985,7 @@ function renderBoss(board = boss.board) {
     btn.classList.toggle('scorching', boss.status === 'playing' && nextRing !== -1 && ringOf(sq) === nextRing);
   }
   // Side panel
-  const livesLeft = LIVES.length - boss.life + 1;
+  const livesLeft = boss.status === 'won' ? 0 : LIVES.length - boss.life + 1;
   $('boss-hearts').innerHTML = LIVES.map((_, i) => `<b class="${i < livesLeft ? '' : 'lost'}">♥</b>`).join('');
   $('boss-anger').textContent = '●'.repeat(lifeConfig(boss).anger) + '○'.repeat(3 - lifeConfig(boss).anger);
   const form = currentForm(boss);
