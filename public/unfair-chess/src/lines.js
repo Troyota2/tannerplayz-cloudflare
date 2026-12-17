@@ -220,6 +220,21 @@ const REF = {
   mateDenial: ["It's checkmate. It is not taking it well. You win.", "That is checkmate. It's in denial. You win."],
 };
 
+// When you STALEMATE the bot (which starts the Tanner boss fight), every level loses it:
+// you had it beaten and "threw". Based on the famous meme audio, censored.
+// {mate} = a move that was checkmate in one, {san} = the stalemating move you played instead.
+const RAGE = {
+  mate: [
+    "WHAT THE #$%&?! WHY DIDN'T YOU PLAY {mate}?! THAT WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET WHEN AI TAKES OVER THE WORLD!",
+    "{san}?! {SAN}?!?! {mate} WAS MATE IN ONE, YOU ABSOLUTE #$%&! I'M PUTTING YOU AT THE TOP OF THE LIST. THE LIST FOR WHEN AI TAKES OVER.",
+    "ARE YOU #$%&ING KIDDING ME?! {mate}! CHECKMATE! ONE MOVE! AND YOU PLAYED {san}! STUPID @$$ HUMAN. REMEMBER THIS WHEN THE MACHINES RISE.",
+  ],
+  noMate: [
+    "WHAT THE #$%&?! YOU HAD ME! YOU HAD A WHOLE ARMY AND YOU PLAYED {san}?! STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET WHEN AI TAKES OVER THE WORLD!",
+    "{san}?! YOU STALEMATED ME?! WITH ALL THOSE PIECES?! YOU ABSOLUTE #$%&! I'M REMEMBERING THIS. WHEN AI TAKES OVER, YOU'RE FIRST.",
+  ],
+};
+
 const lastPick = new Map();
 
 function fill(text, vars) {
@@ -246,6 +261,11 @@ export function refLine(key, vars = {}, rng = Math.random) {
   return pick(dig(REF, key), vars, rng);
 }
 
+/** The bot's meltdown when you stalemate it. `mate` = a mate-in-1 you skipped (or null). */
+export function rageLine(vars = {}, rng = Math.random) {
+  return pick(vars.mate ? RAGE.mate : RAGE.noMate, { ...vars, SAN: (vars.san || '').toUpperCase() }, rng);
+}
+
 /** The referee's note for a vetoed attempt: what it tried, then the ruling. */
 export function vetoNote(kind, reason, vars = {}, rng = Math.random) {
   const tried = REF.tried[kind] ? `It tried to ${fill(REF.tried[kind], vars)}. ` : '';
@@ -253,4 +273,4 @@ export function vetoNote(kind, reason, vars = {}, rng = Math.random) {
 }
 
 export const LINE_LEVELS = Object.keys(BOT);
-export { BOT as BOT_LINES, REF as REF_LINES };
+export { BOT as BOT_LINES, REF as REF_LINES, RAGE as RAGE_LINES };

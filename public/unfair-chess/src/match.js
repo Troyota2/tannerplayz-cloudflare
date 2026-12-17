@@ -19,7 +19,7 @@ import { Chess } from 'chess.js';
 import { botTurn, LEVELS } from './bot.js';
 import { NAMES, materialFor } from './hallucinate.js';
 import { fenToBoard } from './board.js';
-import { botLine, refLine, vetoNote } from './lines.js';
+import { botLine, refLine, vetoNote, rageLine } from './lines.js';
 
 const opp = (c) => (c === 'w' ? 'b' : 'w');
 const posKey = (fen) => fen.split(' ').slice(0, 4).join(' '); // board + turn + castling + en passant
@@ -143,7 +143,14 @@ export function playerMove(state, move, rng = Math.random) {
     if (m.captured && rng() < 0.6) ply.speech = botLine(state.level, 'playerCaptures.' + mood(state, state.fen), vars, rng);
     else if (m.san.includes('+')) ply.speech = botLine(state.level, 'inCheck', vars, rng);
   }
-  if (state.status === 'boss') ply.speech = botLine(state.level, 'boss', {}, rng);
+  if (state.status === 'boss') {
+    // You had it beaten and stalemated it instead. It is NOT happy. Find a mate-in-1 you skipped.
+    const mates = new Chess(fenBefore, { skipValidation: true }).moves({ verbose: true })
+      .filter((x) => x.san.endsWith('#'));
+    const mate = mates.length ? (mates.find((x) => x.piece === 'q') || mates[0]).san : null;
+    ply.skippedMate = mate;
+    ply.speech = rageLine({ mate, san: m.san }, rng);
+  }
   else if (state.status === 'draw') ply.speech = botLine(state.level, 'draw', {}, rng);
 
   state.plies.push(ply);
