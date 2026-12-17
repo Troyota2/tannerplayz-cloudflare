@@ -74,6 +74,15 @@ test('stalemating the bot starts the boss fight', () => {
   assert.doesNotMatch(ply.speech, /\{/);
 });
 
+test('stalemating it by taking its queen: "WHY DID YOU KILL MY QUEEN?!"', () => {
+  // Black king h8 + queen h6 (pawn on h7 blocks it); Qxh6 leaves the king with no moves, while Qg7#... is mate.
+  const s = createMatch({ playerColor: 'w', fen: '7k/5K1p/7q/6Q1/8/8/8/8 w - - 0 40' });
+  const ply = playerMove(s, { from: 'g5', to: 'h6' }, never);
+  assert.equal(s.status, 'boss', s.fen);
+  assert.ok(ply.skippedMate, 'there was a mate in one');
+  assert.match(ply.speech, /KILL MY QUEEN/);
+});
+
 test('checkmating the bot is a win, and the bot denies it', () => {
   const s = createMatch({ playerColor: 'w', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1' });
   const ply = playerMove(s, { from: 'a1', to: 'a8' }, never);
