@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
-  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -40,11 +40,15 @@ test('layouts: 3000 random boards per life all follow the fairness rules', () =>
       for (const [sq, p] of pieces) {
         const y = sqToXY(sq)[1];
         if (p.type === 'p') assert.ok(y !== 0 && y !== 7, `pawn on back rank ${sq}`);
-        if (p.color === 'w') assert.ok(y <= 2, `your piece outside home ranks ${sq}`);
-        else assert.ok(y >= 4, `his piece on your side ${sq}`);
+        if (p.color === 'w' && p.type === 'p') assert.ok(y === 3 || y === 4, `your pawn not on rank 4/5 ${sq}`);
+        else if (p.color === 'w') assert.ok(y <= 2, `your piece outside home ranks ${sq}`);
+        else if (p.type === 't') assert.ok(y >= 6, `Tanner too close ${sq}`);
+        else assert.ok(y >= 5, `his piece on your side ${sq}`);
       }
+      const pawnRanks = pieces.filter(([, p]) => p.color === 'w' && p.type === 'p').map(([sq]) => sqToXY(sq)[1]).sort();
+      assert.deepEqual(pawnRanks, [3, 3, 4, 4], '2 pawns on rank 4, 2 on rank 5');
       assert.ok(!playerMoves(s).some((m) => m.to === s.tanner), 'Tanner capturable on move 1');
-      assert.ok(tannerMoves(s).length > 0, 'Tanner starts boxed in');
+      assert.ok(safeTannerMoves(s).length >= 2, 'Tanner starts with at least 2 safe moves');
       assert.deepEqual(s.marked, []);
       assert.equal(s.formIndex, 0);
     }
@@ -89,7 +93,7 @@ test('hitting Tanner: lives 1 and 2 reshuffle to a harder life, life 3 wins', ()
   // Fake a capturable Tanner on the new board for the next two hits.
   for (const expectLeft of [1, 0]) {
     const t = bossFromFen('8/8/8/8/3k4/8/8/3RK3 w - - 0 1', 'b', s.life);
-    Object.assign(s, { board: t.board, tanner: t.tanner });
+    Object.assign(s, { board: t.board, tanner: t.tanner, shield: 0 }); // skip the new life's spawn shield
     const r = applyPlayerMove(s, playerMoves(s).find((m) => m.to === 'd4'), rng);
     assert.equal(r.livesLeft, expectLeft);
   }
@@ -146,6 +150,27 @@ test('checking Tanner makes his armed lasers fizzle (and is a legal way out of a
   const res = applyPlayerMove(s, check, rngFrom(1));
   assert.equal(res.fizzled, true);
   assert.deepEqual(s.marked, []);
+});
+
+test("spawn shield: you can't capture Tanner during your first 2 moves of a life", () => {
+  const s = bossFromFen('8/8/8/8/3k4/8/8/3RK3 w - - 0 1', 'b');
+  s.shield = 2;
+  assert.ok(!playerMoves(s).some((m) => m.to === s.tanner), 'shielded');
+  applyPlayerMove(s, playerMoves(s).find((m) => m.piece === 'k'), rngFrom(1));
+  applyPlayerMove(s, playerMoves(s).find((m) => m.piece === 'k'), rngFrom(1));
+  assert.equal(s.shield, 0);
+  assert.ok(playerMoves(s).some((m) => m.to === s.tanner), 'shield gone after 2 moves');
+  const fresh = startBoss('b', rngFrom(2));
+  assert.equal(fresh.shield, 2, 'every life starts shielded');
+});
+
+test('promotion: you pick the piece', () => {
+  const s = bossFromFen('7k/P7/8/8/8/8/8/K7 w - - 0 1', 'b');
+  s.formIndex = 1;
+  const m = playerMoves(s).find((x) => x.from === 'a7' && x.to === 'a8');
+  assert.ok(isPromotion(s, m));
+  applyPlayerMove(s, { ...m, promotion: 'n' }, rngFrom(1));
+  assert.equal(s.board.a8.type, 'n');
 });
 
 test('charges grow the longer a life lasts', () => {
