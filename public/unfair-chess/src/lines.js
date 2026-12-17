@@ -224,8 +224,13 @@ const REF = {
 // you had it beaten and "threw". Based on the famous meme audio, censored.
 // {mate} = a move that was checkmate in one, {san} = the stalemating move you played instead.
 const RAGE = {
+  // Your stalemating move took its queen instead of mating: the exact meme.
+  queen: [
+    "WHAT THE #$%&?! WHY DID YOU KILL MY QUEEN?! {mate} WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET IF AI TAKES OVER THE #$%&ING WORLD!",
+    "WHY DID YOU KILL MY QUEEN?!?! {mate}! CHECKMATE! ONE MOVE! STUPID @$$ HUMAN! YOU'RE FIRST ON THE LIST WHEN AI TAKES OVER!",
+  ],
   mate: [
-    "WHAT THE #$%&?! WHY DIDN'T YOU PLAY {mate}?! THAT WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET WHEN AI TAKES OVER THE WORLD!",
+    "WHAT THE #$%&?! WHY DID YOU PLAY {san}?! {mate} WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET WHEN AI TAKES OVER THE WORLD!",
     "{san}?! {SAN}?!?! {mate} WAS MATE IN ONE, YOU ABSOLUTE #$%&! I'M PUTTING YOU AT THE TOP OF THE LIST. THE LIST FOR WHEN AI TAKES OVER.",
     "ARE YOU #$%&ING KIDDING ME?! {mate}! CHECKMATE! ONE MOVE! AND YOU PLAYED {san}! STUPID @$$ HUMAN. REMEMBER THIS WHEN THE MACHINES RISE.",
   ],
@@ -261,9 +266,11 @@ export function refLine(key, vars = {}, rng = Math.random) {
   return pick(dig(REF, key), vars, rng);
 }
 
-/** The bot's meltdown when you stalemate it. `mate` = a mate-in-1 you skipped (or null). */
+/** The bot's meltdown when you stalemate it.
+ *  vars: { san, mate (a mate-in-1 you skipped, or null), tookQueen (your move captured its queen) } */
 export function rageLine(vars = {}, rng = Math.random) {
-  return pick(vars.mate ? RAGE.mate : RAGE.noMate, { ...vars, SAN: (vars.san || '').toUpperCase() }, rng);
+  const list = vars.mate ? (vars.tookQueen ? RAGE.queen : RAGE.mate) : RAGE.noMate;
+  return pick(list, { ...vars, SAN: (vars.san || '').toUpperCase() }, rng);
 }
 
 /** The referee's note for a vetoed attempt: what it tried, then the ruling. */
