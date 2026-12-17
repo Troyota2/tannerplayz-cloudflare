@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
-  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares, pieceDangerSquares, SHRINK_AT, ringOf, isScorched,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares, pieceDangerSquares, BURN_AT, rankFromPlayer, isBurnt, burnRank, checksTanner,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -201,33 +201,43 @@ test("danger squares: Tanner's next-form moves plus what awake pieces attack", (
   for (const sq of tannerMoves(s)) assert.ok(dangerSquares(s).has(sq));
 });
 
-test('arena: warns one turn before, then scorches rings at turns 10 and 18', () => {
-  const rng = rngFrom(11);
-  const s = startBoss('b', rng);
-  const seen = {};
-  for (let t = 1; t <= 18 && s.status === 'playing'; t++) {
-    const ev = tannerTurn(s, rng);
-    for (const e of ev) if (e.type === 'shrink' || e.type === 'shrinkWarn') seen[e.type + e.ring] = s.turns;
-    if (s.status !== 'playing') break;
-    const moves = playerMoves(s).filter((m) => m.to !== s.tanner);
-    if (!moves.length) break;
-    applyPlayerMove(s, moves[Math.floor(rng() * moves.length)], rng);
-  }
-  if (s.status === 'playing') {
-    assert.deepEqual(seen, { shrinkWarn0: SHRINK_AT[0] - 1, shrink0: SHRINK_AT[0], shrinkWarn1: SHRINK_AT[1] - 1, shrink1: SHRINK_AT[1] });
-    assert.equal(s.scorched, 2);
-  }
+test('arena: your back rank burns at turn 10 after a warning; pieces on it fall off', () => {
+  const s = bossFromFen('3k4/8/8/8/8/8/1P6/R3K3 w - - 0 1', 'b');
+  s.turns = BURN_AT[0] - 4;
+  let ev = tannerTurn(s, rngFrom(1));
+  assert.ok(ev.some((e) => e.type === 'burnWarn' && e.rank === 0 && e.squares.includes('a1') && e.turns === 3));
+  s.turns = BURN_AT[0] - 1;
+  s.marked = [];
+  applyPlayerMove(s, { from: 'e1', to: 'e2' }, rngFrom(1)); // king steps off; rook stays
+  ev = tannerTurn(s, rngFrom(1));
+  const burn = ev.find((e) => e.type === 'burn');
+  assert.ok(burn && burn.fallen.some((f) => f.square === 'a1') && !burn.kingFell);
+  assert.equal(s.board.a1, undefined);
+  assert.ok(isBurnt(s, 'h1') && !isBurnt(s, 'h2'));
+  assert.ok(playerMoves(s).every((m) => !isBurnt(s, m.to)), 'nobody can enter the fire');
+  assert.ok(tannerMoves(s).every((sq) => !isBurnt(s, sq)));
 });
 
-test("scorched squares: Tanner can't land there or check your king there; your pieces can", () => {
-  // Tanner d4 (rook form) on an empty board, your king on d1 (edge ring 0).
-  const s = bossFromFen('8/8/8/8/3k4/8/8/3K4 w - - 0 1', 'b');
-  assert.deepEqual(checkers(s), ['tanner'], 'normally the rook form checks d1');
-  s.scorched = 1;
-  assert.ok(tannerMoves(s).every((sq) => ringOf(sq) >= 1), 'no landing on the edge ring');
-  assert.deepEqual(checkers(s), [], 'your king on a scorched square is safe from him');
-  assert.ok(isScorched(s, 'a1') && !isScorched(s, 'b2'));
-  assert.ok(playerMoves(s).some((m) => ringOf(m.to) === 0), 'your pieces can still use scorched squares');
+test('arena: if your king is on the rank when it burns, you lose the life', () => {
+  const s = bossFromFen('3k4/8/8/8/8/8/8/4K3 w - - 0 1', 'b');
+  s.turns = BURN_AT[0] - 1;
+  tannerTurn(s, rngFrom(2));
+  assert.equal(s.status, 'lost');
+  assert.equal(s.reason, 'burned');
+});
+
+test('arena burns from the player\'s side when you play Black too', () => {
+  const s = bossFromFen('4k3/8/8/8/8/8/8/3K4 b - - 0 1', 'w');
+  s.playerColor = 'b'; s.botColor = 'w';
+  assert.equal(rankFromPlayer(s, 'e8'), 0);
+  assert.ok(burnRank(s, 0).every((sq) => sq[1] === '8'));
+});
+
+test("your king next to Tanner doesn't fizzle his lasers; other pieces do", () => {
+  const s = bossFromFen('8/8/8/8/3k4/3K4/8/8 w - - 0 1', 'b');
+  assert.equal(checksTanner(s), false, 'king alone');
+  s.board.a4 = { type: 'r', color: 'w' };
+  assert.equal(checksTanner(s), true, 'rook on the 4th rank');
 });
 
 test('charges grow the longer a life lasts', () => {
@@ -340,11 +350,11 @@ test('fuzz: 500 full 3-life fights with random players never get stuck or break'
 
 function pick(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
 
-test('promotion still works after the arena shrinks (the last rank is scorched)', () => {
-  const s = bossFromFen('7k/4P3/8/8/8/8/8/K7 w - - 0 1', 'b');
-  s.scorched = 2;
+test("promotion still works after burns (his back rank never burns)", () => {
+  const s = bossFromFen('7k/4P3/8/8/K7/8/8/8 w - - 0 1', 'b');
+  s.burned = 3;
   const m = playerMoves(s).find((x) => x.from === 'e7' && x.to === 'e8');
-  assert.ok(m && isScorched(s, 'e8'));
+  assert.ok(m && !isBurnt(s, 'e8'));
   applyPlayerMove(s, { ...m, promotion: 'q' });
   assert.equal(s.board.e8.type, 'q');
 });
