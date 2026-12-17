@@ -1,0 +1,7 @@
+# Unfair Chess is split into several JavaScript modules that import each other.
+# If a browser keeps an old copy of one file and loads new copies of the others,
+# the imports stop matching and the whole page breaks (dead buttons).
+# "no-cache" = the browser may keep a copy, but must ask the server whether it's
+# still current every time (a tiny request; unchanged files aren't re-downloaded).
+/unfair-chess/*
+  Cache-Control: no-cache
