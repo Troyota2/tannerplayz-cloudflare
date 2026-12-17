@@ -168,3 +168,94 @@ export function beam(host, from, to, duration = 450) {
   return svg.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration })
     .finished.then(() => svg.remove());
 }
+
+/** You're in check: a quick two-tone warning. */
+export function alarm() {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  [0, 0.16].forEach((dt, i) => {
+    const osc = ac.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = i ? 660 : 880;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.09, t + dt);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.14);
+    osc.connect(g).connect(ac.destination);
+    osc.start(t + dt);
+    osc.stop(t + dt + 0.15);
+  });
+}
+
+/** You checked Tanner and his lasers fizzle out: electric crackle sliding down. */
+export function fizzle() {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const n = noise(ac, 0.6);
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(3000, t);
+  bp.frequency.exponentialRampToValueAtTime(200, t + 0.55);
+  bp.Q.value = 6;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  n.connect(bp).connect(g).connect(ac.destination);
+  n.start(t);
+  const osc = ac.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(900, t);
+  osc.frequency.exponentialRampToValueAtTime(60, t + 0.5);
+  const og = ac.createGain();
+  og.gain.setValueAtTime(0.08, t);
+  og.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+  osc.connect(og).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.52);
+}
+
+/** A frozen piece cracks free: sharp ice crack + a ringing tone. */
+export function iceCrack() {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const n = noise(ac, 0.08);
+    const hp = ac.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2500;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.4, t + i * 0.07);
+    g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.08);
+    n.connect(hp).connect(g).connect(ac.destination);
+    n.start(t + i * 0.07);
+  }
+  const osc = ac.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.value = 1800;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.06, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+  osc.connect(g).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 0.9);
+}
+
+/** You lost a life: a low, falling boom. */
+export function boom() {
+  const ac = audio();
+  if (!ac) return;
+  const t = ac.currentTime;
+  const osc = ac.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(110, t);
+  osc.frequency.exponentialRampToValueAtTime(30, t + 1.2);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 1.3);
+  osc.connect(g).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + 1.35);
+  thunder(0.4);
+}

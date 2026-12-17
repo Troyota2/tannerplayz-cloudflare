@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -81,7 +82,7 @@ test('hitting Tanner: lives 1 and 2 reshuffle to a harder life, life 3 wins', ()
   const rng = rngFrom(3);
   const s = bossFromFen('8/8/8/8/3k4/8/8/3RK3 w - - 0 1', 'b');
   const r1 = applyPlayerMove(s, playerMoves(s).find((m) => m.to === 'd4'), rng);
-  assert.deepEqual(r1, { hit: true, livesLeft: 2 });
+  assert.deepEqual(r1, { hit: true, livesLeft: 2, fizzled: false });
   assert.equal(s.life, 2);
   assert.equal(s.status, 'playing');
   assert.equal(Object.values(s.board).filter((p) => p.frozen).length, LIVES[1].frozen);
@@ -103,15 +104,56 @@ test('a hit clears any marked laser squares', () => {
   assert.deepEqual(s.marked, []);
 });
 
-test('losing then retrying keeps you on the same life with a fresh board', () => {
+test('checkmate: laser on your king and every escape covered = you lose; retry keeps the life', () => {
+  // Lone king a1; crosshairs on a1, a2, b1, b2; Tanner far away (not attacking).
   const s = bossFromFen('8/8/8/7k/8/8/8/K7 w - - 0 1', 'b', 2);
-  s.marked = ['a1'];
-  tannerTurn(s, always(0.99));
-  assert.equal(s.status, 'lost');
+  s.marked = ['a1', 'a2', 'b1', 'b2'];
+  assert.deepEqual(checkers(s), ['laser']);
+  assert.equal(playerMoves(s).length, 0);
+  assert.equal(checkPlayerStatus(s), 'lost');
+  assert.equal(s.reason, 'checkmate');
   retryLife(s, rngFrom(9));
   assert.equal(s.status, 'playing');
   assert.equal(s.life, 2);
   assert.equal(Object.values(s.board).filter((p) => p.color === 'w').length, PLAYER_ARMY.length);
+});
+
+test('stalemate: no legal moves while NOT in check also loses the life', () => {
+  const s = bossFromFen('8/8/8/7k/8/8/8/K7 w - - 0 1', 'b');
+  s.marked = ['a2', 'b1', 'b2'];
+  assert.equal(inCheck(s), false);
+  assert.equal(checkPlayerStatus(s), 'lost');
+  assert.equal(s.reason, 'stalemate');
+});
+
+test("check from Tanner's NEXT form: you must get out of it", () => {
+  // Tanner on d8; his current form index 0 = rook -> d-file to your king on d1 is open.
+  const s = bossFromFen('3k4/8/8/8/8/8/P7/3K4 w - - 0 1', 'b');
+  assert.deepEqual(checkers(s), ['tanner']);
+  const moves = playerMoves(s);
+  assert.ok(moves.length > 0);
+  assert.ok(moves.every((m) => m.piece === 'k' && m.to[0] !== 'd'), 'only king moves off the d-file');
+});
+
+test('checking Tanner makes his armed lasers fizzle (and is a legal way out of a laser check)', () => {
+  // Your king on a1 is under a crosshair. Rook a2-a8? No: rook b2 -> b8 attacks Tanner on h8 along rank 8.
+  const s = bossFromFen('7k/8/8/8/8/8/1R6/K7 w - - 0 1', 'b');
+  s.formIndex = 1; // knight form: Tanner on h8 doesn't reach a1
+  s.marked = ['a1', 'a2', 'b1'];
+  assert.deepEqual(checkers(s), ['laser']);
+  const check = playerMoves(s).find((m) => m.from === 'b2' && m.to === 'b8');
+  assert.ok(check, 'a rook move that checks Tanner is legal even though the king stays on a crosshair');
+  const res = applyPlayerMove(s, check, rngFrom(1));
+  assert.equal(res.fizzled, true);
+  assert.deepEqual(s.marked, []);
+});
+
+test('charges grow the longer a life lasts', () => {
+  const s = bossFromFen('7k/8/8/8/8/8/PPPP4/K7 w - - 0 1', 'b', 1);
+  s.turns = 0;
+  assert.equal(chargeSize(s), LIVES[0].laserSquares);
+  s.turns = GROW_EVERY * 2;
+  assert.equal(chargeSize(s), LIVES[0].laserSquares + 2);
 });
 
 test('laser timing: charge, fire, cooldown turn, then can charge again', () => {
@@ -157,18 +199,33 @@ test('no-softlock: boxed-in Tanner is forced to charge, even on cooldown', () =>
   assert.equal(ev[1].forced, true);
 });
 
-test('thaw only happens in life 3, moves a frozen piece legally, never takes your king', () => {
-  // Frozen black rook a5 can take your knight on a2; your king is on h1.
-  const fen = '8/8/8/r7/8/8/N7/4k2K w - - 0 1'.replace('4k2K', '3k3K');
-  for (const life of [1, 2]) {
-    const s = bossFromFen(fen, 'b', life);
-    assert.ok(!tannerTurn(s, always(0)).some((e) => e.type === 'thaw'));
-  }
-  const s = bossFromFen(fen, 'b', 3);
-  const thaw = tannerTurn(s, always(0)).find((e) => e.type === 'thaw');
-  assert.ok(thaw);
-  assert.equal(thaw.captured, 'n', 'prefers captures');
-  assert.equal(s.board[thaw.to].frozen, true, 'still grayed out after moving');
+test('waking: none in life 1; in life 2 a piece un-grays on his turn 2, then moves the turn after', () => {
+  const fen = '6k1/8/r7/8/8/8/N7/7K w - - 0 1'; // frozen rook a6, your knight a2, king h1
+  const s1 = bossFromFen(fen, 'b', 1);
+  for (let i = 0; i < 4; i++) assert.ok(!tannerTurn(s1, always(0.99)).some((e) => e.type === 'wake'));
+  const s = bossFromFen(fen, 'b', 2);
+  tannerTurn(s, always(0.99));                       // his turn 1: nothing wakes
+  const ev2 = tannerTurn(s, always(0.99));            // turn 2: the rook wakes
+  const wake = ev2.find((e) => e.type === 'wake');
+  assert.ok(wake, 'a piece wakes on turn 2');
+  const woke = s.board[wake.square];
+  assert.ok(woke.awake && woke.waking && !woke.frozen, 'un-grayed, in its warning turn');
+  assert.ok(!ev2.some((e) => e.type === 'awakeMove'), "doesn't move on the turn it wakes");
+  const ev3 = tannerTurn(s, always(0.99));
+  const mv = ev3.find((e) => e.type === 'awakeMove');
+  assert.ok(mv, 'moves the next turn');
+  assert.ok(Object.values(s.board).every((p) => p.type !== 'k' || p.color === 'w'), 'never takes your king');
+});
+
+test('awake pieces give check (but not during their warning turn)', () => {
+  // Awake black rook on h5 attacks your king on h1 down the h-file.
+  const s = bossFromFen('k7/8/8/7r/8/8/8/7K w - - 0 1', 'b');
+  s.board.h5.frozen = false; s.board.h5.awake = true; s.board.h5.waking = true;
+  s.formIndex = 1;
+  assert.deepEqual(checkers(s), [], 'warning turn: no check yet');
+  delete s.board.h5.waking;
+  assert.deepEqual(checkers(s), ['h5']);
+  assert.ok(playerMoves(s).every((m) => m.to[0] !== 'h'), 'king must leave the h-file');
 });
 
 test('fuzz: 500 full 3-life fights with random players never get stuck or break', () => {
@@ -183,8 +240,8 @@ test('fuzz: 500 full 3-life fights with random players never get stuck or break'
       tannerTurn(s, rng);
       if (s.status === 'lost') { losses++; retryLife(s, rng); continue; }
       const moves = playerMoves(s);
+      assert.ok(moves.length > 0, 'status is lost whenever you have no moves');
       assert.ok(!moves.some((m) => m.captured === 'k'));
-      if (!moves.length) continue;
       const win = moves.find((m) => m.to === s.tanner);
       const res = applyPlayerMove(s, win && rng() < 0.3 ? win : pick(moves, rng), rng);
       if (res.hit) hits++;

@@ -5,7 +5,7 @@ import { Chess } from 'chess.js';
 import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS } from './src/match.js';
 import { applyPlan } from './src/hallucinate.js';
 import { fenToBoard } from './src/board.js';
-import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES } from './src/tanner.js';
+import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize } from './src/tanner.js';
 import { BOSS_RUSH } from './src/presets.js';
 import { tannerLine } from './src/lines.js';
 import * as fx from './fx.js';
@@ -34,6 +34,7 @@ let timers = [];         // pending setTimeouts, cleared when leaving a game
 let gameId = 0;          // bumps every new game so old animations/timers know to stop
 let waitingForTap = null; // resolve() of the VETOED card, while it's up
 let refTimer = null;     // pending referee note (shown a beat after the bot's line)
+let speechDone = Promise.resolve(); // resolves when the latest line finished (spoken, or long enough to read)
 let voiceOn = true;      // bot text-to-speech + sound effects (remembered in localStorage 'ucVoice')
 let rematch = () => startGame(); // what the end card's left button does
 let boss = null;         // the Tanner fight state (src/tanner.js), or null
@@ -179,6 +180,8 @@ function drawPieces(boardObj) {
       img.style.visibility = '';
       img.classList.toggle('tanner', piece.type === 't');
       img.classList.toggle('frozen', !!piece.frozen);
+      img.classList.toggle('awake', !!piece.awake);
+      img.classList.toggle('waking', !!piece.waking);
     }
     // Tanner's glowing eyes sit on top of the king image.
     const eyes = btn.querySelector('.uc-eyes');
@@ -555,7 +558,7 @@ function say(text, note, voice = null) {
     el.classList.remove('new');
     void el.offsetWidth;
     el.classList.add('new');
-    speak(text, voice);
+    speechDone = speak(text, voice);
   }
   const ref = $('ref-note');
   clearTimeout(refTimer);
@@ -606,8 +609,17 @@ function pickVoice() {
     || voices.find((v) => /^en/i.test(v.lang)) || null;
 }
 
+/** Roughly how long it takes to read a line (used when the voice is off). */
+const readTime = (text) => Math.min(9000, Math.max(1600, text.length * 55));
+
+/** Wait until the latest line is done (spoken, or readable if muted), but never longer than `max`. */
+function waitForSpeech(max = 9000) {
+  return Promise.race([speechDone, wait(max)]);
+}
+
+/** Speak a line. Returns a promise that resolves when it's finished. */
 function speak(text, voice = null) {
-  if (!voiceOn || !('speechSynthesis' in window) || !state) return;
+  if (!voiceOn || !('speechSynthesis' in window) || !state) return wait(readTime(text));
   text = text.replace(/\u0336/g, ''); // strike-through marks from Tanner's glitched text
   const synth = window.speechSynthesis;
   synth.cancel(); // never queue up: the newest line wins
@@ -621,7 +633,11 @@ function speak(text, voice = null) {
   u.rate = style.rate;
   const v = pickVoice();
   if (v) u.voice = v;
-  synth.speak(u);
+  return new Promise((resolve) => {
+    const cap = setTimeout(resolve, readTime(text) + 4000); // some browsers never fire onend
+    u.onend = u.onerror = () => { clearTimeout(cap); resolve(); };
+    synth.speak(u);
+  });
 }
 
 function setVoice(on) {
@@ -703,6 +719,8 @@ async function playCutscene() {
     }
     await step(1100);
   }
+  // Let the rage line finish before the king ignites.
+  if (live()) await Promise.race([waitForSpeech(9000), new Promise((r) => { const prev = skipCutscene; skipCutscene = () => { r(); if (prev) prev(); }; })]);
   // The king ignites.
   if (live()) {
     fx.flash(1.2); fx.bolt(board); fx.bolt(board); fx.thunder(1.5); fx.shakeHard(wrap, 3);
@@ -718,7 +736,9 @@ async function playCutscene() {
     $('title-card').classList.add('show');
     say('I. AM. TANNER.', null, 'tanner');
   }
-  await step(2800);
+  await step(1200);
+  if (live()) await Promise.race([waitForSpeech(5000), new Promise((r) => { const prev = skipCutscene; skipCutscene = () => { r(); if (prev) prev(); }; })]);
+  await step(1400);
   if (myGame !== gameId) return;
   $('title-card').classList.remove('show');
   $('skip-btn').classList.remove('show');
@@ -767,6 +787,8 @@ function renderBoss(board = boss.board) {
   const targetSet = new Set(bossTargets.map((m) => m.to));
   const marked = new Set(boss.marked);
   const threat = new Set(boss.status === 'playing' ? tannerMoves(boss) : []);
+  const checks = boss.status === 'playing' && board === boss.board ? checkers(boss) : [];
+  const checkSq = checks.length ? kingSquare(boss) : null;
   for (const [sq, btn] of Object.entries(squares)) {
     btn.classList.toggle('movable', movable.has(sq));
     btn.classList.toggle('selected', sq === bossSelected);
@@ -774,7 +796,8 @@ function renderBoss(board = boss.board) {
     btn.classList.toggle('capture', targetSet.has(sq) && !!board[sq]);
     btn.classList.toggle('marked', marked.has(sq));
     btn.classList.toggle('threat', threat.has(sq) && !targetSet.has(sq));
-    btn.classList.remove('last', 'chaos', 'check');
+    btn.classList.remove('last', 'chaos');
+    btn.classList.toggle('check', sq === checkSq);
   }
   // Side panel
   const livesLeft = LIVES.length - boss.life + 1;
@@ -784,14 +807,16 @@ function renderBoss(board = boss.board) {
   $('boss-form').textContent = FORM_NAME[form];
   $('boss-form-img').src = pieceSrc(boss.botColor, form);
   const ls = $('laser-status');
-  ls.textContent = boss.marked.length
-    ? `LASERS ARMED: ${boss.marked.length} squares. They fire right after your move!`
-    : boss.cooldown > 0 ? 'Lasers cooling down.' : 'Lasers not charged.';
-  ls.classList.toggle('armed', boss.marked.length > 0);
+  const checkText = checks.map((c) => (c === 'tanner' ? `Tanner (${FORM_NAME[form].toLowerCase()} form)` : c === 'laser' ? 'a crosshair'
+    : `the awake ${NAMES[board[c].type]} on ${c}`)).join(' and ');
+  ls.textContent = (checks.length ? `CHECK from ${checkText}! ` : '') + (boss.marked.length
+    ? `LASERS ARMED: ${boss.marked.length} squares. Step off them, or check Tanner to make them fizzle!`
+    : boss.cooldown > 0 ? 'Lasers cooling down.' : `Lasers not charged. Next charge: ${chargeSize(boss)} squares.`);
+  ls.classList.toggle('armed', boss.marked.length > 0 || checks.length > 0);
   $('bot-level').textContent = `LIFE ${boss.life} / ${LIVES.length}`;
   const st = $('status');
-  st.textContent = boss.status !== 'playing' ? 'GAME OVER' : myTurn ? 'YOUR MOVE' : "TANNER'S TURN";
-  st.classList.toggle('your-turn', st.textContent === 'YOUR MOVE');
+  st.textContent = boss.status !== 'playing' ? 'GAME OVER' : myTurn ? (checks.length ? 'CHECK! GET YOUR KING SAFE' : 'YOUR MOVE') : "TANNER'S TURN";
+  st.classList.toggle('your-turn', st.textContent.startsWith('YOUR') || st.textContent.startsWith('CHECK'));
   $('bot-face').classList.toggle('thinking', st.textContent === "TANNER'S TURN");
 }
 
@@ -824,10 +849,10 @@ async function bossMove(move) {
 
   if (result.hit) {
     // You got him!
-    fx.hit(); fx.flash(0.6); fx.shakeHard($('board-wrap'), 3);
+    fx.hit(); fx.flash(0.7); fx.bolt($('board')); fx.shakeHard($('board-wrap'), 3);
     say(tannerLine('hit', { anger: 3 }), null, 'tanner');
     if (boss.status === 'won') return later(() => showBossEnd(true), 1200);
-    await wait(ms(1300));
+    await waitForSpeech(7000);
     if (myGame !== gameId) return;
     // Next life: new board, and he moves first.
     $('title-pre').textContent = `HIT! ${result.livesLeft} ${result.livesLeft === 1 ? 'LIFE' : 'LIVES'} LEFT`;
@@ -841,6 +866,13 @@ async function bossMove(move) {
     if (myGame !== gameId) return;
     return later(playTannerTurn, 600);
   }
+  if (result.fizzled) {
+    // You checked him: the crosshairs die out.
+    fx.fizzle();
+    const t = squares[boss.tanner];
+    t.animate([{ boxShadow: 'inset 0 0 0 100px rgba(250, 204, 21, .7)' }, { boxShadow: 'inset 0 0 0 100px rgba(250, 204, 21, 0)' }], { duration: ms(700) });
+    say(tannerLine('fizzle', { anger: lifeConfig(boss).anger }), null, 'tanner');
+  }
   renderBoss();
   later(playTannerTurn, 450);
 }
@@ -852,6 +884,10 @@ async function playTannerTurn() {
   const myGame = gameId;
   if (!boss || boss.status !== 'playing') return;
   busy = true;
+  renderBoss();
+  // Let his last line finish first (capped: you read while you think about your move anyway).
+  await waitForSpeech(voiceOn ? 4000 : 1800);
+  if (myGame !== gameId) return;
   let board = snapshot(boss.board);
   const anger = lifeConfig(boss).anger;
   const events = tannerTurn(boss);
@@ -896,14 +932,22 @@ async function playTannerTurn() {
     } else if (ev.type === 'stuck') {
       talk('stuck');
       fx.shakeHard($('board-wrap'), 1);
-    } else if (ev.type === 'thaw') {
-      const img = squares[ev.from].querySelector('img');
-      if (img) img.animate([{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-5deg)' }, { transform: 'translateX(3px) rotate(5deg)' }, { transform: 'none' }], { duration: ms(240), iterations: 3 });
-      await wait(ms(720));
+    } else if (ev.type === 'awakeMove') {
       const piece = board[ev.from];
       await animateSteps(board, [{ type: 'move', from: ev.from, to: ev.to, piece }]);
       board = applyPlan(board, [{ type: 'move', from: ev.from, to: ev.to, piece }]);
-      talk('thaw', 0.6);
+      if (ev.captured) talk('capture', 0.5);
+    } else if (ev.type === 'wake') {
+      // A frozen piece cracks free. It moves starting next turn (that's your warning).
+      fx.iceCrack();
+      board[ev.square] = { ...board[ev.square], frozen: false, awake: true, waking: true };
+      drawPieces(board);
+      const img = squares[ev.square].querySelector('img');
+      if (img) img.animate([{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-6deg)' }, { transform: 'translateX(3px) rotate(6deg)' }, { transform: 'none' }], { duration: ms(220), iterations: 3 });
+      fx.shakeHard($('board-wrap'), 1);
+      said = false; // waking always gets announced
+      talk('wake');
+      await wait(ms(800));
     } else if (ev.type === 'charge') {
       fx.charge();
       talk('charge', 0.7);
@@ -913,16 +957,23 @@ async function playTannerTurn() {
   busy = false;
   renderBoss();
   if (boss.status === 'lost') {
-    say(tannerLine('playerLost', { anger }), null, 'tanner');
-    later(() => showBossEnd(false), 1000);
+    fx.boom();
+    say(tannerLine(boss.reason === 'stalemate' ? 'stalemated' : 'checkmated', { anger }), null, 'tanner');
+    later(() => showBossEnd(false), 1400);
+  } else if (checkers(boss).length) {
+    fx.alarm();
+    if (!said) say(tannerLine('checkYou', { anger }), null, 'tanner');
   }
 }
 
 function showBossEnd(won) {
-  $('end-title').textContent = won ? 'YOU BEAT TANNER' : 'LASERED';
+  const lost = boss.reason === 'stalemate' ? 'STALEMATED' : 'CHECKMATED';
+  $('end-title').textContent = won ? 'YOU BEAT TANNER' : lost;
   $('end-text').textContent = won
     ? 'Three hits. The bot is back to being a regular, confused chess bot. For now.'
-    : `Your last piece got lasered. Tanner is still on life ${boss.life}. Same life, new board.`;
+    : boss.reason === 'stalemate'
+      ? `Your pieces had no legal moves left. Tanner is still on life ${boss.life}. Same life, new board.`
+      : `Tanner checkmated you. He's still on life ${boss.life}. Same life, new board.`;
   $('end-card').classList.add('boss');
   $('rematch-btn').textContent = won ? 'PLAY AGAIN' : 'RETRY';
   rematch = won
@@ -934,6 +985,7 @@ function showBossEnd(won) {
         revealLayout().then(() => later(playTannerTurn, 600));
       };
   if (won) {
+    fx.flash(1); fx.bolt($('board')); fx.bolt($('board')); fx.thunder(1.4);
     say(tannerLine('playerWon', { anger: 3 }), null, 'tanner');
     try { localStorage.setItem('ucTannerBeaten', '1'); } catch (e) {}
   }

@@ -294,7 +294,11 @@ const TANNER = {
   capture: ["Yoink.", "That piece is part of me now.", "Brilliant!"],
   hit: ["OW. OW. I should resign. I WON'T.", "That was my only life... no wait. I have more. I'm getting nervous now!", "AAAGH. Again. AGAIN."],
   stuck: ["I can't move. FINE. CHARGING.", "Boxed in? Then everything burns."],
-  thaw: ["Wake up, my pieces.", "This one's thawing. Say hi."],
+  wake: ["Wake up, my pieces.", "This one's awake. Say hi. It moves next turn.", "RISE."],
+  checkYou: ["Check. Run, little king.", "Check! Where will you go now?", "I see your king. CHECK."],
+  fizzle: ["NO! MY LASERS!", "You can't check ME! ...you just did. Ugh.", "My beautiful lasers... fizzled."],
+  checkmated: ["Checkmate is coming! You've got this! Oh wait, it already came.", "You got mate, mate, mate, mate, mate! CHECKMATE!"],
+  stalemated: ["You can't move? Stalemate! Now YOU know how it feels!", "No moves left. Funny how that works, isn't it?"],
   playerLost: ["Checkmate is coming! You've got this! Oh wait, you don't.", "You got mate, mate, mate, mate... AGAIN!"],
   playerWon: ["no... gg... gg... g...", "I should have resigned. I should have resigned so long ago."],
 };
