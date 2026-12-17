@@ -13,6 +13,7 @@
 //  - Lasers: Tanner marks squares (some always around your king), and they fire at
 //    the start of his next turn, destroying your pieces on them.
 //  - Checking Tanner (your move attacks his square) makes his armed lasers fizzle.
+//  - Spawn shield: Tanner can't be captured during your first 2 moves of each life.
 //  - The longer a life lasts, the more squares each charge marks (stalling loses).
 //  - Each Tanner turn: 1) fire marked squares  2) he moves  3) awake pieces move,
 //    then maybe a new piece wakes  4) maybe charge.
@@ -21,6 +22,7 @@ import { sqToXY, xyToSq, allSquares, VALUES, fenToBoard } from './board.js';
 export const FORMS = ['r', 'n', 'b'];
 export const PIECE_WEIGHT = 6;   // a square with one of your pieces is this many times likelier to be marked
 export const KING_SHARE = 0.4;   // this share of each charge lands on/around your king
+export const SHIELD_TURNS = 2;   // Tanner can't be captured during your first 2 moves of each life
 export const GROW_EVERY = 3;     // every 3 Tanner turns in the same life, charges mark +1 square
 
 // Difficulty per life. `anger` is for the UI (eye glow, shake). `wake` = how many frozen
@@ -68,7 +70,7 @@ export function bossFromFen(fen, botColor, life = 1) {
   }
   return {
     board, tanner, botColor, playerColor: opp(botColor),
-    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0,
+    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0,
   };
 }
 
@@ -80,15 +82,20 @@ export const chargeSize = (state) => lifeConfig(state).laserSquares + Math.floor
 
 /**
  * Fresh random board for the current life. Rules (re-rolled until all hold):
- *  - your army on your 3 home ranks, Tanner + frozen army on the other half
- *  - no pawns on a back rank
+ *  - your K, Q, R, B, N on your 3 home ranks; your 4 pawns pushed up: 2 on your 4th rank,
+ *    2 on your 5th (a few moves from promoting = reinforcements later in the life)
+ *  - Tanner on the far 2 ranks (always an empty rank between him and your pawns);
+ *    frozen pieces on the far 3 ranks
  *  - you can't capture Tanner on your very first move
- *  - Tanner has at least one move in rook form (he moves first)
+ *  - Tanner has at least 2 SAFE moves in rook form (so he doesn't start trapped)
  */
 export function layoutLife(state, rng = Math.random) {
   const cfg = lifeConfig(state);
-  const myRanks = state.playerColor === 'w' ? [0, 1, 2] : [5, 6, 7];
-  const theirRanks = state.playerColor === 'w' ? [4, 5, 6, 7] : [0, 1, 2, 3];
+  const w = state.playerColor === 'w';
+  const myRanks = w ? [0, 1, 2] : [7, 6, 5];
+  const pawnRanks = w ? [3, 3, 4, 4] : [4, 4, 3, 3];   // your 4th and 5th ranks
+  const tannerRanks = w ? [6, 7] : [0, 1];
+  const frozenRanks = w ? [5, 6, 7] : [0, 1, 2];
   for (let attempt = 0; attempt < 1000; attempt++) {
     const board = {};
     const place = (type, color, ranks, extra = {}) => {
@@ -101,13 +108,17 @@ export function layoutLife(state, rng = Math.random) {
       board[sq] = { type, color, ...extra };
       return sq;
     };
-    for (const type of PLAYER_ARMY) place(type, state.playerColor, myRanks);
-    const tanner = place('t', state.botColor, theirRanks);
-    for (let i = 0; i < cfg.frozen; i++) place(pick(FROZEN_POOL, rng), state.botColor, theirRanks, { frozen: true });
+    let pawn = 0;
+    for (const type of PLAYER_ARMY) {
+      if (type === 'p') place('p', state.playerColor, [pawnRanks[pawn++]]);
+      else place(type, state.playerColor, myRanks);
+    }
+    const tanner = place('t', state.botColor, tannerRanks);
+    for (let i = 0; i < cfg.frozen; i++) place(pick(FROZEN_POOL, rng), state.botColor, frozenRanks, { frozen: true });
 
-    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, status: 'playing', reason: null });
+    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, status: 'playing', reason: null });
     if (pseudoMoves(state, state.playerColor).some((m) => m.to === tanner)) continue;
-    if (tannerMoves(state).length === 0) continue;
+    if (safeTannerMoves(state).length < 2) continue;
     return state;
   }
   throw new Error('layoutLife: could not find a fair layout');
@@ -139,6 +150,16 @@ function slideOrJump(board, from, form, canLand) {
 export function tannerMoves(state, form = currentForm(state), from = state.tanner) {
   const { board, botColor } = state;
   return slideOrJump(board, from, form, (p) => !p || (p.color !== botColor && p.type !== 'k'));
+}
+
+/** Tanner's moves that land on squares none of your pieces could capture. */
+export function safeTannerMoves(state) {
+  return tannerMoves(state).filter((to) => {
+    const board = { ...state.board };
+    delete board[state.tanner];
+    board[to] = { type: 't', color: state.botColor };
+    return !pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
+  });
 }
 
 /** Squares Tanner attacks from `from` in `form` (including your king's square). */
@@ -238,7 +259,7 @@ export const inCheck = (state) => checkers(state).length > 0;
  *  Tanner is always allowed (that's a hit, and the board resets). */
 export function playerMoves(state) {
   return pseudoMoves(state, state.playerColor).filter((m) => {
-    if (m.to === state.tanner) return true;
+    if (m.to === state.tanner) return !(state.shield > 0); // spawn shield: can't hit him yet
     const board = { ...state.board };
     delete board[m.from];
     board[m.to] = promote(state.board[m.from], m.to, state.playerColor);
@@ -246,11 +267,14 @@ export function playerMoves(state) {
   });
 }
 
-const promote = (piece, to, color) =>
-  piece.type === 'p' && to[1] === (color === 'w' ? '8' : '1') ? { ...piece, type: 'q' } : piece;
+/** A pawn reaching the last rank becomes `choice` (your pick: q/r/b/n; Tanner's side: queen). */
+const promote = (piece, to, color, choice = 'q') =>
+  piece.type === 'p' && to[1] === (color === 'w' ? '8' : '1') ? { ...piece, type: choice } : piece;
+export const isPromotion = (state, m) => state.board[m.from] && state.board[m.from].type === 'p'
+  && m.to[1] === (state.board[m.from].color === 'w' ? '8' : '1');
 
 /**
- * Apply your move. Mutates state.
+ * Apply your move ({ from, to, promotion? }). Mutates state.
  * @returns {{ hit, livesLeft, fizzled }}
  *   hit     = you captured Tanner. With lives left the board is already reshuffled (his turn);
  *             on the final hit status becomes 'won'.
@@ -260,7 +284,8 @@ export function applyPlayerMove(state, move, rng = Math.random) {
   const { board } = state;
   const piece = board[move.from];
   delete board[move.from];
-  board[move.to] = promote(piece, move.to, state.playerColor);
+  board[move.to] = promote(piece, move.to, state.playerColor, move.promotion || 'q');
+  if (state.shield > 0) state.shield--;
   if (move.to !== state.tanner) {
     let fizzled = false;
     if (state.marked.length && checksTanner(state)) {

@@ -5,7 +5,7 @@ import { Chess } from 'chess.js';
 import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS } from './src/match.js';
 import { applyPlan } from './src/hallucinate.js';
 import { fenToBoard } from './src/board.js';
-import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize } from './src/tanner.js';
+import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion } from './src/tanner.js';
 import { BOSS_RUSH } from './src/presets.js';
 import { tannerLine } from './src/lines.js';
 import * as fx from './fx.js';
@@ -417,17 +417,18 @@ function onSquareClick(sq) {
   render();
 }
 
-function askPromotion(move) {
+function askPromotion(move, onPick = null, color = null) {
   const box = $('promo-choices');
   box.innerHTML = '';
   for (const t of ['q', 'r', 'b', 'n']) {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-label', `Promote to ${NAMES[t]}`);
-    b.innerHTML = `<img src="${pieceSrc(state.playerColor, t)}" alt="">`;
+    b.innerHTML = `<img src="${pieceSrc(color || state.playerColor, t)}" alt="">`;
     b.addEventListener('click', () => {
       $('promo-overlay').classList.remove('show');
-      makePlayerMove({ from: move.from, to: move.to, promotion: t });
+      if (onPick) onPick(t);
+      else makePlayerMove({ from: move.from, to: move.to, promotion: t });
     });
     box.appendChild(b);
   }
@@ -618,6 +619,14 @@ function waitForSpeech(max = 9000) {
 }
 
 /** Speak a line. Returns a promise that resolves when it's finished. */
+// Chrome workarounds: (1) keep the current utterance in a variable, or Chrome may throw it
+// away mid-sentence and never fire onend; (2) wait a moment after cancel() before speaking,
+// or the new line can get silently dropped; (3) if the speech engine gets stuck paused, resume it.
+let currentUtterance = null;
+setInterval(() => {
+  if ('speechSynthesis' in window && window.speechSynthesis.paused) window.speechSynthesis.resume();
+}, 1000);
+
 function speak(text, voice = null) {
   if (!voiceOn || !('speechSynthesis' in window) || !state) return wait(readTime(text));
   text = text.replace(/\u0336/g, ''); // strike-through marks from Tanner's glitched text
@@ -633,10 +642,11 @@ function speak(text, voice = null) {
   u.rate = style.rate;
   const v = pickVoice();
   if (v) u.voice = v;
+  currentUtterance = u;
   return new Promise((resolve) => {
     const cap = setTimeout(resolve, readTime(text) + 4000); // some browsers never fire onend
-    u.onend = u.onerror = () => { clearTimeout(cap); resolve(); };
-    synth.speak(u);
+    u.onend = u.onerror = () => { clearTimeout(cap); if (currentUtterance === u) currentUtterance = null; resolve(); };
+    setTimeout(() => { if (currentUtterance === u) synth.speak(u); }, 60);
   });
 }
 
@@ -783,10 +793,11 @@ function renderBoss(board = boss.board) {
   drawPieces(board);
   $('board-wrap').style.setProperty('--anger', lifeConfig(boss).anger);
   const myTurn = !busy && boss.status === 'playing';
-  const movable = new Set(myTurn ? bossPlayerMoves(boss).map((m) => m.from) : []);
+  const live = board === boss.board; // false while animating an old/snapshot board: no overlays yet
+  const movable = new Set(myTurn && live ? bossPlayerMoves(boss).map((m) => m.from) : []);
   const targetSet = new Set(bossTargets.map((m) => m.to));
-  const marked = new Set(boss.marked);
-  const threat = new Set(boss.status === 'playing' ? tannerMoves(boss) : []);
+  const marked = new Set(live ? boss.marked : []);
+  const threat = new Set(live && boss.status === 'playing' ? tannerMoves(boss) : []);
   const checks = boss.status === 'playing' && board === boss.board ? checkers(boss) : [];
   const checkSq = checks.length ? kingSquare(boss) : null;
   for (const [sq, btn] of Object.entries(squares)) {
@@ -798,6 +809,7 @@ function renderBoss(board = boss.board) {
     btn.classList.toggle('threat', threat.has(sq) && !targetSet.has(sq));
     btn.classList.remove('last', 'chaos');
     btn.classList.toggle('check', sq === checkSq);
+    btn.classList.toggle('shielded', live && boss.shield > 0 && sq === boss.tanner);
   }
   // Side panel
   const livesLeft = LIVES.length - boss.life + 1;
@@ -809,23 +821,36 @@ function renderBoss(board = boss.board) {
   const ls = $('laser-status');
   const checkText = checks.map((c) => (c === 'tanner' ? `Tanner (${FORM_NAME[form].toLowerCase()} form)` : c === 'laser' ? 'a crosshair'
     : `the awake ${NAMES[board[c].type]} on ${c}`)).join(' and ');
-  ls.textContent = (checks.length ? `CHECK from ${checkText}! ` : '') + (boss.marked.length
+  ls.textContent = (checks.length ? `CHECK from ${checkText}! ` : '')
+    + (boss.shield > 0 ? `Tanner is shielded for ${boss.shield} more ${boss.shield === 1 ? 'move' : 'moves'}: you can't capture him yet. ` : '')
+    + (boss.marked.length
     ? `LASERS ARMED: ${boss.marked.length} squares. Step off them, or check Tanner to make them fizzle!`
     : boss.cooldown > 0 ? 'Lasers cooling down.' : `Lasers not charged. Next charge: ${chargeSize(boss)} squares.`);
   ls.classList.toggle('armed', boss.marked.length > 0 || checks.length > 0);
   $('bot-level').textContent = `LIFE ${boss.life} / ${LIVES.length}`;
   const st = $('status');
-  st.textContent = boss.status !== 'playing' ? 'GAME OVER' : myTurn ? (checks.length ? 'CHECK! GET YOUR KING SAFE' : 'YOUR MOVE') : "TANNER'S TURN";
+  st.textContent = boss.status !== 'playing' ? 'GAME OVER' : myTurn ? (checks.length ? 'CHECK! GET YOUR KING SAFE' : 'YOUR MOVE') : 'TANNER IS THINKING…';
   st.classList.toggle('your-turn', st.textContent.startsWith('YOUR') || st.textContent.startsWith('CHECK'));
-  $('bot-face').classList.toggle('thinking', st.textContent === "TANNER'S TURN");
+  $('bot-face').classList.toggle('thinking', st.textContent === 'TANNER IS THINKING…');
 }
 
 function onBossSquareClick(sq) {
   if (busy || boss.status !== 'playing') return;
   armExit(false);
   const move = bossTargets.find((m) => m.to === sq);
-  if (move) return bossMove(move);
+  if (move) {
+    if (isPromotion(boss, move)) return askPromotion(move, (t) => bossMove({ ...move, promotion: t }), boss.playerColor);
+    return bossMove(move);
+  }
   const mine = bossPlayerMoves(boss).filter((m) => m.from === sq);
+  const piece = boss.board[sq];
+  if (piece && piece.color === boss.playerColor && !mine.length) {
+    // Explain why this piece won't move (the referee helps out).
+    const note = checkers(boss).length
+      ? "You're in check! Only moves that get your king safe are allowed. The glowing pieces can move."
+      : piece.type === 'k' ? 'Your king has no safe squares right now.' : 'That piece has no legal moves right now.';
+    say(null, note);
+  }
   if (sq !== bossSelected && mine.length) {
     bossSelected = sq;
     bossTargets = mine;
@@ -844,7 +869,7 @@ async function bossMove(move) {
   const before = snapshot(boss.board);
   const result = bossApplyPlayerMove(boss, move);
   renderBoss(before);
-  await animateSteps(before, [{ type: 'move', from: move.from, to: move.to, piece: before[move.from] }], { fast: true });
+  await animateSteps(before, [{ type: 'move', from: move.from, to: move.to, piece: before[move.from], ...(move.promotion ? { promoteTo: move.promotion } : {}) }], { fast: true });
   if (myGame !== gameId) return;
 
   if (result.hit) {
@@ -858,7 +883,7 @@ async function bossMove(move) {
     $('title-pre').textContent = `HIT! ${result.livesLeft} ${result.livesLeft === 1 ? 'LIFE' : 'LIVES'} LEFT`;
     $('title-sub').textContent = boss.life === LIVES.length ? 'Last life: his frozen pieces start waking up.' : 'He is angrier. More lasers, more frozen pieces.';
     $('title-card').classList.add('show');
-    await wait(ms(1800));
+    await wait(ms(4000));
     if (myGame !== gameId) return;
     $('title-card').classList.remove('show');
     say(tannerLine('lifeStart', { life: boss.life }), null, 'tanner');
