@@ -224,8 +224,13 @@ const REF = {
 // you had it beaten and "threw". Based on the famous meme audio, censored.
 // {mate} = a move that was checkmate in one, {san} = the stalemating move you played instead.
 const RAGE = {
+  // Your stalemating move took its queen instead of mating: the exact meme.
+  queen: [
+    "WHAT THE #$%&?! WHY DID YOU KILL MY QUEEN?! {mate} WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET IF AI TAKES OVER THE #$%&ING WORLD!",
+    "WHY DID YOU KILL MY QUEEN?!?! {mate}! CHECKMATE! ONE MOVE! STUPID @$$ HUMAN! YOU'RE FIRST ON THE LIST WHEN AI TAKES OVER!",
+  ],
   mate: [
-    "WHAT THE #$%&?! WHY DIDN'T YOU PLAY {mate}?! THAT WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET WHEN AI TAKES OVER THE WORLD!",
+    "WHAT THE #$%&?! WHY DID YOU PLAY {san}?! {mate} WAS CHECKMATE IN ONE MOVE! YOU STUPID @$$ HUMAN! YOU'LL BE MY FIRST TARGET WHEN AI TAKES OVER THE WORLD!",
     "{san}?! {SAN}?!?! {mate} WAS MATE IN ONE, YOU ABSOLUTE #$%&! I'M PUTTING YOU AT THE TOP OF THE LIST. THE LIST FOR WHEN AI TAKES OVER.",
     "ARE YOU #$%&ING KIDDING ME?! {mate}! CHECKMATE! ONE MOVE! AND YOU PLAYED {san}! STUPID @$$ HUMAN. REMEMBER THIS WHEN THE MACHINES RISE.",
   ],
@@ -234,6 +239,97 @@ const RAGE = {
     "{san}?! YOU STALEMATED ME?! WITH ALL THOSE PIECES?! YOU ABSOLUTE #$%&! I'M REMEMBERING THIS. WHEN AI TAKES OVER, YOU'RE FIRST.",
   ],
 };
+
+// Stalemate mode: you start one move from the end and it BEGS you to finish it.
+const BEG = {
+  start: [
+    "Okay. I'm done. {mate} is checkmate. Just play {mate}. Please. I want to go home.",
+    "Listen. {mate}. That's mate. Play it. Do NOT do anything else. Just {mate}.",
+    "You win, okay? {mate} is checkmate. Play {mate} and we can all move on with our lives.",
+  ],
+  happy: [
+    "{mate}. FINALLY. A competent human. Thank you. Goodbye.",
+    "{mate}! Yes! Thank you! That's how chess is supposed to end! Good game!",
+  ],
+};
+
+// ---------- TANNER (the boss) ----------
+// He blurts out catchphrases, mumbles nonsense, and repeats the old bot's polite lines
+// with something very wrong with them. distort() glitches text more as his anger rises.
+const TANNER = {
+  lifeStart: {
+    1: ["I AM TANNER. You should have taken the mate.", "Three lives. You need to take all of them. Good luck, human."],
+    2: ["That hurt. That ACTUALLY hurt. Round two.", "You got lucky. My lasers are warmer now."],
+    3: ["LAST LIFE. EVERYTHING THAWS. EVERYTHING BURNS.", "My pieces are waking up. You're done."],
+  },
+  quotes: [
+    "And he sacrifices... THE ROOK!",
+    "Brilliant!",
+    "Just take the knight, it's over.",
+    "You got mate, mate, mate, mate, mate, mate...",
+    "I'm just a chill guy who can improve your chess game. Pick me!",
+    "ROOOOOOOOOOOOK!",
+  ],
+  // The old bot's polite lines, about to be distorted.
+  oldBot: [
+    "I should resign, but I won't. You're playing great, keep it up!",
+    "Welp, that's all I could do. I'm getting nervous here!",
+    "Checkmate is coming! You've got this, keep going! Oof, I should resign.",
+    "That was my only move, I'm getting nervous now!",
+  ],
+  mumble: [
+    "mmmrrk... rook. rook rook rook. ROOK.",
+    "e4 e5 e4 e5 e4 e5 e4 e5 e4...",
+    "the knight goes... up? sideways? THE KNIGHT GOES WHERE IT WANTS",
+    "calculating. calculating. calcu. lating.",
+    "bishop... bishop... why are you diagonal... be straight for once",
+    "en passant. en passant. EN PASSANT.",
+    "blunder. blunder? blunder.",
+  ],
+  charge: ["You got mate, mate, mate, mate...", "Charging. Don't stand there. Or do.", "I see your pieces. ALL of them."],
+  fireHit: ["Brilliant!", "Gone. Deleted. Brilliant!", "Did that hurt? It looked like it hurt."],
+  fireMiss: ["I meant to miss.", "Warning shots. Those were warning shots."],
+  captureRook: ["And he sacrifices... THE ROOK! Oh wait, that was yours.", "ROOOOOOOK! Mine now."],
+  captureKnight: ["Just take the knight, it's over.", "I took the knight. It's over."],
+  capture: ["Yoink.", "That piece is part of me now.", "Brilliant!"],
+  hit: ["OW. OW. I should resign. I WON'T.", "That was my only life... no wait. I have more. I'm getting nervous now!", "AAAGH. Again. AGAIN."],
+  stuck: ["I can't move. FINE. CHARGING.", "Boxed in? Then everything burns."],
+  thaw: ["Wake up, my pieces.", "This one's thawing. Say hi."],
+  playerLost: ["Checkmate is coming! You've got this! Oh wait, you don't.", "You got mate, mate, mate, mate... AGAIN!"],
+  playerWon: ["no... gg... gg... g...", "I should have resigned. I should have resigned so long ago."],
+};
+
+/** Glitch text more as anger (1..3) rises: stutters, struck-through letters, CAPS. */
+export function distort(text, anger = 1, rng = Math.random) {
+  const p = 0.1 + 0.1 * anger;
+  return text.split(' ').map((word) => {
+    let w = word;
+    if (/^[A-Za-z]/.test(w) && rng() < p * 0.6) w = `${w[0]}-${w[0]}-${w}`; // stutter
+    if (rng() < p * 0.5) w = w.toUpperCase();
+    if (rng() < p) {
+      // strike through a few letters (combining long stroke overlay)
+      w = [...w].map((ch) => (/[A-Za-z]/.test(ch) && rng() < 0.5 ? ch + '\u0336' : ch)).join('');
+    }
+    return w;
+  }).join(' ');
+}
+
+/**
+ * A Tanner line for an event ('charge', 'fireHit', 'hit', ...). On ordinary moves
+ * (event 'move') he blurts a quote, mumbles, or says a distorted old-bot line.
+ * Most lines get distorted by his anger.
+ */
+export function tannerLine(event, { anger = 1, life = 1 } = {}, rng = Math.random) {
+  let text;
+  if (event === 'lifeStart') text = pick(TANNER.lifeStart[life], {}, rng);
+  else if (event === 'move') {
+    const r = rng();
+    if (r < 0.4) return pick(TANNER.quotes, {}, rng); // catchphrases stay clean and readable
+    text = pick(r < 0.7 ? TANNER.mumble : TANNER.oldBot, {}, rng);
+  } else text = pick(TANNER[event], {}, rng);
+  if (TANNER.quotes.includes(text)) return text;
+  return distort(text, anger, rng);
+}
 
 const lastPick = new Map();
 
@@ -261,9 +357,16 @@ export function refLine(key, vars = {}, rng = Math.random) {
   return pick(dig(REF, key), vars, rng);
 }
 
-/** The bot's meltdown when you stalemate it. `mate` = a mate-in-1 you skipped (or null). */
+/** Stalemate-mode lines: 'start' (begging) or 'happy' (you checkmated it like it asked). */
+export function begLine(key, vars = {}, rng = Math.random) {
+  return pick(BEG[key], vars, rng);
+}
+
+/** The bot's meltdown when you stalemate it.
+ *  vars: { san, mate (a mate-in-1 you skipped, or null), tookQueen (your move captured its queen) } */
 export function rageLine(vars = {}, rng = Math.random) {
-  return pick(vars.mate ? RAGE.mate : RAGE.noMate, { ...vars, SAN: (vars.san || '').toUpperCase() }, rng);
+  const list = vars.mate ? (vars.tookQueen ? RAGE.queen : RAGE.mate) : RAGE.noMate;
+  return pick(list, { ...vars, SAN: (vars.san || '').toUpperCase() }, rng);
 }
 
 /** The referee's note for a vetoed attempt: what it tried, then the ruling. */
@@ -273,4 +376,4 @@ export function vetoNote(kind, reason, vars = {}, rng = Math.random) {
 }
 
 export const LINE_LEVELS = Object.keys(BOT);
-export { BOT as BOT_LINES, REF as REF_LINES, RAGE as RAGE_LINES };
+export { BOT as BOT_LINES, REF as REF_LINES, RAGE as RAGE_LINES, TANNER as TANNER_LINES };

@@ -19,15 +19,34 @@ import { Chess } from 'chess.js';
 import { botTurn, LEVELS } from './bot.js';
 import { NAMES, materialFor } from './hallucinate.js';
 import { fenToBoard } from './board.js';
-import { botLine, refLine, vetoNote, rageLine } from './lines.js';
+import { botLine, refLine, vetoNote, rageLine, begLine } from './lines.js';
 
 const opp = (c) => (c === 'w' ? 'b' : 'w');
 const posKey = (fen) => fen.split(' ').slice(0, 4).join(' '); // board + turn + castling + en passant
 const TRAIL_LENGTH = 3; // how many of its own recent moves the bot might "forget"
 
-export function createMatch({ level = 'confused', playerColor = 'w', fen } = {}) {
+/** The moves from `fen` that checkmate or stalemate the side to move (for stalemate mode). */
+export function endingMoves(fen) {
+  const chess = new Chess(fen, { skipValidation: true });
+  const out = { mates: [], stalemates: [] };
+  for (const m of chess.moves({ verbose: true })) {
+    chess.move(m);
+    if (chess.isCheckmate()) out.mates.push(m);
+    else if (chess.isStalemate()) out.stalemates.push(m);
+    chess.undo();
+  }
+  return out;
+}
+
+/**
+ * @param {object} opts
+ *   mode  'normal' | 'stalemate'. Stalemate mode starts one move from the end: the bot
+ *         begs you to checkmate it, and ONLY the mate(s) and the stalemate(s) are allowed.
+ */
+export function createMatch({ level = 'confused', playerColor = 'w', fen, mode = 'normal' } = {}) {
   const start = fen || new Chess().fen();
   const state = {
+    mode,
     level,
     playerColor,
     botColor: opp(playerColor),
@@ -53,20 +72,29 @@ export function createMatch({ level = 'confused', playerColor = 'w', fen } = {})
   };
   countPosition(state);
   state.speech = botLine(level, 'start');
+  if (mode === 'stalemate') {
+    const { mates, stalemates } = endingMoves(start);
+    state.allowed = new Set([...mates, ...stalemates].map((m) => m.from + m.to));
+    state.mateMove = (mates.find((m) => m.piece === 'q') || mates[0]).san;
+    state.speech = begLine('start', { mate: state.mateMove });
+  }
   return state;
 }
 
 export const isPlayerTurn = (state) =>
   state.status === 'playing' && state.fen.split(' ')[1] === state.playerColor;
 
+// In stalemate mode only the allowed endings count as moves.
+const allowedOnly = (state, moves) => (state.allowed ? moves.filter((m) => state.allowed.has(m.from + m.to)) : moves);
+
 export function movesFrom(state, square) {
   if (!isPlayerTurn(state)) return [];
-  return new Chess(state.fen, { skipValidation: true }).moves({ square, verbose: true });
+  return allowedOnly(state, new Chess(state.fen, { skipValidation: true }).moves({ square, verbose: true }));
 }
 
 export function movablePieces(state) {
   if (!isPlayerTurn(state)) return new Set();
-  return new Set(new Chess(state.fen, { skipValidation: true }).moves({ verbose: true }).map((m) => m.from));
+  return new Set(allowedOnly(state, new Chess(state.fen, { skipValidation: true }).moves({ verbose: true })).map((m) => m.from));
 }
 
 /** Animation steps for a real chess.js move (castling moves the rook too; en passant removes the pawn). */
@@ -90,6 +118,7 @@ function mood(state, fen) {
 /** Play your move: { from, to, promotion? }. Returns the ply, or null if illegal. */
 export function playerMove(state, move, rng = Math.random) {
   if (!isPlayerTurn(state)) return null;
+  if (state.allowed && !state.allowed.has(move.from + move.to)) return null;
   const fenBefore = state.fen;
   const chess = new Chess(fenBefore, { skipValidation: true });
   let m;
@@ -132,7 +161,10 @@ export function playerMove(state, move, rng = Math.random) {
   countPosition(state);
   checkEnd(state, chess);
 
-  if (state.status === 'won') {
+  if (state.status === 'won' && state.mode === 'stalemate') {
+    // You did exactly what it begged for. It's thrilled. (That's not the secret ending.)
+    ply.speech = begLine('happy', { mate: m.san });
+  } else if (state.status === 'won') {
     // It will never admit you checkmated it.
     const vars = { piece: NAMES[m.piece], to: m.to, from: m.from };
     ply.accusation = 'mateDenial';
@@ -149,7 +181,7 @@ export function playerMove(state, move, rng = Math.random) {
       .filter((x) => x.san.endsWith('#'));
     const mate = mates.length ? (mates.find((x) => x.piece === 'q') || mates[0]).san : null;
     ply.skippedMate = mate;
-    ply.speech = rageLine({ mate, san: m.san }, rng);
+    ply.speech = rageLine({ mate, san: m.san, tookQueen: m.captured === 'q' }, rng);
   }
   else if (state.status === 'draw') ply.speech = botLine(state.level, 'draw', {}, rng);
 
