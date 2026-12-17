@@ -544,19 +544,19 @@ const SPOKEN = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
 
 /** "Nxe5+" -> "Knight takes e5, check". Leaves normal words alone. */
 function notationToWords(text) {
-  return text.replace(/\b(O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?\+?)(?=[\s.,!?:]|$)/g, (san, _m, offset) => {
+  return text.replace(/\b(O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)(?=[\s.,!?:]|$)/g, (san, _m, offset) => {
     // A bare square ("e5") is a pawn move only as the first word; elsewhere it's just a square.
     if (/^[a-h][1-8]$/.test(san) && offset > 0) return san;
     if (san.startsWith('O-O-O')) return 'castles queen side' + (san.endsWith('+') ? ', check' : '');
     if (san.startsWith('O-O')) return 'castles' + (san.endsWith('+') ? ', check' : '');
-    const m = san.match(/^([KQRBN]?)([a-h]?[1-8]?)(x?)([a-h][1-8])(?:=([QRBN]))?(\+?)$/);
+    const m = san.match(/^([KQRBN]?)([a-h]?[1-8]?)(x?)([a-h][1-8])(?:=([QRBN]))?([+#]?)$/);
     if (!m) return san;
     const [, piece, from, x, to, promo, check] = m;
     let words = piece ? SPOKEN[piece] : (x ? from : 'pawn');
     words += x ? ' takes ' : ' to ';
     words += to;
     if (promo) words += ', promotes to ' + SPOKEN[promo].toLowerCase();
-    if (check) words += ', check';
+    if (check) words += check === '#' ? ', checkmate' : ', check';
     return words;
   });
 }
@@ -571,7 +571,11 @@ function speak(text) {
   if (!voiceOn || !('speechSynthesis' in window) || !state) return;
   const synth = window.speechSynthesis;
   synth.cancel(); // never queue up: the newest line wins
-  const u = new SpeechSynthesisUtterance(notationToWords(text));
+  // Censored swears ("#$%&", "@$$") are read as "bleep".
+  const spoken = notationToWords(text)
+    .replace(/[#$%&@*]+ING/g, ' bleeping ')
+    .replace(/[#$%&@*]+/g, ' bleep ');
+  const u = new SpeechSynthesisUtterance(spoken);
   const style = VOICE_STYLE[state.level] || VOICE_STYLE.overconfident;
   u.pitch = style.pitch;
   u.rate = style.rate;
@@ -619,7 +623,7 @@ const END_TEXT = {
     fiftyMove: ['DRAW', '50 moves with no captures or pawn moves. Draw.'],
     material: ['DRAW', 'Not enough pieces left for anyone to checkmate. Draw.'],
   },
-  boss: ['TANNER AWAKENS', "You stalemated the bot. Its king is turning into something else… The boss fight arrives in the next update."],
+  boss: ['TANNER AWAKENS', "You had it beaten and stalemated it instead. It is furious. Its king is turning into something else… The boss fight arrives in a later update."],
 };
 
 function showEnd() {

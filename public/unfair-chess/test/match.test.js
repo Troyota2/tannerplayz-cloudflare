@@ -66,8 +66,12 @@ test('promotion picker choice is respected', () => {
 
 test('stalemating the bot starts the boss fight', () => {
   const s = createMatch({ playerColor: 'w', fen: '7k/5K2/8/p5Q1/P7/8/1PP5/R7 w - - 0 1' });
-  playerMove(s, { from: 'g5', to: 'g6' }, never);
+  const ply = playerMove(s, { from: 'g5', to: 'g6' }, never);
   assert.equal(s.status, 'boss');
+  // It rages and names the mate-in-1 you skipped (Qg7#, protected by your king).
+  assert.equal(ply.skippedMate, 'Qg7#');
+  assert.match(ply.speech, /Qg7#/);
+  assert.doesNotMatch(ply.speech, /\{/);
 });
 
 test('checkmating the bot is a win, and the bot denies it', () => {
