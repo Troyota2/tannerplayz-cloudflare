@@ -258,6 +258,17 @@ export function checkers(state, board = state.board, { formIndex = state.formInd
 
 export const inCheck = (state) => checkers(state).length > 0;
 
+/** Squares where your pieces are in danger next turn: where Tanner can move in his
+ *  next form, plus everything an awake piece attacks (not during its warning turn). */
+export function dangerSquares(state) {
+  const out = new Set(tannerMoves(state));
+  for (const sq of Object.keys(state.board)) {
+    const p = state.board[sq];
+    if (p.color === state.botColor && p.awake && !p.waking) for (const t of attacksFrom(state.board, sq)) out.add(t);
+  }
+  return out;
+}
+
 /** Your legal moves: normal moves that don't leave your king in check. Capturing
  *  Tanner is always allowed (that's a hit, and the board resets). */
 export function playerMoves(state) {

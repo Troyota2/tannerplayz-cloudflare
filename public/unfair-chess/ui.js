@@ -5,7 +5,7 @@ import { Chess } from 'chess.js';
 import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS, reverseSteps } from './src/match.js';
 import { applyPlan } from './src/hallucinate.js';
 import { fenToBoard } from './src/board.js';
-import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion } from './src/tanner.js';
+import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion, dangerSquares } from './src/tanner.js';
 import { BOSS_RUSH, mirrorFen } from './src/presets.js';
 import { tannerLine } from './src/lines.js';
 import * as fx from './fx.js';
@@ -836,6 +836,18 @@ const FORM_NAME = { r: 'ROOK', n: 'KNIGHT', b: 'BISHOP' };
 let bossSelected = null;
 let bossTargets = [];
 
+/** Keep lightning striking (flash, bolt, thunder, shakes) until `promise` settles, so long
+ *  lines never play over an empty screen. `power` 0.5..1.5. */
+async function stormWhile(promise, power = 1) {
+  const myGame = gameId;
+  let done = false;
+  promise.then(() => { done = true; });
+  while (!done && myGame === gameId) {
+    fx.flash(0.5 * power); fx.bolt($('board')); fx.thunder(0.7 * power); fx.shakeHard($('board-wrap'), 1 + Math.round(power));
+    await Promise.race([promise, wait(ms(900 + Math.random() * 900))]);
+  }
+}
+
 /** A pause the SKIP button can cut short. */
 function cutWait(ms) {
   return new Promise((resolve) => {
@@ -880,7 +892,10 @@ async function playCutscene() {
     await step(1100);
   }
   // Let the rage line finish before the king ignites.
-  if (live()) await Promise.race([waitForSpeech(9000), new Promise((r) => { const prev = skipCutscene; skipCutscene = () => { r(); if (prev) prev(); }; })]);
+  if (live()) {
+    const rageDone = Promise.race([waitForSpeech(9000), new Promise((r) => { const prev = skipCutscene; skipCutscene = () => { r(); if (prev) prev(); }; })]);
+    await stormWhile(rageDone, 1); // lightning keeps going while it rants
+  }
   // The king ignites.
   if (live()) {
     fx.flash(1.2); fx.bolt(board); fx.bolt(board); fx.thunder(1.5); fx.shakeHard(wrap, 3);
@@ -897,7 +912,10 @@ async function playCutscene() {
     say('I. AM. TANNER.', null, 'tanner');
   }
   await step(1200);
-  if (live()) await Promise.race([waitForSpeech(5000), new Promise((r) => { const prev = skipCutscene; skipCutscene = () => { r(); if (prev) prev(); }; })]);
+  if (live()) {
+    const titleDone = Promise.race([waitForSpeech(5000), new Promise((r) => { const prev = skipCutscene; skipCutscene = () => { r(); if (prev) prev(); }; })]);
+    await stormWhile(titleDone, 1.3);
+  }
   await step(1400);
   if (myGame !== gameId) return;
   $('title-card').classList.remove('show');
@@ -947,7 +965,9 @@ function renderBoss(board = boss.board) {
   const movable = new Set(myTurn && live ? bossPlayerMoves(boss).map((m) => m.from) : []);
   const targetSet = new Set(bossTargets.map((m) => m.to));
   const marked = new Set(live ? boss.marked : []);
-  const threat = new Set(live && boss.status === 'playing' ? tannerMoves(boss) : []);
+  // Red squares = danger next turn (Tanner's next form + awake pieces). They stay red even
+  // when your selected piece could move there, so you can see it's a trap.
+  const threat = live && boss.status === 'playing' ? dangerSquares(boss) : new Set();
   const checks = boss.status === 'playing' && board === boss.board ? checkers(boss) : [];
   const checkSq = checks.length ? kingSquare(boss) : null;
   for (const [sq, btn] of Object.entries(squares)) {
@@ -956,7 +976,7 @@ function renderBoss(board = boss.board) {
     btn.classList.toggle('target', targetSet.has(sq));
     btn.classList.toggle('capture', targetSet.has(sq) && !!board[sq]);
     btn.classList.toggle('marked', marked.has(sq));
-    btn.classList.toggle('threat', threat.has(sq) && !targetSet.has(sq));
+    btn.classList.toggle('threat', threat.has(sq));
     btn.classList.remove('last', 'chaos');
     btn.classList.toggle('check', sq === checkSq);
     btn.classList.toggle('shielded', live && boss.shield > 0 && sq === boss.tanner);
@@ -1027,7 +1047,7 @@ async function bossMove(move) {
     fx.hit(); fx.flash(0.7); fx.bolt($('board')); fx.shakeHard($('board-wrap'), 3);
     say(tannerLine('hit', { anger: 3 }), null, 'tanner');
     if (boss.status === 'won') return later(() => showBossEnd(true), 1200);
-    await waitForSpeech(7000);
+    await stormWhile(waitForSpeech(7000), 0.8); // he screams, the sky answers
     if (myGame !== gameId) return;
     // Next life: new board, and he moves first.
     $('title-pre').textContent = `HIT! ${result.livesLeft} ${result.livesLeft === 1 ? 'LIFE' : 'LIVES'} LEFT`;

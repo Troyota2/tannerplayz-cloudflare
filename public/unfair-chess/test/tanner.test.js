@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import {
   startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
   tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
-  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare,
+  checkers, inCheck, checkPlayerStatus, chargeSize, GROW_EVERY, kingSquare, safeTannerMoves, isPromotion, kingShare, dangerSquares,
 } from '../src/tanner.js';
 import { sqToXY } from '../src/board.js';
 import { BOSS_RUSH } from '../src/presets.js';
@@ -189,6 +189,16 @@ test('early in a round the lasers never target your king; later they do', () => 
       applyPlayerMove(s, moves[Math.floor(rng() * moves.length)], rng);
     }
   }
+});
+
+test("danger squares: Tanner's next-form moves plus what awake pieces attack", () => {
+  const s = bossFromFen('k6r/8/8/8/8/8/8/3t3K w - - 0 1'.replace('3t', '3k'), 'b');
+  // (black king on d1 becomes Tanner; rook h8 frozen)
+  const before = dangerSquares(s);
+  assert.ok(!before.has('h5'), 'frozen rook: no danger');
+  s.board.h8.frozen = false; s.board.h8.awake = true;
+  assert.ok(dangerSquares(s).has('h5'), 'awake rook: its file is dangerous');
+  for (const sq of tannerMoves(s)) assert.ok(dangerSquares(s).has(sq));
 });
 
 test('charges grow the longer a life lasts', () => {

@@ -261,7 +261,7 @@
     .uc-sq.shielded { box-shadow: inset 0 0 0 4px rgba(56, 189, 248, .9), inset 0 0 24px rgba(56, 189, 248, .6); animation: uc-shield 1.4s ease-in-out infinite; }
     @keyframes uc-shield { 50% { box-shadow: inset 0 0 0 4px rgba(56, 189, 248, .5), inset 0 0 12px rgba(56, 189, 248, .3); } }
     /* Where Tanner could move next (in his next form) */
-    .uc-sq.threat::before { content: ""; position: absolute; inset: 0; background: rgba(239, 68, 68, .16); pointer-events: none; z-index: 1; }
+    .uc-sq.threat::before { content: ""; position: absolute; inset: 0; background: rgba(239, 68, 68, .22); pointer-events: none; z-index: 1; }
     #screen-game.boss .uc-board-wrap { border-color: rgba(239, 68, 68, .5); box-shadow: 0 0 40px rgba(239, 68, 68, .25), 0 18px 40px rgba(0, 0, 0, .5); }
     #screen-game.boss .uc-face { border-color: var(--tp-red-bright); }
     #screen-game.boss #resign-btn { display: none; }
@@ -487,7 +487,7 @@
                             <ul class="uc-boss-help">
                                 <li>Capture Tanner 3 times to win. Each hit reshuffles the board. He's shielded (blue ring) for your first 2 moves of each round.</li>
                                 <li>Push your pawns: promoting them gets you reinforcements.</li>
-                                <li>He moves like a rook, then a knight, then a bishop, over and over. Red squares = where he can go next.</li>
+                                <li>He moves like a rook, then a knight, then a bishop, over and over. Red squares = danger next turn (where he or an awake piece can strike).</li>
                                 <li>Your king can be checked: by Tanner, by a crosshair, or by an awake piece. No way out = you lose the life.</li>
                                 <li>Crosshairs fire right after your move. Step off them, or <b>check Tanner</b> to make them fizzle.</li>
                                 <li>Gray pieces are frozen. Glowing orange ones are awake and move every turn.</li>
