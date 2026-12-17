@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Unfair Chess: Play a Chess Bot That Cheats – TannerPlayz</title>
+    <meta name="description" content="Play chess against a cocky bot that jumps pieces, summons new ones and takes its own. A referee stops the worst of it. Free, no ads, no account.">
+    <meta property="og:title" content="Unfair Chess – TannerPlayz">
+    <meta property="og:description" content="A chess bot that is very confident and very wrong. Can you beat it anyway?">
+    <meta property="og:url" content="https://tannerplayz.com/unfair-chess/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png?v=2">
+    <link rel="canonical" href="https://tannerplayz.com/unfair-chess/">
+    <meta name="theme-color" content="#0a0a14">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/tp.css">
+
+    <!-- The engine files say `import ... from 'chess.js'` (that's what Node uses for the tests).
+         This import map points that same name at our copy in vendor/, so no build step is needed. -->
+    <script type="importmap">{ "imports": { "chess.js": "./vendor/chess.js" } }</script>
+
+    <style id="uc-theme">
+    /* Unfair Chess. Shared look comes from /tp.css. */
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .content-wrapper { padding-bottom: 72px; }
+    .uc-backlink .uc-arr { display: inline-block; transition: transform .2s ease; }
+    .uc-backlink:hover .uc-arr { transform: translateX(-5px); }
+
+    /* Buttons (same feel as Tiến Lên) */
+    .uc-ghost-btn {
+        background: transparent; border: 2px solid var(--tp-line); color: var(--tp-indigo-pale);
+        padding: 10px 16px; border-radius: 6px; font-family: var(--tp-font-body); font-weight: 700;
+        font-size: 12px; letter-spacing: 2px; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s;
+    }
+    .uc-ghost-btn:hover, .uc-ghost-btn.is-on {
+        transform: translateY(-2px); box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 24px rgba(129, 140, 248, .55);
+    }
+    .uc-ghost-btn.is-on { border-color: var(--tp-indigo-light); color: #fff; background: rgba(79, 70, 229, .25); transform: none; }
+    .uc-ghost-btn.is-armed { border-color: var(--tp-red-bright); color: #fecaca; }
+    button:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+
+    /* ---------- Lobby ---------- */
+    .uc-lobby-head { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; padding: 32px 0 20px; }
+    .uc-lobby-title { display: flex; flex-direction: column; gap: 12px; }
+    #screen-lobby h1 { font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 1; }
+    #screen-lobby h1 span { color: var(--tp-indigo-light); }
+    .uc-pitch { max-width: 560px; font-size: 14px; line-height: 1.7; }
+    .uc-color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .uc-label { font-size: 11px; letter-spacing: 2px; color: #a5a8c8; }
+    .uc-levels { display: flex; flex-wrap: wrap; gap: 28px; align-items: stretch; padding-top: 36px; }
+    .uc-level { flex: 1 1 240px; }
+    .uc-level-1 { transform: rotate(-1.6deg); }
+    .uc-level-2 { transform: rotate(1.2deg); margin-top: 18px; }
+    .uc-level-3 { transform: rotate(-.9deg); margin-top: 6px; }
+    .uc-level-card { padding: 34px 24px 24px; display: flex; flex-direction: column; gap: 12px; }
+    .uc-level-card h2 { font-weight: 900; font-size: 20px; }
+    .uc-level-card p { flex: 1; font-size: 12.5px; line-height: 1.7; color: var(--tp-ink); }
+    .uc-chaos-meter { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--tp-ink-soft); }
+    .uc-chaos-meter b { flex: 1; height: 8px; border-radius: 4px; background: #ddd6c6; overflow: hidden; position: relative; }
+    .uc-chaos-meter b::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--chaos); background: var(--tp-red); }
+    .uc-play-btn { width: 100%; }
+    .uc-rumor { margin-top: 48px; font-size: 12px; letter-spacing: 1px; color: var(--tp-text-dim); }
+
+    /* ---------- Game screen ---------- */
+    .uc-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .uc-title { font-family: var(--tp-font-display); font-weight: 900; font-size: 18px; letter-spacing: 2px; color: var(--tp-heading); }
+    .uc-topbar-right { display: flex; gap: 10px; }
+    .uc-topbar-right .tp-focus-btn { padding-left: 10px; padding-right: 10px; }
+
+    .uc-layout {
+        display: grid; gap: 20px; align-items: start;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        grid-template-areas: "board bot" "board info";
+        grid-template-rows: auto 1fr;
+    }
+    .uc-board-col { grid-area: board; display: flex; justify-content: center; }
+    .uc-bot { grid-area: bot; }
+    .uc-info { grid-area: info; }
+
+    /* The board: fits the column AND the screen height, whichever is smaller. */
+    .uc-board-wrap {
+        position: relative;
+        width: min(100%, calc(100vh - 200px), 720px);
+        width: min(100%, calc(100dvh - 200px), 720px);
+        min-width: 280px;
+        padding: 10px; border-radius: 12px;
+        background: var(--tp-panel); border: 1px solid var(--tp-panel-border);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
+    }
+    .uc-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+    .uc-sq {
+        position: relative; border: 0; padding: 0; margin: 0; aspect-ratio: 1;
+        background: var(--sq); cursor: default; font: inherit;
+    }
+    .uc-sq.light { --sq: #ece6d6; }
+    .uc-sq.dark  { --sq: #7d79cf; }
+    .uc-sq.movable, .uc-sq.target { cursor: pointer; }
+    .uc-sq img { position: absolute; inset: 4%; width: 92%; height: 92%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+    .uc-sq .coord { position: absolute; font-size: 10px; font-weight: 700; line-height: 1; pointer-events: none; }
+    .uc-sq .coord.rank { top: 3px; left: 3px; }
+    .uc-sq .coord.file { bottom: 3px; right: 4px; }
+    .uc-sq.light .coord { color: #7d79cf; }
+    .uc-sq.dark .coord { color: #ece6d6; }
+
+    /* Highlights, drawn with inset shadows / pseudo-elements so the piece stays on top */
+    .uc-sq.last  { box-shadow: inset 0 0 0 100px rgba(253, 230, 138, .45); }
+    .uc-sq.chaos { box-shadow: inset 0 0 0 100px rgba(239, 68, 68, .45); }
+    .uc-sq.selected { box-shadow: inset 0 0 0 4px var(--tp-indigo), inset 0 0 0 100px rgba(79, 70, 229, .25); }
+    .uc-sq.check { background: radial-gradient(circle, #ef4444 0%, rgba(239, 68, 68, .6) 40%, var(--sq) 75%); }
+    .uc-sq.target::after {
+        content: ""; position: absolute; left: 50%; top: 50%; width: 28%; height: 28%;
+        transform: translate(-50%, -50%); border-radius: 50%; background: rgba(27, 27, 47, .35);
+    }
+    .uc-sq.target.capture::after { width: 86%; height: 86%; background: transparent; border: 5px solid rgba(27, 27, 47, .35); box-sizing: border-box; }
+    .uc-sq.vetoed::before {
+        content: "✕"; position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
+        font-size: clamp(22px, 5vw, 52px); font-weight: 900; color: var(--tp-red-bright); text-shadow: 0 2px 6px rgba(0, 0, 0, .5);
+    }
+    .uc-sq.pop img { animation: uc-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+    .uc-sq.appear img { animation: uc-appear .6s ease-out; }
+    @keyframes uc-pop { from { transform: scale(.4); } to { transform: scale(1); } }
+    @keyframes uc-appear { 0% { opacity: 0; transform: scale(1.6) rotate(-20deg); filter: drop-shadow(0 0 12px #ef4444); } 100% { opacity: 1; transform: none; filter: none; } }
+    .uc-board-wrap.shake { animation: uc-shake .35s; }
+    @keyframes uc-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-.4deg); } 75% { transform: translateX(6px) rotate(.4deg); } }
+
+    /* Referee stamp that slams onto the board when a chaos move is blocked */
+    .uc-stamp {
+        position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none;
+        transform: translate(-50%, -50%) rotate(-10deg) scale(2.2); opacity: 0;
+        border: 5px solid var(--tp-red-bright); color: var(--tp-red-bright); background: rgba(10, 10, 20, .85);
+        border-radius: 10px; padding: 10px 22px; text-align: center;
+    }
+    .uc-stamp strong { display: block; font-family: var(--tp-font-display); font-weight: 900; font-size: clamp(26px, 5vw, 46px); letter-spacing: 4px; }
+    .uc-stamp span { display: block; font-size: 12px; letter-spacing: 1px; color: #fecaca; }
+    .uc-stamp.show { animation: uc-stamp 1.3s ease-out forwards; }
+    @keyframes uc-stamp {
+        0% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(2.2); }
+        15% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+        80% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
+    }
+
+    /* Overlays on top of the board: promotion picker and game over */
+    .uc-overlay {
+        position: absolute; inset: 0; z-index: 6; display: none; align-items: center; justify-content: center;
+        background: rgba(7, 7, 13, .6); border-radius: 12px; padding: 16px;
+    }
+    .uc-overlay.show { display: flex; }
+    .uc-promo { display: flex; gap: 8px; padding: 14px; }
+    .uc-promo button { width: 64px; height: 64px; border-radius: 8px; border: 2px solid var(--tp-ink); background: #fff; cursor: pointer; padding: 4px; transition: transform .12s, box-shadow .12s; }
+    .uc-promo button:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--tp-indigo-light); }
+    .uc-promo img { width: 100%; height: 100%; }
+    .uc-end { width: min(360px, 100%); transform: rotate(-1.5deg); }
+    .uc-end .tp-card { padding: 30px 24px 22px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+    .uc-end h2 { font-weight: 900; font-size: 28px; letter-spacing: 2px; }
+    .uc-end p { font-size: 13px; line-height: 1.6; }
+    .uc-end-btns { display: flex; gap: 10px; margin-top: 6px; }
+    .uc-end-btns .tp-btn { flex: 1; padding: 13px 10px; font-size: 12px; }
+    .uc-end.boss .tp-card { background: #15152e; color: var(--tp-text); }
+    .uc-end.boss h2 { color: var(--tp-red-bright); text-shadow: 0 0 18px rgba(239, 68, 68, .7); }
+
+    /* Bot panel: who you're playing, what it just said, whose turn it is */
+    .uc-bot-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .uc-bot-head { display: flex; align-items: center; gap: 12px; }
+    .uc-face {
+        flex: none; width: 46px; height: 46px; border-radius: 10px; background: var(--tp-ink);
+        border: 2px solid var(--tp-indigo-light); position: relative;
+    }
+    .uc-face::before, .uc-face::after { /* two eyes */
+        content: ""; position: absolute; top: 15px; width: 9px; height: 9px; border-radius: 50%; background: var(--tp-indigo-light);
+        box-shadow: 0 0 8px var(--tp-indigo-light); transition: background .2s, box-shadow .2s;
+    }
+    .uc-face::before { left: 10px; }
+    .uc-face::after { right: 10px; }
+    .uc-face.thinking::before, .uc-face.thinking::after { animation: uc-blink 1s infinite; }
+    .uc-face.angry::before, .uc-face.angry::after { background: var(--tp-red-bright); box-shadow: 0 0 10px var(--tp-red-bright); }
+    @keyframes uc-blink { 0%, 60%, 100% { transform: scaleY(1); } 70% { transform: scaleY(.1); } }
+    .uc-bot-name { font-family: var(--tp-font-display); font-weight: 800; font-size: 14px; letter-spacing: 2px; color: var(--tp-heading); }
+    .uc-bot-level { font-size: 11px; letter-spacing: 1px; color: var(--tp-text-dim); }
+    .uc-speech {
+        position: relative; background: var(--tp-ivory); color: var(--tp-ink); border-radius: 10px;
+        padding: 10px 12px; font-size: 13px; line-height: 1.5; min-height: 46px;
+    }
+    .uc-speech::before { content: ""; position: absolute; top: -7px; left: 18px; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--tp-ivory); }
+    .uc-speech.new { animation: uc-pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+    .uc-status { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--tp-indigo-pale); }
+    .uc-status.your-turn { color: #fff; }
+
+    .uc-info-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .uc-took { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+    .uc-took .uc-label { width: 78px; flex: none; white-space: nowrap; }
+    .uc-took-pieces { display: flex; flex-wrap: wrap; }
+    .uc-took-pieces img { width: 22px; height: 22px; margin-right: -6px; }
+    .uc-adv { margin-left: 10px; font-size: 12px; font-weight: 700; color: var(--tp-indigo-pale); }
+    .uc-log {
+        list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto;
+        display: grid; grid-template-columns: 30px 1fr 1fr; gap: 3px 8px; font-size: 13px; align-items: start;
+    }
+    .uc-log .n { color: var(--tp-text-dim); }
+    .uc-log .mv { color: var(--tp-heading); overflow-wrap: anywhere; }
+    .uc-log .mv.chaos { color: #fca5a5; }
+    .uc-log .mv.veto { color: var(--tp-text-dim); text-decoration: line-through; }
+    .uc-log .tag { font-size: 9px; font-weight: 700; letter-spacing: 1px; margin-left: 4px; padding: 1px 4px; border-radius: 3px; background: var(--tp-red); color: #fff; vertical-align: 1px; text-decoration: none; display: inline-block; }
+    .uc-log .veto .tag { background: #3b3d6b; }
+
+    /* Narrow screens: bot panel on top, board, then the log */
+    @media (max-width: 820px) {
+        .uc-layout { grid-template-columns: 1fr; grid-template-areas: "bot" "board" "info"; grid-template-rows: auto; gap: 14px; }
+        .uc-board-wrap { width: min(100%, calc(100dvh - 300px)); padding: 6px; }
+        .uc-bot-card { padding: 12px; gap: 8px; }
+        .uc-bot-head { gap: 10px; }
+        .uc-face { width: 36px; height: 36px; }
+        .uc-face::before, .uc-face::after { top: 11px; width: 7px; height: 7px; }
+        .uc-face::before { left: 8px; }
+        .uc-face::after { right: 8px; }
+        .uc-speech { min-height: 0; font-size: 12.5px; }
+        .uc-title { font-size: 15px; }
+    }
+    @media (max-width: 480px) {
+        .uc-hide-narrow { display: none; }
+        .uc-board-wrap { min-width: 0; }
+    }
+    </style>
+</head>
+<body>
+    <div class="tp-stripe"></div>
+
+    <header class="tp-wrap tp-header">
+        <a class="tp-logo" href="https://tannerplayz.com" aria-label="TannerPlayz home">
+            <span class="tp-logo-mark" aria-hidden="true">TP</span>
+            <span class="tp-logo-word">TANNERPLAYZ</span>
+        </a>
+        <nav class="tp-nav" aria-label="Main">
+            <a class="uc-backlink" href="https://tannerplayz.com/games"><span class="uc-arr">←</span> ALL GAMES</a>
+        </nav>
+    </header>
+
+    <div class="tp-wrap content-wrapper">
+        <div id="game-root">
+
+            <!-- LOBBY SCREEN -->
+            <div class="screen active" id="screen-lobby">
+                <div class="uc-lobby-head">
+                    <div class="uc-lobby-title">
+                        <p class="tp-eyebrow">CHESS · VS A BOT THAT CHEATS</p>
+                        <h1 class="tp-glow">UNFAIR <span>CHESS</span></h1>
+                        <p class="uc-pitch">The bot is extremely confident and extremely wrong. It jumps over pieces, summons new ones and takes its own. A referee blocks the worst of it. Everything else counts.</p>
+                    </div>
+                    <div class="uc-color-row" role="group" aria-label="Your color">
+                        <span class="uc-label">PLAY AS</span>
+                        <button class="uc-ghost-btn" type="button" data-color="w">WHITE</button>
+                        <button class="uc-ghost-btn" type="button" data-color="random">RANDOM</button>
+                        <button class="uc-ghost-btn" type="button" data-color="b">BLACK</button>
+                    </div>
+                </div>
+
+                <div class="uc-levels">
+                    <div class="uc-level uc-level-1 tp-sticker">
+                        <div class="tp-card uc-level-card">
+                            <h2>MILDLY CONFUSED</h2>
+                            <div class="uc-chaos-meter" style="--chaos: 15%">CHAOS <b></b> 15%</div>
+                            <p>Mostly plays real chess. Every so often it forgets how the pieces move.</p>
+                            <button class="tp-btn tp-btn-dark uc-play-btn" type="button" data-level="confused">PLAY →</button>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                    <div class="uc-level uc-level-2 tp-sticker tp-sticker-hero">
+                        <div class="tp-card uc-level-card">
+                            <h2>OVERCONFIDENT</h2>
+                            <div class="uc-chaos-meter" style="--chaos: 30%">CHAOS <b></b> 30%</div>
+                            <p>Believes every move it makes is brilliant. About a third of them are illegal.</p>
+                            <button class="tp-btn tp-btn-primary uc-play-btn" type="button" data-level="overconfident">PLAY →</button>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                    <div class="uc-level uc-level-3 tp-sticker">
+                        <div class="tp-card uc-level-card">
+                            <h2>FULL HALLUCINATION</h2>
+                            <div class="uc-chaos-meter" style="--chaos: 50%">CHAOS <b></b> 50%</div>
+                            <p>Thinks a little deeper, cheats half the time. Good luck keeping your queen.</p>
+                            <button class="tp-btn tp-btn-dark uc-play-btn" type="button" data-level="hallucination">PLAY →</button>
+                        </div>
+                        <span class="tp-peel" aria-hidden="true"></span>
+                    </div>
+                </div>
+                <p class="uc-rumor">Rumor has it: stalemate the bot and something wakes up.</p>
+            </div>
+
+            <!-- GAME SCREEN -->
+            <div class="screen" id="screen-game">
+                <div class="uc-topbar">
+                    <button class="uc-ghost-btn" id="exit-btn" type="button">EXIT</button>
+                    <span class="uc-title">UNFAIR CHESS</span>
+                    <div class="uc-topbar-right">
+                        <button class="uc-ghost-btn uc-hide-narrow" id="resign-btn" type="button">RESIGN</button>
+                        <button class="uc-ghost-btn tp-focus-btn" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen"><svg class="tp-focus-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg><svg class="tp-focus-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 1v4H1M15 5h-4V1M11 15v-4h4M1 11h4v4"/></svg></button>
+                    </div>
+                </div>
+
+                <div class="uc-layout">
+                    <div class="uc-board-col">
+                        <div class="uc-board-wrap" id="board-wrap">
+                            <div class="uc-board" id="board" role="grid" aria-label="Chess board"></div>
+                            <div class="uc-stamp" id="stamp" aria-live="assertive"><strong>VETOED</strong><span id="stamp-reason"></span></div>
+
+                            <div class="uc-overlay" id="promo-overlay">
+                                <div class="tp-sticker"><div class="tp-card uc-promo" id="promo-choices"></div><span class="tp-peel" aria-hidden="true"></span></div>
+                            </div>
+
+                            <div class="uc-overlay" id="end-overlay">
+                                <div class="uc-end tp-sticker tp-sticker-hero" id="end-card">
+                                    <div class="tp-card">
+                                        <h2 id="end-title">CHECKMATE</h2>
+                                        <p id="end-text"></p>
+                                        <div class="uc-end-btns">
+                                            <button class="tp-btn tp-btn-primary" id="rematch-btn" type="button">REMATCH</button>
+                                            <button class="tp-btn tp-btn-dark" id="lobby-btn" type="button">LEVELS</button>
+                                        </div>
+                                    </div>
+                                    <span class="tp-peel" aria-hidden="true"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="uc-bot tp-panel">
+                        <div class="uc-bot-card">
+                            <div class="uc-bot-head">
+                                <div class="uc-face" id="bot-face" aria-hidden="true"></div>
+                                <div>
+                                    <div class="uc-bot-name">THE BOT</div>
+                                    <div class="uc-bot-level" id="bot-level"></div>
+                                </div>
+                            </div>
+                            <p class="uc-speech" id="bot-speech" aria-live="polite"></p>
+                            <p class="uc-status" id="status"></p>
+                        </div>
+                    </div>
+
+                    <div class="uc-info tp-panel">
+                        <div class="uc-info-card">
+                            <div class="uc-took"><span class="uc-label">YOU TOOK</span><span class="uc-took-pieces" id="you-took"></span><span class="uc-adv" id="you-adv"></span></div>
+                            <div class="uc-took"><span class="uc-label">IT TOOK</span><span class="uc-took-pieces" id="bot-took"></span><span class="uc-adv" id="bot-adv"></span></div>
+                            <span class="uc-label">MOVES</span>
+                            <ol class="uc-log" id="move-log"></ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <footer class="tp-footer">
+        <div class="tp-wrap">
+            <span>© 2026 TANNERPLAYZ</span>
+            <span>♠ ♥ ♦ ♣ BUILT FROM SCRATCH · PIECES BY CBURNETT (CC BY-SA 3.0)</span>
+        </div>
+    </footer>
+
+    <script src="/tp-focus.js"></script>
+    <script type="module" src="./ui.js"></script>
+</body>
+</html>

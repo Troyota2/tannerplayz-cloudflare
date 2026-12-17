@@ -1,0 +1,3 @@
+Chess pieces: "cburnett" set by Colin M.L. Burnett.
+License: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), also GPLv2+.
+Extracted from the lichess chessground package (assets/chessground.cburnett.css).

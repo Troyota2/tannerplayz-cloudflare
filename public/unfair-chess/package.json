@@ -1,0 +1,17 @@
+{
+  "name": "unfair-chess",
+  "version": "1.0.0",
+  "description": "TannerPlayz Unfair Chess: a confidently wrong chess bot + the Tanner boss fight",
+  "main": "src/bot.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "chess.js": "1.4.0"
+  },
+  "type": "module",
+  "private": true
+}

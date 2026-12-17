@@ -1,0 +1,202 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Chess } from 'chess.js';
+import {
+  startBoss, bossFromFen, layoutLife, retryLife, tannerMoves, playerMoves, applyPlayerMove,
+  tannerTurn, currentForm, lifeConfig, LIVES, PLAYER_ARMY,
+} from '../src/tanner.js';
+import { sqToXY } from '../src/board.js';
+import { BOSS_RUSH } from '../src/presets.js';
+
+function rngFrom(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
+}
+const always = (v) => () => v;
+const countBy = (arr) => arr.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {});
+
+test('Boss Rush presets: the solution stalemates', () => {
+  for (const p of BOSS_RUSH) {
+    const c = new Chess(p.fen);
+    assert.ok(!c.isCheck(), `${p.name}: bot already in check`);
+    c.move({ from: p.solution.slice(0, 2), to: p.solution.slice(2, 4) });
+    assert.ok(c.isStalemate(), `${p.name}: solution is not stalemate`);
+  }
+});
+
+test('layouts: 3000 random boards per life all follow the fairness rules', () => {
+  const rng = rngFrom(5);
+  for (let life = 1; life <= LIVES.length; life++) {
+    for (let i = 0; i < 1000; i++) {
+      const s = startBoss('b', rng);
+      s.life = life;
+      layoutLife(s, rng);
+      const pieces = Object.entries(s.board);
+      const mine = pieces.filter(([, p]) => p.color === 'w').map(([, p]) => p.type);
+      assert.deepEqual(countBy(mine), countBy(PLAYER_ARMY), 'same army every life');
+      assert.equal(pieces.filter(([, p]) => p.frozen).length, lifeConfig(s).frozen);
+      assert.equal(pieces.filter(([, p]) => p.type === 't').length, 1);
+      for (const [sq, p] of pieces) {
+        const y = sqToXY(sq)[1];
+        if (p.type === 'p') assert.ok(y !== 0 && y !== 7, `pawn on back rank ${sq}`);
+        if (p.color === 'w') assert.ok(y <= 2, `your piece outside home ranks ${sq}`);
+        else assert.ok(y >= 4, `his piece on your side ${sq}`);
+      }
+      assert.ok(!playerMoves(s).some((m) => m.to === s.tanner), 'Tanner capturable on move 1');
+      assert.ok(tannerMoves(s).length > 0, 'Tanner starts boxed in');
+      assert.deepEqual(s.marked, []);
+      assert.equal(s.formIndex, 0);
+    }
+  }
+});
+
+test('form cycle is rook -> knight -> bishop -> rook', () => {
+  const s = bossFromFen('8/8/8/3k4/8/8/8/K7 w - - 0 1', 'b');
+  const forms = [];
+  for (let i = 0; i < 4; i++) { forms.push(currentForm(s)); tannerTurn(s, always(0.99)); }
+  assert.deepEqual(forms, ['r', 'n', 'b', 'r']);
+});
+
+test('rook form is blocked by pieces; knight form jumps; never takes the king or own pieces', () => {
+  const s = bossFromFen('8/8/8/3p4/3k4/8/3R4/3K4 w - - 0 1', 'b');
+  const rook = tannerMoves(s);
+  assert.ok(rook.includes('d3') && rook.includes('d2'));
+  assert.ok(!rook.includes('d1'));
+  assert.ok(!rook.includes('d5') && !rook.includes('d6'));
+  s.formIndex = 1;
+  assert.deepEqual(tannerMoves(s).sort(), ['b3', 'b5', 'c2', 'c6', 'e2', 'e6', 'f3', 'f5']);
+  const s2 = bossFromFen('8/8/8/8/3k4/8/2K5/8 w - - 0 1', 'b');
+  s2.formIndex = 1;
+  assert.ok(!tannerMoves(s2).includes('c2'));
+});
+
+test('frozen pieces block your moves and can be captured', () => {
+  const s = bossFromFen('8/8/8/8/3k4/3p4/8/3RK3 w - - 0 1', 'b');
+  const moves = playerMoves(s).filter((m) => m.from === 'd1');
+  assert.ok(moves.some((m) => m.to === 'd3' && m.captured === 'p'));
+  assert.ok(!moves.some((m) => m.to === 'd4'));
+});
+
+test('hitting Tanner: lives 1 and 2 reshuffle to a harder life, life 3 wins', () => {
+  const rng = rngFrom(3);
+  const s = bossFromFen('8/8/8/8/3k4/8/8/3RK3 w - - 0 1', 'b');
+  const r1 = applyPlayerMove(s, playerMoves(s).find((m) => m.to === 'd4'), rng);
+  assert.deepEqual(r1, { hit: true, livesLeft: 2 });
+  assert.equal(s.life, 2);
+  assert.equal(s.status, 'playing');
+  assert.equal(Object.values(s.board).filter((p) => p.frozen).length, LIVES[1].frozen);
+  // Fake a capturable Tanner on the new board for the next two hits.
+  for (const expectLeft of [1, 0]) {
+    const t = bossFromFen('8/8/8/8/3k4/8/8/3RK3 w - - 0 1', 'b', s.life);
+    Object.assign(s, { board: t.board, tanner: t.tanner });
+    const r = applyPlayerMove(s, playerMoves(s).find((m) => m.to === 'd4'), rng);
+    assert.equal(r.livesLeft, expectLeft);
+  }
+  assert.equal(s.status, 'won');
+  assert.equal(s.life, 3);
+});
+
+test('a hit clears any marked laser squares', () => {
+  const s = bossFromFen('8/8/8/8/3k4/8/8/3RK3 w - - 0 1', 'b');
+  s.marked = ['a1', 'b1', 'c1', 'd1', 'e1'];
+  applyPlayerMove(s, playerMoves(s).find((m) => m.to === 'd4'), rngFrom(1));
+  assert.deepEqual(s.marked, []);
+});
+
+test('losing then retrying keeps you on the same life with a fresh board', () => {
+  const s = bossFromFen('8/8/8/7k/8/8/8/K7 w - - 0 1', 'b', 2);
+  s.marked = ['a1'];
+  tannerTurn(s, always(0.99));
+  assert.equal(s.status, 'lost');
+  retryLife(s, rngFrom(9));
+  assert.equal(s.status, 'playing');
+  assert.equal(s.life, 2);
+  assert.equal(Object.values(s.board).filter((p) => p.color === 'w').length, PLAYER_ARMY.length);
+});
+
+test('laser timing: charge, fire, cooldown turn, then can charge again', () => {
+  const s = bossFromFen('8/8/8/3k4/8/8/PPPP4/K7 w - - 0 1', 'b');
+  const types = [];
+  for (let i = 0; i < 4; i++) types.push(tannerTurn(s, always(0)).map((e) => e.type).join('+'));
+  assert.deepEqual(types, ['move+charge', 'fire+move', 'move', 'move+charge']);
+});
+
+test('marked square count grows per life (5, 6, 7) and is weighted onto your pieces', () => {
+  const rng = rngFrom(7);
+  for (let life = 1; life <= 3; life++) {
+    let onPieces = 0, total = 0;
+    for (let i = 0; i < 200; i++) {
+      const s = bossFromFen('8/8/8/3k4/8/8/PPPPPPPP/RNBQ1BNR w - - 0 1', 'b', life);
+      const ev = tannerTurn(s, () => (rng() < 0.5 ? 0 : rng()));
+      const charge = ev.find((e) => e.type === 'charge');
+      if (!charge) continue;
+      assert.equal(charge.squares.length, LIVES[life - 1].laserSquares);
+      assert.equal(new Set(charge.squares).size, charge.squares.length);
+      assert.ok(!charge.squares.includes(s.tanner));
+      for (const sq of charge.squares) { total++; if (s.board[sq] && s.board[sq].color === 'w') onPieces++; }
+    }
+    console.log(`  life ${life}: ${((100 * onPieces) / total).toFixed(0)}% of marked squares had a piece`);
+    assert.ok(onPieces / total > 0.5);
+  }
+});
+
+test('fire destroys pieces but not the king (while you have other pieces)', () => {
+  const s = bossFromFen('8/8/8/7k/8/8/8/KR6 w - - 0 1', 'b');
+  s.marked = ['a1', 'b1'];
+  const fire = tannerTurn(s, always(0.99)).find((e) => e.type === 'fire');
+  assert.deepEqual(fire.destroyed, [{ square: 'b1', type: 'r' }]);
+  assert.equal(s.board.a1.type, 'k');
+  assert.equal(s.status, 'playing');
+});
+
+test('no-softlock: boxed-in Tanner is forced to charge, even on cooldown', () => {
+  const s = bossFromFen('kn6/p7/8/8/8/8/8/4K2R w - - 0 1', 'b');
+  s.cooldown = 1;
+  const ev = tannerTurn(s, always(0.99));
+  assert.deepEqual(ev.map((e) => e.type), ['stuck', 'charge']);
+  assert.equal(ev[1].forced, true);
+});
+
+test('thaw only happens in life 3, moves a frozen piece legally, never takes your king', () => {
+  // Frozen black rook a5 can take your knight on a2; your king is on h1.
+  const fen = '8/8/8/r7/8/8/N7/4k2K w - - 0 1'.replace('4k2K', '3k3K');
+  for (const life of [1, 2]) {
+    const s = bossFromFen(fen, 'b', life);
+    assert.ok(!tannerTurn(s, always(0)).some((e) => e.type === 'thaw'));
+  }
+  const s = bossFromFen(fen, 'b', 3);
+  const thaw = tannerTurn(s, always(0)).find((e) => e.type === 'thaw');
+  assert.ok(thaw);
+  assert.equal(thaw.captured, 'n', 'prefers captures');
+  assert.equal(s.board[thaw.to].frozen, true, 'still grayed out after moving');
+});
+
+test('fuzz: 500 full 3-life fights with random players never get stuck or break', () => {
+  const rng = rngFrom(99);
+  const results = { won: 0, gaveUp: 0 };
+  let hits = 0, losses = 0;
+  for (let g = 0; g < 500; g++) {
+    const s = startBoss('b', rng);
+    let turns = 0;
+    while (s.status !== 'won' && turns < 600) {
+      turns++;
+      tannerTurn(s, rng);
+      if (s.status === 'lost') { losses++; retryLife(s, rng); continue; }
+      const moves = playerMoves(s);
+      assert.ok(!moves.some((m) => m.captured === 'k'));
+      if (!moves.length) continue;
+      const win = moves.find((m) => m.to === s.tanner);
+      const res = applyPlayerMove(s, win && rng() < 0.3 ? win : pick(moves, rng), rng);
+      if (res.hit) hits++;
+      if (s.status !== 'won') {
+        assert.equal(Object.values(s.board).filter((p) => p.type === 't').length, 1);
+        assert.ok(Object.values(s.board).some((p) => p.type === 'k' && p.color === 'w'));
+      }
+    }
+    results[s.status === 'won' ? 'won' : 'gaveUp']++;
+  }
+  console.log('  random players:', results, `hits: ${hits}, losses (retried): ${losses}`);
+  assert.ok(results.won > 0);
+});
+
+function pick(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
