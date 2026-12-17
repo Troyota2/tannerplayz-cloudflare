@@ -5,7 +5,7 @@ import { Chess } from 'chess.js';
 import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS, reverseSteps } from './src/match.js';
 import { applyPlan } from './src/hallucinate.js';
 import { fenToBoard } from './src/board.js';
-import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion, tannerMoves as tannerMovesFor, pieceDangerSquares, isScorched, SHRINK_AT, ringOf } from './src/tanner.js';
+import { startBoss, playerMoves as bossPlayerMoves, applyPlayerMove as bossApplyPlayerMove, tannerTurn, tannerMoves, retryLife, lifeConfig, currentForm, LIVES, checkers, kingSquare, chargeSize, isPromotion, tannerMoves as tannerMovesFor, pieceDangerSquares, isBurnt, nextBurn, burnRank } from './src/tanner.js';
 import { BOSS_RUSH, mirrorFen } from './src/presets.js';
 import { tannerLine } from './src/lines.js';
 import * as fx from './fx.js';
@@ -968,8 +968,8 @@ function renderBoss(board = boss.board) {
   const pieceThreat = showDanger ? pieceDangerSquares(boss) : new Set();
   const checks = boss.status === 'playing' && board === boss.board ? checkers(boss) : [];
   const checkSq = checks.length ? kingSquare(boss) : null;
-  // The ring that burns after his NEXT turn glows as a warning.
-  const nextRing = SHRINK_AT.indexOf((boss.turns || 0) + 1);
+  // The rank that burns after his NEXT turn glows as a warning.
+  const warnSet = new Set(boss.status === 'playing' && nextBurn(boss) !== -1 ? burnRank(boss, boss.burned || 0) : []);
   for (const [sq, btn] of Object.entries(squares)) {
     btn.classList.toggle('movable', movable.has(sq));
     btn.classList.toggle('selected', sq === bossSelected);
@@ -981,8 +981,8 @@ function renderBoss(board = boss.board) {
     btn.classList.remove('last', 'chaos');
     btn.classList.toggle('check', sq === checkSq);
     btn.classList.toggle('shielded', live && boss.shield > 0 && sq === boss.tanner);
-    btn.classList.toggle('scorched', isScorched(boss, sq));
-    btn.classList.toggle('scorching', boss.status === 'playing' && nextRing !== -1 && ringOf(sq) === nextRing);
+    btn.classList.toggle('scorched', isBurnt(boss, sq));
+    btn.classList.toggle('scorching', warnSet.has(sq));
   }
   // Side panel
   const livesLeft = boss.status === 'won' ? 0 : LIVES.length - boss.life + 1;
@@ -995,10 +995,10 @@ function renderBoss(board = boss.board) {
   const checkText = checks.map((c) => (c === 'tanner' ? `Tanner (${FORM_NAME[form].toLowerCase()} form)` : c === 'laser' ? 'a crosshair'
     : `the awake ${NAMES[board[c].type]} on ${c}`)).join(' and ');
   ls.textContent = (checks.length ? `CHECK from ${checkText}! ` : '')
-    + (nextRing !== -1 ? 'THE ARENA SHRINKS AFTER HIS NEXT TURN (glowing squares). ' : '')
+    + (warnSet.size ? `YOUR BACK RANK BURNS ${nextBurn(boss) === 1 ? 'AFTER HIS NEXT TURN' : `IN ${nextBurn(boss)} OF HIS TURNS`} (glowing). Anything left on it falls off, including your king! ` : '')
     + (boss.shield > 0 ? `Tanner is shielded for ${boss.shield} more ${boss.shield === 1 ? 'move' : 'moves'}: you can't capture him yet. ` : '')
     + (boss.marked.length
-    ? `LASERS ARMED: ${boss.marked.length} squares. Step off them, or check Tanner to make them fizzle!`
+    ? `LASERS ARMED: ${boss.marked.length} squares. Step off them, or check Tanner (not with your king) to make them fizzle!`
     : boss.cooldown > 0 ? 'Lasers cooling down.' : `Lasers not charged. Next charge: ${chargeSize(boss)} squares.`);
   ls.classList.toggle('armed', boss.marked.length > 0 || checks.length > 0);
   $('bot-level').textContent = `LIFE ${boss.life} / ${LIVES.length}`;
@@ -1146,15 +1146,38 @@ async function playTannerTurn() {
       said = false; // waking always gets announced
       talk('wake');
       await wait(ms(800));
-    } else if (ev.type === 'shrinkWarn') {
-      talk('shrinkWarn', 0.8);
-    } else if (ev.type === 'shrink') {
-      // The ring catches fire, square by square, from the corners in.
-      fx.burn(); fx.flash(0.4); fx.shakeHard($('board-wrap'), 2);
-      ev.squares.forEach((sq, i) => later(() => squares[sq] && squares[sq].classList.add('scorched'), ms(i * 18)));
+    } else if (ev.type === 'burnWarn') {
+      for (const sq of ev.squares) squares[sq].classList.add('scorching');
+      fx.charge();
       said = false;
-      talk('shrink');
-      await wait(ms(ev.squares.length * 18 + 300));
+      talk('burnWarn');
+    } else if (ev.type === 'burn') {
+      // His eyes sweep a beam across the rank; it catches fire and everything on it falls off.
+      const tannerSq = Object.keys(board).find((sq) => board[sq].type === 't');
+      const from = centerOf(tannerSq);
+      from.y -= boxOf(tannerSq).size * 0.05;
+      fx.zap(); fx.burn();
+      const row = [...ev.squares].sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
+      await Promise.all(row.map((sq, i) => wait(ms(i * 60)).then(() => {
+        squares[sq].classList.remove('scorching');
+        squares[sq].classList.add('scorched');
+        return fx.beam($('board'), from, centerOf(sq), ms(260));
+      })));
+      fx.flash(0.4); fx.shakeHard($('board-wrap'), 2);
+      for (const f of ev.fallen) {
+        const p = board[f.square];
+        if (!p) continue;
+        const el = floater(f.square, p);
+        hideImg(f.square);
+        delete board[f.square];
+        if (f.to) board[f.to] = p; // Tanner gets shoved forward instead
+        el.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${boxOf(f.square).size * 1.6}px) rotate(${Math.random() < 0.5 ? -200 : 200}deg) scale(.4)`, opacity: 0 }],
+          { duration: ms(800), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }).finished.then(() => el.remove());
+      }
+      said = false;
+      talk(ev.kingFell ? 'burned' : 'burn');
+      await wait(ms(ev.fallen.length ? 850 : 300));
+      drawPieces(board);
     } else if (ev.type === 'charge') {
       fx.charge();
       talk('charge', 0.45);
@@ -1165,7 +1188,7 @@ async function playTannerTurn() {
   renderBoss();
   if (boss.status === 'lost') {
     fx.boom();
-    say(tannerLine(boss.reason === 'stalemate' ? 'stalemated' : 'checkmated', { anger }), null, 'tanner');
+    if (boss.reason !== 'burned') say(tannerLine(boss.reason === 'stalemate' ? 'stalemated' : 'checkmated', { anger }), null, 'tanner');
     later(() => showBossEnd(false), 1400);
   } else if (checkers(boss).length) {
     fx.alarm();
@@ -1174,11 +1197,13 @@ async function playTannerTurn() {
 }
 
 function showBossEnd(won) {
-  const lost = boss.reason === 'stalemate' ? 'STALEMATED' : 'CHECKMATED';
+  const lost = boss.reason === 'stalemate' ? 'STALEMATED' : boss.reason === 'burned' ? 'BURNED' : 'CHECKMATED';
   $('end-title').textContent = won ? 'YOU BEAT TANNER' : lost;
   $('end-text').textContent = won
     ? 'Three hits. The bot is back to being a regular, confused chess bot. For now.'
-    : boss.reason === 'stalemate'
+    : boss.reason === 'burned'
+      ? `Your king was on the back rank when it burned and fell off the board. Tanner is still on life ${boss.life}. Same life, new board.`
+      : boss.reason === 'stalemate'
       ? `Your pieces had no legal moves left. Tanner is still on life ${boss.life}. Same life, new board.`
       : `Tanner checkmated you. He's still on life ${boss.life}. Same life, new board.`;
   $('end-card').classList.add('boss');
