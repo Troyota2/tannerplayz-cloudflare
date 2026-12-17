@@ -243,6 +243,10 @@
     .uc-float.tanner img { filter: drop-shadow(0 0 10px rgba(239, 68, 68, .95)); }
     /* Frozen pieces: grayed out, slightly icy */
     .uc-sq img.frozen { filter: grayscale(1) brightness(2.2) contrast(.55) drop-shadow(0 0 4px rgba(186, 230, 253, .9)); opacity: .6; }
+    /* Awake pieces: color back, orange glow. Waking = their warning turn (pulsing) */
+    .uc-sq img.awake { filter: drop-shadow(0 0 6px rgba(249, 115, 22, .95)); }
+    .uc-sq img.waking { animation: uc-waking .8s ease-in-out infinite; }
+    @keyframes uc-waking { 50% { transform: scale(1.12); filter: drop-shadow(0 0 12px rgba(249, 115, 22, 1)); } }
     /* Laser target crosshair: fires right after your next move */
     .uc-sq.marked::after {
         content: ""; position: absolute; inset: 8%; z-index: 3; border-radius: 50%; pointer-events: none;
@@ -453,8 +457,9 @@
                             <ul class="uc-boss-help">
                                 <li>Capture Tanner 3 times to win. Each hit reshuffles the board.</li>
                                 <li>He moves like a rook, then a knight, then a bishop, over and over. Red squares = where he can go next.</li>
-                                <li>Crosshairs fire right after your move. Get your pieces off them.</li>
-                                <li>Gray pieces are frozen. In his last life, they start waking up.</li>
+                                <li>Your king can be checked: by Tanner, by a crosshair, or by an awake piece. No way out = you lose the life.</li>
+                                <li>Crosshairs fire right after your move. Step off them, or <b>check Tanner</b> to make them fizzle.</li>
+                                <li>Gray pieces are frozen. Glowing orange ones are awake and move every turn.</li>
                             </ul>
                         </div>
                         <div class="uc-info-card uc-normal-info">
