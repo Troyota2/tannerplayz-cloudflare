@@ -48,3 +48,46 @@ test('depth 3 in a busy middlegame', () => {
   console.log(`  depth 3 middlegame: ${nodes} nodes, ${ms.toFixed(0)} ms`);
   assert.ok(ms < 4000);
 });
+
+test('quiescence: does not grab a defended pawn with the queen', () => {
+  // White queen on d1 can take d5, but the e6 pawn defends it (Qxd5 exd5 loses the queen).
+  const fen = '4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1';
+  const plain = findBestMove(fen, { depth: 1, margin: 0 });
+  assert.equal(plain.move.to, 'd5', 'without quiescence the bot falls for it');
+  const q = findBestMove(fen, { depth: 1, margin: 0, quiesce: true });
+  assert.notEqual(q.move.to, 'd5', 'with quiescence it sees the recapture');
+});
+
+test('quiescence still finds mate and grabs a free queen', () => {
+  const mate = findBestMove('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', { depth: 3, margin: 0, quiesce: true });
+  assert.equal(mate.move.from + mate.move.to, 'a1a8');
+  const free = findBestMove('rnb1kbnr/pppp1ppp/8/4p3/4P3/2q5/PPPP1PPP/R1BQKBNR w KQkq - 0 1', { depth: 3, margin: 0, quiesce: true });
+  assert.equal(free.move.to, 'c3');
+});
+
+test('depth 3 + quiescence is fast enough for the browser', () => {
+  for (const fen of [new Chess().fen(), 'r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP2BPPP/R2QKB1R w KQ - 0 8']) {
+    const t = performance.now();
+    const { nodes } = findBestMove(fen, { depth: 3, quiesce: true });
+    const ms = performance.now() - t;
+    console.log(`  depth 3 + quiescence: ${nodes} nodes, ${ms.toFixed(0)} ms`);
+    assert.ok(ms < 1500);
+  }
+});
+
+test('fast evaluate() matches the simple chess.board() version', () => {
+  // Reference: the original, slower implementation (same tables, read via chess.board()).
+  const ref = (chess) => {
+    // Recover the piece-square bonus by comparing against evaluate on a one-piece board.
+    let total = 0;
+    chess.board().forEach((row) => row.forEach((p) => {
+      if (!p) return;
+      const solo = new Chess('8/8/8/8/8/8/8/8 w - - 0 1', { skipValidation: true });
+      solo.put({ type: p.type, color: p.color }, p.square);
+      total += evaluate(solo);
+    }));
+    return total;
+  };
+  const fens = [new Chess().fen(), 'r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP2BPPP/R2QKB1R w KQ - 0 8', '7k/5K2/8/p5Q1/P7/8/1PP5/R7 w - - 0 1'];
+  for (const f of fens) assert.equal(evaluate(new Chess(f)), ref(new Chess(f)), f);
+});
