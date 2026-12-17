@@ -93,7 +93,16 @@
         background: var(--tp-panel); border: 1px solid var(--tp-panel-border);
         box-shadow: 0 18px 40px rgba(0, 0, 0, .5);
     }
-    .uc-board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+    .uc-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden; }
+    /* Floating pieces used during animations (see animateSteps() in ui.js) */
+    .uc-float { position: absolute; z-index: 4; pointer-events: none; will-change: transform, opacity; }
+    .uc-float img { width: 92%; height: 92%; margin: 4%; display: block; }
+    .uc-float.ghost img { filter: drop-shadow(0 0 8px rgba(129, 140, 248, .95)); }
+    .uc-float.tried img { opacity: .75; filter: drop-shadow(0 0 8px rgba(239, 68, 68, .95)); }
+    .uc-float.tried::after {
+        content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-size: clamp(22px, 5vw, 52px); font-weight: 900; color: var(--tp-red-bright); text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+    }
     .uc-sq {
         position: relative; border: 0; padding: 0; margin: 0; aspect-ratio: 1;
         background: var(--sq); cursor: default; font: inherit;
@@ -118,10 +127,6 @@
         transform: translate(-50%, -50%); border-radius: 50%; background: rgba(27, 27, 47, .35);
     }
     .uc-sq.target.capture::after { width: 86%; height: 86%; background: transparent; border: 5px solid rgba(27, 27, 47, .35); box-sizing: border-box; }
-    .uc-sq.vetoed::before {
-        content: "✕"; position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
-        font-size: clamp(22px, 5vw, 52px); font-weight: 900; color: var(--tp-red-bright); text-shadow: 0 2px 6px rgba(0, 0, 0, .5);
-    }
     .uc-sq.pop img { animation: uc-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
     .uc-sq.appear img { animation: uc-appear .6s ease-out; }
     @keyframes uc-pop { from { transform: scale(.4); } to { transform: scale(1); } }
@@ -129,22 +134,20 @@
     .uc-board-wrap.shake { animation: uc-shake .35s; }
     @keyframes uc-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-.4deg); } 75% { transform: translateX(6px) rotate(.4deg); } }
 
-    /* Referee stamp that slams onto the board when a chaos move is blocked */
+    /* Referee VETOED card: slams onto the board and stays until you tap it */
     .uc-stamp {
-        position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none;
-        transform: translate(-50%, -50%) rotate(-10deg) scale(2.2); opacity: 0;
-        border: 5px solid var(--tp-red-bright); color: var(--tp-red-bright); background: rgba(10, 10, 20, .85);
-        border-radius: 10px; padding: 10px 22px; text-align: center;
+        position: absolute; left: 50%; top: 50%; z-index: 7; display: none;
+        width: min(88%, 420px); transform: translate(-50%, -50%) rotate(-3deg);
+        border: 4px solid var(--tp-red-bright); color: #fff; background: rgba(10, 10, 20, .94);
+        border-radius: 12px; padding: 14px 18px 12px; text-align: center; cursor: pointer; font: inherit;
+        box-shadow: 0 0 0 4px rgba(239, 68, 68, .25), 0 18px 40px rgba(0, 0, 0, .6);
     }
-    .uc-stamp strong { display: block; font-family: var(--tp-font-display); font-weight: 900; font-size: clamp(26px, 5vw, 46px); letter-spacing: 4px; }
-    .uc-stamp span { display: block; font-size: 12px; letter-spacing: 1px; color: #fecaca; }
-    .uc-stamp.show { animation: uc-stamp 1.3s ease-out forwards; }
-    @keyframes uc-stamp {
-        0% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(2.2); }
-        15% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
-        80% { opacity: 1; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
-        100% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1); }
-    }
+    .uc-stamp.show { display: block; animation: uc-slam .35s cubic-bezier(.2, 1.4, .4, 1); }
+    @keyframes uc-slam { from { opacity: 0; transform: translate(-50%, -50%) rotate(-12deg) scale(1.8); } }
+    .uc-stamp strong { display: block; font-family: var(--tp-font-display); font-weight: 900; font-size: clamp(26px, 5vw, 40px); letter-spacing: 4px; color: var(--tp-red-bright); }
+    .uc-stamp-try { display: block; margin: 4px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: #fecaca; }
+    .uc-stamp-note { display: block; font-size: 13px; line-height: 1.55; color: var(--tp-text); text-align: left; }
+    .uc-stamp-hint { display: block; margin-top: 10px; font-size: 10px; font-weight: 700; letter-spacing: 2px; color: var(--tp-text-dim); }
 
     /* Overlays on top of the board: promotion picker and game over */
     .uc-overlay {
@@ -189,6 +192,10 @@
     }
     .uc-speech::before { content: ""; position: absolute; top: -7px; left: 18px; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--tp-ivory); }
     .uc-speech.new { animation: uc-pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+    .uc-ref { display: none; gap: 8px; align-items: flex-start; font-size: 12.5px; line-height: 1.5; color: var(--tp-text); background: rgba(239, 68, 68, .08); border: 1px solid rgba(239, 68, 68, .35); border-radius: 8px; padding: 8px 10px; }
+    .uc-ref.show { display: flex; }
+    .uc-ref.new { animation: uc-pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+    .uc-ref-tag { flex: none; font-size: 9px; font-weight: 700; letter-spacing: 1.5px; padding: 2px 6px; border-radius: 4px; background: var(--tp-red); color: #fff; margin-top: 1px; }
     .uc-status { font-size: 12px; font-weight: 700; letter-spacing: 2px; color: var(--tp-indigo-pale); }
     .uc-status.your-turn { color: #fff; }
 
@@ -197,6 +204,9 @@
     .uc-took .uc-label { width: 78px; flex: none; white-space: nowrap; }
     .uc-took-pieces { display: flex; flex-wrap: wrap; }
     .uc-took-pieces img { width: 22px; height: 22px; margin-right: -6px; }
+    .uc-phantom { position: relative; display: inline-block; opacity: .4; }
+    .uc-phantom::after { content: ""; position: absolute; left: 2px; right: 8px; top: 50%; height: 2px; background: var(--tp-red-bright); transform: rotate(-35deg); }
+    .uc-log .tag.accused { background: #92400e; }
     .uc-adv { margin-left: 10px; font-size: 12px; font-weight: 700; color: var(--tp-indigo-pale); }
     .uc-log {
         list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto;
@@ -307,7 +317,7 @@
                     <div class="uc-board-col">
                         <div class="uc-board-wrap" id="board-wrap">
                             <div class="uc-board" id="board" role="grid" aria-label="Chess board"></div>
-                            <div class="uc-stamp" id="stamp" aria-live="assertive"><strong>VETOED</strong><span id="stamp-reason"></span></div>
+                            <button class="uc-stamp" id="stamp" type="button" aria-live="assertive"><strong>VETOED</strong><span class="uc-stamp-try" id="stamp-try"></span><span class="uc-stamp-note" id="stamp-note"></span><span class="uc-stamp-hint">TAP TO CONTINUE</span></button>
 
                             <div class="uc-overlay" id="promo-overlay">
                                 <div class="tp-sticker"><div class="tp-card uc-promo" id="promo-choices"></div><span class="tp-peel" aria-hidden="true"></span></div>
@@ -339,6 +349,7 @@
                                 </div>
                             </div>
                             <p class="uc-speech" id="bot-speech" aria-live="polite"></p>
+                            <div class="uc-ref" id="ref-note" aria-live="polite"><span class="uc-ref-tag">REFEREE</span><span id="ref-text"></span></div>
                             <p class="uc-status" id="status"></p>
                         </div>
                     </div>

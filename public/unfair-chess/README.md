@@ -6,12 +6,12 @@ Static page at tannerplayz.com/unfair-chess/. No server: the bot runs in your br
 | File | What it does |
 |---|---|
 | `index.html` | Markup + page styles (`<style id="uc-theme">`). Shared look from `/tp.css`. |
-| `ui.js` | Everything on screen: lobby, board, clicks, bot panel, move log, game-over card. |
-| `src/match.js` | One normal game: turns, captures, end detection (win / loss / draw / boss). No DOM. |
-| `src/bot.js` | One bot turn: roll for chaos, ask the referee, else play a real move. |
+| `ui.js` | Everything on screen: lobby, board, animations (`animateSteps()`), bot + referee panel, veto card, move log, game over. |
+| `src/match.js` | One normal game: turns, the bot's drifting memory, accusations, captures, end detection. Saves every move as a "ply" (steps + speech + referee note). No DOM. |
+| `src/bot.js` | Level settings + one bot turn: roll for a hallucination, ask the referee, else play a real move. |
 | `src/engine.js` | The bot's real moves (negamax + alpha-beta, depth 2–3). |
-| `src/chaos.js` | Illegal "hallucinated" moves and the referee that vetoes the worst ones. |
-| `src/lines.js` | The bot's trash talk. |
+| `src/hallucinate.js` | The bot's 8 kinds of hallucination (each a wrong belief + the notation it says), as animation "plans"; the referee. |
+| `src/lines.js` | What the bot (per level, per mood) and the referee say. |
 | `src/tanner.js` | Boss fight rules (UI not built yet). |
 | `src/presets.js` | Boss Rush positions (UI not built yet). |
 | `src/board.js` | FEN <-> plain board object helpers. |

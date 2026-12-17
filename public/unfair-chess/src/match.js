@@ -1,136 +1,244 @@
-// match.js — one normal (pre-boss) game: whose turn it is, applying moves,
-// tracking captures, and deciding when the game ends.
-// No DOM in here, so the whole game loop can be tested in Node.
+// match.js — one normal (pre-boss) game: turns, the bot's memory, captures,
+// what everybody says, and when the game ends. No DOM, so it's all testable in Node.
+//
+// Every move is saved as a "ply" in state.plies:
+//   { by: 'player'|'bot', san, kind, fenBefore, fenAfter, steps, speech, note, accusation, veto, phantomTook }
+//     kind   'real' or a hallucination kind (see hallucinate.js)
+//     steps  animation plan (same format as hallucinate.js plans)
+//     speech what the bot said (or null), note = what the referee said (or null)
+//     veto   { san, kind, steps, reason, speech, note } if a hallucination was blocked first
+// The UI animates the steps and shows speech/note; the review feature can replay them.
 //
 // End rules:
-//   you checkmate the bot      -> 'won'
-//   you stalemate the bot      -> 'boss'  (its king becomes Tanner)
-//   the bot checkmates you     -> 'lost'  (chaos can't do this: the referee vetoes it)
-//   the bot stalemates you     -> 'draw'  (chaos CAN do this; it saves you from a lost spot)
+//   you checkmate the bot      -> 'won'  (the bot denies it, of course)
+//   you stalemate the bot      -> 'boss' (its king becomes Tanner)
+//   the bot checkmates you     -> 'lost' (only with a real move; hallucinated mates get vetoed)
+//   the bot stalemates you     -> 'draw'
 //   threefold repetition, 50-move rule, insufficient material -> 'draw'
 import { Chess } from 'chess.js';
 import { botTurn, LEVELS } from './bot.js';
+import { NAMES, materialFor } from './hallucinate.js';
+import { fenToBoard } from './board.js';
+import { botLine, refLine, vetoNote } from './lines.js';
 
 const opp = (c) => (c === 'w' ? 'b' : 'w');
+const posKey = (fen) => fen.split(' ').slice(0, 4).join(' '); // board + turn + castling + en passant
+const TRAIL_LENGTH = 3; // how many of its own recent moves the bot might "forget"
 
-// Repetition key: board + side to move + castling + en passant (not the move counters).
-const posKey = (fen) => fen.split(' ').slice(0, 4).join(' ');
-
-/**
- * @param {object} opts
- *   level        key of LEVELS ('confused' | 'overconfident' | 'hallucination')
- *   playerColor  'w' | 'b'
- *   fen          optional start position (Boss Rush presets, tests)
- */
 export function createMatch({ level = 'confused', playerColor = 'w', fen } = {}) {
   const start = fen || new Chess().fen();
   const state = {
     level,
     playerColor,
     botColor: opp(playerColor),
+    startFen: start,
     fen: start,
-    status: 'playing', // 'playing' | 'won' | 'lost' | 'draw' | 'boss'
-    reason: null,      // why it ended: 'checkmate' | 'stalemate' | 'repetition' | 'fiftyMove' | 'material'
+    status: 'playing', // 'playing' | 'won' | 'lost' | 'draw' | 'boss' | 'resigned'
+    reason: null,      // 'checkmate' | 'stalemate' | 'repetition' | 'fiftyMove' | 'material'
+    plies: [],
     playerTook: [],    // bot pieces you captured
-    botTook: [],       // your pieces the bot captured (real or chaos)
-    botPool: [],       // bot pieces off the board that it can "ghost" back
-    log: [],           // { by: 'player'|'bot', text, kind, vetoed? }
-    lastMove: null,    // { from, to, by, chaos } for highlighting
+    botTook: [],       // your pieces the bot really captured
+    phantomTook: [],   // your pieces the bot only THINKS it captured
+    lastMove: null,    // { from, to, by, hallucinated } for highlighting
     positions: new Map(),
+    // The bot's memory, which drifts from reality:
+    memory: {
+      deadYours: [],   // your pieces it thinks it captured: { sq (where it really is now), type, claimSq }
+      botTrail: [],    // its recent moves { from, to, type }, newest last
+      lastPlayer: null,
+    },
+    speech: null,      // latest bot line
+    note: null,        // latest referee note
   };
   countPosition(state);
-  // If the bot is White, it moves first: the UI calls botMove() right away.
+  state.speech = botLine(level, 'start');
   return state;
 }
 
 export const isPlayerTurn = (state) =>
   state.status === 'playing' && state.fen.split(' ')[1] === state.playerColor;
 
-/** Your legal moves from one square (verbose chess.js moves). */
 export function movesFrom(state, square) {
   if (!isPlayerTurn(state)) return [];
-  const chess = new Chess(state.fen, { skipValidation: true });
-  return chess.moves({ square, verbose: true });
+  return new Chess(state.fen, { skipValidation: true }).moves({ square, verbose: true });
 }
 
-/** Squares that hold one of your pieces with at least one legal move. */
 export function movablePieces(state) {
   if (!isPlayerTurn(state)) return new Set();
-  const chess = new Chess(state.fen, { skipValidation: true });
-  return new Set(chess.moves({ verbose: true }).map((m) => m.from));
+  return new Set(new Chess(state.fen, { skipValidation: true }).moves({ verbose: true }).map((m) => m.from));
 }
 
-/**
- * Play your move. `move` = { from, to, promotion? }.
- * @returns the chess.js move object, or null if it was illegal.
- */
-export function playerMove(state, move) {
+/** Animation steps for a real chess.js move (castling moves the rook too; en passant removes the pawn). */
+export function realSteps(m) {
+  const steps = [{ type: 'move', from: m.from, to: m.to, piece: { type: m.piece, color: m.color }, ...(m.promotion ? { promoteTo: m.promotion } : {}) }];
+  if (m.flags.includes('k') || m.flags.includes('q')) {
+    const rank = m.from[1];
+    const [rf, rt] = m.flags.includes('k') ? ['h' + rank, 'f' + rank] : ['a' + rank, 'd' + rank];
+    steps.push({ type: 'move', from: rf, to: rt, piece: { type: 'r', color: m.color } });
+  }
+  if (m.flags.includes('e')) steps.unshift({ type: 'remove', sq: m.to[0] + m.from[1] });
+  return steps;
+}
+
+/** Material lead from the bot's side -> its mood. */
+function mood(state, fen) {
+  const lead = materialFor(fenToBoard(fen), state.botColor);
+  return lead >= 3 ? 'ahead' : lead <= -3 ? 'behind' : 'even';
+}
+
+/** Play your move: { from, to, promotion? }. Returns the ply, or null if illegal. */
+export function playerMove(state, move, rng = Math.random) {
   if (!isPlayerTurn(state)) return null;
-  const chess = new Chess(state.fen, { skipValidation: true });
-  let played;
+  const fenBefore = state.fen;
+  const chess = new Chess(fenBefore, { skipValidation: true });
+  let m;
   try {
-    played = chess.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' });
+    m = chess.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' });
   } catch {
     return null; // chess.js 1.x throws on illegal moves
   }
-  if (played.captured) {
-    state.playerTook.push(played.captured);
-    state.botPool.push(played.captured);
-  }
+  if (m.captured) state.playerTook.push(m.captured);
   state.fen = chess.fen();
-  state.lastMove = { from: played.from, to: played.to, by: 'player', chaos: false };
-  state.log.push({ by: 'player', text: played.san, kind: 'real' });
+  state.lastMove = { from: m.from, to: m.to, by: 'player', hallucinated: false };
+
+  const ply = { by: 'player', san: m.san, kind: 'real', fenBefore, fenAfter: state.fen, steps: realSteps(m), speech: null, note: null, accusation: null };
+  const mem = state.memory;
+  const level = LEVELS[state.level];
+  const prevPlayer = [...state.plies].reverse().find((p) => p.by === 'player');
+
+  // Your capture removes that piece from the bot's "recently moved" memory.
+  mem.botTrail = mem.botTrail.filter((t) => t.to !== m.to);
+
+  // Its memory vs. your move: does your move look illegal on the board it remembers?
+  const dead = mem.deadYours.find((d) => d.sq === m.from);
+  if (dead) {
+    mem.deadYours = mem.deadYours.filter((d) => d !== dead);
+    const vars = { piece: NAMES[m.piece], sq: dead.claimSq, from: m.from, to: m.to };
+    ply.accusation = 'resurrected';
+    ply.speech = botLine(state.level, 'accuse.resurrected', vars, rng);
+    ply.note = refLine('accuse.resurrected', vars, rng);
+  } else if (prevPlayer && prevPlayer.to === m.from && prevPlayer.from && rng() < level.accuse) {
+    const vars = { piece: NAMES[m.piece], old: prevPlayer.from, from: m.from, to: m.to };
+    ply.accusation = 'stale';
+    ply.speech = botLine(state.level, 'accuse.stale', vars, rng);
+    ply.note = refLine('accuse.stale', vars, rng);
+  }
+  // Tracked "dead" pieces that you just moved... are handled above; others keep their square.
+  ply.from = m.from;
+  ply.to = m.to;
+
+  mem.lastPlayer = { from: m.from, to: m.to, piece: m.piece, captured: m.captured || null, fenBefore };
   countPosition(state);
   checkEnd(state, chess);
-  return played;
+
+  if (state.status === 'won') {
+    // It will never admit you checkmated it.
+    const vars = { piece: NAMES[m.piece], to: m.to, from: m.from };
+    ply.accusation = 'mateDenial';
+    ply.speech = botLine(state.level, 'mateDenial', vars, rng);
+    ply.note = refLine('mateDenial', vars, rng);
+  } else if (!ply.speech) {
+    const vars = { target: m.captured ? NAMES[m.captured] : '' };
+    if (m.captured && rng() < 0.6) ply.speech = botLine(state.level, 'playerCaptures.' + mood(state, state.fen), vars, rng);
+    else if (m.san.includes('+')) ply.speech = botLine(state.level, 'inCheck', vars, rng);
+  }
+  if (state.status === 'boss') ply.speech = botLine(state.level, 'boss', {}, rng);
+  else if (state.status === 'draw') ply.speech = botLine(state.level, 'draw', {}, rng);
+
+  state.plies.push(ply);
+  if (ply.speech) state.speech = ply.speech;
+  state.note = ply.note;
+  return ply;
 }
 
-/**
- * The bot's whole turn. Returns what happened so the UI can react:
- *   { events, move, chaos, vetoes }  (move = what actually landed on the board)
- */
+/** The bot's whole turn. Returns the ply (see top of file). */
 export function botMove(state, rng = Math.random) {
   if (state.status !== 'playing' || state.fen.split(' ')[1] !== state.botColor) return null;
-  const before = state.fen;
-  const result = botTurn(before, state.level, state.botPool, rng);
-  state.botPool = result.captured;
+  const fenBefore = state.fen;
+  const mem = state.memory;
+  const { fen, events } = botTurn({ fen: fenBefore, lastPlayer: mem.lastPlayer, botTrail: mem.botTrail }, state.level, rng);
 
-  const vetoes = result.events.filter((e) => e.type === 'veto');
-  for (const v of vetoes) {
-    state.log.push({ by: 'bot', text: chaosText(v.move), kind: v.move.kind, vetoed: v.reason });
+  const ply = { by: 'bot', fenBefore, fenAfter: fen, speech: null, note: null, veto: null, phantomTook: null };
+  const vetoEv = events.find((e) => e.type === 'veto');
+  if (vetoEv) {
+    const c = vetoEv.cand;
+    const vars = { ...c.vars, san: c.san };
+    ply.veto = {
+      san: c.san, kind: c.kind, steps: c.steps, reason: vetoEv.reason, from: c.from, to: c.to,
+      speech: botLine(state.level, 'veto.' + vetoEv.reason, vars, rng),
+      note: vetoNote(c.kind, vetoEv.reason, vars, rng),
+    };
   }
 
-  const landed = result.events.find((e) => e.type === 'chaos' || e.type === 'real');
-  if (!landed) return { events: result.events, move: null, chaos: false, vetoes }; // can't happen: checkEnd caught it
+  const hall = events.find((e) => e.type === 'hallucination');
+  const real = events.find((e) => e.type === 'real');
+  if (!hall && !real) return null; // can't happen: checkEnd caught mate/stalemate
 
-  const m = landed.move;
-  const chaos = landed.type === 'chaos';
-  // What the bot took from YOU (a self-capture takes its own piece).
-  if (m.captured && !(chaos && m.kind === 'selfCapture')) state.botTook.push(m.captured);
+  const before = fenToBoard(fenBefore);
+  const after = fenToBoard(fen);
+  // What it REALLY took from you: count your pieces before vs. after (phantoms net out to zero).
+  for (const t of ['q', 'r', 'b', 'n', 'p']) {
+    const count = (b) => Object.values(b).filter((p) => p.color === state.playerColor && p.type === t).length;
+    for (let i = count(after); i < count(before); i++) state.botTook.push(t);
+  }
 
-  state.fen = result.fen;
-  state.lastMove = { from: m.from, to: m.to, by: 'bot', chaos };
-  state.log.push(chaos
-    ? { by: 'bot', text: chaosText(m), kind: m.kind }
-    : { by: 'bot', text: m.san, kind: 'real' });
+  if (hall) {
+    const c = hall.cand;
+    const check = new Chess(fen, { skipValidation: true }).isCheck() ? '+' : '';
+    Object.assign(ply, { san: c.san + check, kind: c.kind, steps: c.steps, from: c.from, to: c.to, aimed: !!c.aimed });
+    const vars = { ...c.vars, san: c.san + check, piece: NAMES[c.claimed], target: c.target ? NAMES[c.target] : '', fake: c.vars.fake, file: c.to[0] };
+    ply.speech = botLine(state.level, 'hallucinate.' + c.kind, vars, rng);
+    ply.note = refLine(c.kind, c.vars, rng);
+    if (c.kind === 'phantomCapture') {
+      ply.phantomTook = c.phantomTook;
+      state.phantomTook.push(c.phantomTook);
+      mem.deadYours.push({ sq: c.vars.real, type: c.phantomTook, claimSq: c.to });
+    }
+    // Remember non-ghost relocations so it can "forget" them later.
+    const mv = c.steps.find((s) => s.type === 'move' && !s.ghost && s.piece.type !== 'k');
+    if (mv) remember(mem, mv.from, mv.to, mv.piece.type);
+    state.lastMove = { from: c.from, to: c.to, by: 'bot', hallucinated: true };
+  } else {
+    const m = real.move;
+    Object.assign(ply, { san: m.san, kind: 'real', steps: realSteps(m), from: m.from, to: m.to });
+    const vars = { san: m.san, target: m.captured ? NAMES[m.captured] : '' };
+    if (ply.veto) ply.speech = botLine(state.level, 'afterVeto', vars, rng);
+    else if (m.san.includes('+')) ply.speech = botLine(state.level, 'check', vars, rng);
+    else if (m.captured) ply.speech = botLine(state.level, 'capture', vars, rng);
+    else if (rng() < 0.35) ply.speech = botLine(state.level, 'real.' + mood(state, fen), vars, rng);
+    if (m.piece !== 'k') remember(mem, m.from, m.to, m.piece);
+    state.lastMove = { from: m.from, to: m.to, by: 'bot', hallucinated: false };
+  }
+
+  // Anything it captured stops being a "dead piece" in its memory.
+  mem.deadYours = mem.deadYours.filter((d) => {
+    const p = after[d.sq];
+    return p && p.color === state.playerColor && p.type === d.type;
+  });
+
+  state.fen = fen;
   countPosition(state);
-  checkEnd(state, new Chess(state.fen, { skipValidation: true }));
-  return { events: result.events, move: m, chaos, vetoes };
+  checkEnd(state, new Chess(fen, { skipValidation: true }));
+  if (state.status === 'lost') ply.speech = botLine(state.level, 'botWins', {}, rng);
+  else if (state.status === 'draw') ply.speech = botLine(state.level, state.reason === 'stalemate' ? 'stalemateYou' : 'draw', {}, rng);
+
+  state.plies.push(ply);
+  if (ply.speech) state.speech = ply.speech;
+  state.note = ply.note;
+  return ply;
 }
 
-/** Short notation for a chaos move, e.g. "Q@b3", "Bxc4 (own piece)", "Rd1-d8". */
-export function chaosText(m) {
-  const P = m.piece.toUpperCase();
-  const pieceLetter = m.piece === 'p' ? '' : P;
-  switch (m.kind) {
-    case 'summon':
-    case 'ghost':
-      return `${P}@${m.to}`;
-    case 'selfCapture':
-      return `${pieceLetter}${m.from}x${m.to}`;
-    default: // jump, kingCapture, ignoreCheck
-      return `${pieceLetter}${m.from}${m.captured ? 'x' : '-'}${m.to}`;
-  }
+function remember(mem, from, to, type) {
+  mem.botTrail.push({ from, to, type });
+  if (mem.botTrail.length > TRAIL_LENGTH) mem.botTrail.shift();
+}
+
+/** You resign. */
+export function resign(state, rng = Math.random) {
+  if (state.status !== 'playing') return;
+  state.status = 'resigned';
+  state.speech = botLine(state.level, 'resignWin', {}, rng);
+  state.note = null;
 }
 
 function countPosition(state) {
@@ -138,7 +246,6 @@ function countPosition(state) {
   state.positions.set(key, (state.positions.get(key) || 0) + 1);
 }
 
-/** After any move: did the game just end? `chess` is loaded with the new position. */
 function checkEnd(state, chess) {
   const toMove = chess.turn();
   const end = (status, reason) => { state.status = status; state.reason = reason; };

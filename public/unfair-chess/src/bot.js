@@ -1,49 +1,66 @@
 // bot.js — one full bot turn for the normal (pre-boss) game.
-// Rolls for chaos based on difficulty; if the referee vetoes the chaos move,
-// the bot is forced to play a real move instead.
+// Rolls for a hallucination based on the level. If the referee vetoes it,
+// the bot (grumbling) plays a real move instead.
 import { Chess } from 'chess.js';
 import { findBestMove } from './engine.js';
-import { pickChaosMove, referee } from './chaos.js';
+import { pickHallucination, referee } from './hallucinate.js';
 
+// chaos   = chance per turn that it hallucinates
+// aim     = chance a hallucination is one its engine thinks helps it (the rest are pure delusions)
+// kinds   = how likely each kind of hallucination is (0 = never)
+// accuse  = chance per move that its bad memory makes it call your legal move illegal
+// depth / quiesce / margin = its real chess strength (see engine.js)
 export const LEVELS = {
-// depth = how many moves ahead it looks; quiesce = finishes capture trades before judging;
-// margin = how close (centipawns) a move must be to the best one to maybe get picked instead.
-  confused:      { name: 'Mildly Confused',    chaos: 0.15, depth: 2, margin: 40, quiesce: false },
-  overconfident: { name: 'Overconfident',      chaos: 0.30, depth: 3, margin: 20, quiesce: true },
-  hallucination: { name: 'Full Hallucination', chaos: 0.50, depth: 3, margin: 15, quiesce: true },
+  confused: {
+    name: 'Mildly Confused', chaos: 0.15, aim: 0, accuse: 0.06,
+    depth: 2, margin: 40, quiesce: false,
+    // Mostly harmless memory slips.
+    kinds: { forgotMoved: 30, phantomCapture: 30, wrongType: 15, castlesAgain: 10, stillAlive: 10, colorMixup: 3, blindSpot: 2, phantomPawn: 0, kingCapture: 0 },
+  },
+  overconfident: {
+    name: 'Overconfident', chaos: 0.30, aim: 0.5, accuse: 0.10,
+    depth: 3, margin: 20, quiesce: true,
+    kinds: { stillAlive: 15, phantomCapture: 15, forgotMoved: 15, wrongType: 15, colorMixup: 8, blindSpot: 15, phantomPawn: 7, castlesAgain: 10, kingCapture: 2 },
+  },
+  hallucination: {
+    name: 'Full Hallucination', chaos: 0.50, aim: 0.7, accuse: 0.15,
+    depth: 3, margin: 15, quiesce: true,
+    kinds: { stillAlive: 15, phantomCapture: 12, forgotMoved: 15, wrongType: 12, colorMixup: 8, blindSpot: 15, phantomPawn: 12, castlesAgain: 8, kingCapture: 3 },
+  },
 };
 
+/** How good a position is for the bot, after one quick look ahead. */
+function scoreForBot(fenAfter) {
+  const { score } = findBestMove(fenAfter, { depth: 1, margin: 0, quiesce: true });
+  return -score; // findBestMove scores for the side to move, which is you
+}
+
 /**
- * @param {string} fen          position with the bot to move
- * @param {string} levelKey     key of LEVELS
- * @param {string[]} captured   types of the bot's pieces that are off the board (for ghosts)
- * @returns {{ fen, events: object[], captured: string[] }}
- *   events: { type: 'chaos', move } | { type: 'veto', move, reason } | { type: 'real', move }
+ * @param {object} ctx  { fen (bot to move), lastPlayer, botTrail }  (see hallucinate.js)
+ * @returns {{ fen, events }}
+ *   events: { type: 'hallucination', cand } | { type: 'veto', cand, reason } | { type: 'real', move }
  */
-export function botTurn(fen, levelKey, captured = [], rng = Math.random) {
+export function botTurn(ctx, levelKey, rng = Math.random) {
   const level = typeof levelKey === 'string' ? LEVELS[levelKey] : levelKey; // object = custom (tests)
-  const botColor = fen.split(' ')[1];
+  const { fen } = ctx;
   const events = [];
-  let pool = [...captured];
 
   if (rng() < level.chaos) {
-    const chaos = pickChaosMove(fen, botColor, pool, rng);
-    if (chaos) {
-      const verdict = referee(fen, chaos, botColor);
+    const cand = pickHallucination(ctx, level, rng, scoreForBot);
+    if (cand) {
+      const verdict = referee(fen, cand);
       if (verdict.ok) {
-        if (chaos.kind === 'ghost') pool.splice(pool.indexOf(chaos.piece), 1);
-        if (chaos.kind === 'selfCapture') pool.push(chaos.captured); // it can ghost that one back later
-        events.push({ type: 'chaos', move: chaos });
-        return { fen: verdict.fen, events, captured: pool };
+        events.push({ type: 'hallucination', cand });
+        return { fen: verdict.fen, events };
       }
-      events.push({ type: 'veto', move: chaos, reason: verdict.reason });
+      events.push({ type: 'veto', cand, reason: verdict.reason });
     }
   }
 
   const { move } = findBestMove(fen, { depth: level.depth, margin: level.margin, quiesce: !!level.quiesce, rng });
-  if (!move) return { fen, events, captured: pool }; // no legal moves: caller handles mate/stalemate
+  if (!move) return { fen, events }; // no legal moves: match.js handles mate/stalemate
   const chess = new Chess(fen, { skipValidation: true });
-  chess.move(move);
-  events.push({ type: 'real', move });
-  return { fen: chess.fen(), events, captured: pool };
+  const played = chess.move({ from: move.from, to: move.to, promotion: move.promotion });
+  events.push({ type: 'real', move: played });
+  return { fen: chess.fen(), events };
 }

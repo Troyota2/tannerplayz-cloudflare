@@ -1,33 +1,37 @@
-// ui.js — everything on screen for Unfair Chess: lobby, board, bot panel, move log.
-// The rules live in src/match.js; this file only draws and reacts to clicks.
+// ui.js — everything on screen for Unfair Chess: lobby, board, animations,
+// bot + referee panel, move log, veto card, game over.
+// The rules (and what everyone says) live in src/match.js; this file only draws.
 import { Chess } from 'chess.js';
-import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, LEVELS } from './src/match.js';
-import { LINES, pickLine } from './src/lines.js';
+import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, resign, LEVELS } from './src/match.js';
+import { applyPlan } from './src/hallucinate.js';
+import { fenToBoard } from './src/board.js';
 
 const $ = (id) => document.getElementById(id);
 const FILES = 'abcdefgh';
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const BOT_DELAY = 550;   // ms from your move to the bot's move (its search time counts toward this)
-const VETO_PAUSE = 1300; // ms the VETOED stamp stays up before the real move lands
+const BOT_DELAY = 550;  // ms from your move to the bot's move (its search time counts toward this)
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const VETO_REASON = {
-  kingCapture: "You can't capture a king.",
-  ignoredCheck: 'Its king was left in check.',
-  illegalMate: 'No winning with an illegal move.',
-  tooEarly: 'Too much cheating this early.',
+// Short tags for the move log.
+const KIND_TAG = {
+  stillAlive: 'STILL ALIVE?', phantomCapture: 'PHANTOM', forgotMoved: 'FORGOT', wrongType: 'WRONG PIECE',
+  colorMixup: 'OWN PIECE', blindSpot: 'BLIND SPOT', phantomPawn: 'NO PAWN', castlesAgain: 'CASTLED AGAIN', kingCapture: 'KING GRAB',
 };
-const CHAOS_NAME = { jump: 'JUMP', selfCapture: 'OWN PIECE', ghost: 'GHOST', summon: 'SUMMON', ignoreCheck: 'NO CHECK', kingCapture: 'KING GRAB' };
+const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 let state = null;        // the current match (from createMatch)
 let settings = { level: 'confused', color: 'w' };
 let selected = null;     // square of the piece you picked up
 let targets = [];        // legal moves for the selected piece
-let busy = false;        // true while the bot is thinking/animating, so clicks are ignored
+let busy = false;        // true while animating / the bot is thinking: clicks are ignored
 let squares = {};        // square name -> its <button>
 let timers = [];         // pending setTimeouts, cleared when leaving a game
+let gameId = 0;          // bumps every new game so old animations/timers know to stop
+let waitingForTap = null; // resolve() of the VETOED card, while it's up
 
 const pieceSrc = (color, type) => `./pieces/${color}${type.toUpperCase()}.svg`;
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const wait = (ms) => new Promise((r) => later(r, ms));
 
 // ---------- Lobby ----------
 
@@ -60,35 +64,40 @@ function showScreen(id) {
 // ---------- Starting / leaving a game ----------
 
 function startGame() {
-  clearTimers();
+  stopEverything();
   const playerColor = settings.color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : settings.color;
   state = createMatch({ level: settings.level, playerColor });
-  selected = null;
-  targets = [];
-  busy = false;
   $('end-overlay').classList.remove('show');
   $('promo-overlay').classList.remove('show');
-  $('bot-level').textContent = `${LEVELS[settings.level].name.toUpperCase()} · ${Math.round(LEVELS[settings.level].chaos * 100)}% CHAOS`;
+  const lvl = LEVELS[settings.level];
+  $('bot-level').textContent = `${lvl.name.toUpperCase()} · ${Math.round(lvl.chaos * 100)}% CHAOS`;
   armExit(false);
   buildBoard();
   showScreen('screen-game');
-  say(pickLine(LINES.start));
+  say(state.speech, null);
   render();
   if (!isPlayerTurn(state)) scheduleBot(); // bot is White: it goes first
 }
 
 function goToLobby() {
-  clearTimers();
+  stopEverything();
   state = null;
   showScreen('screen-lobby');
 }
 
-function clearTimers() {
+/** Cancel timers, animations and the veto card from the previous game. */
+function stopEverything() {
+  gameId++;
   timers.forEach(clearTimeout);
   timers = [];
+  selected = null;
+  targets = [];
+  busy = false;
+  hideStamp();
+  if (waitingForTap) { waitingForTap(); waitingForTap = null; }
+  document.querySelectorAll('.uc-float').forEach((f) => f.remove());
 }
 
-// EXIT needs two taps so you don't lose a game by accident.
 let exitArmed = false;
 function armExit(on) {
   exitArmed = on;
@@ -101,7 +110,7 @@ function armExit(on) {
 /** Build the 64 squares once per game, flipped if you're Black. */
 function buildBoard() {
   const board = $('board');
-  board.innerHTML = '';
+  board.querySelectorAll('.uc-sq').forEach((el) => el.remove());
   squares = {};
   const flip = state.playerColor === 'b';
   for (let row = 0; row < 8; row++) {
@@ -113,7 +122,6 @@ function buildBoard() {
       btn.type = 'button';
       btn.className = `uc-sq ${(file + rank) % 2 === 1 ? 'dark' : 'light'}`;
       btn.dataset.sq = sq;
-      // Coordinates along the left edge and bottom edge, like a real board.
       if (col === 0) btn.insertAdjacentHTML('beforeend', `<span class="coord rank">${rank}</span>`);
       if (row === 7) btn.insertAdjacentHTML('beforeend', `<span class="coord file">${FILES[file]}</span>`);
       btn.addEventListener('click', () => onSquareClick(sq));
@@ -123,17 +131,10 @@ function buildBoard() {
   }
 }
 
-/** Redraw pieces + highlights. `anim` = { square, type: 'pop' | 'appear' } for the piece that just landed. */
-function render(anim = null) {
-  const chess = new Chess(state.fen, { skipValidation: true });
-  const movable = movablePieces(state);
-  const targetSet = new Map(targets.map((m) => [m.to, m]));
-  const last = state.lastMove;
-  const checkSq = chess.isCheck() ? findKing(chess, chess.turn()) : null;
-
+/** Put pieces on the squares from a board object ({ e4: {type, color} }). */
+function drawPieces(boardObj) {
   for (const [sq, btn] of Object.entries(squares)) {
-    const piece = chess.get(sq);
-    // Swap the piece image only when it changed, so images don't flicker.
+    const piece = boardObj[sq];
     const want = piece ? pieceSrc(piece.color, piece.type) : null;
     let img = btn.querySelector('img');
     if (want && (!img || img.dataset.src !== want)) {
@@ -142,21 +143,30 @@ function render(anim = null) {
       img.dataset.src = want;
     } else if (!want && img) {
       img.remove();
+      img = null;
     }
+    if (img) img.style.visibility = '';
+    btn.setAttribute('aria-label', piece ? `${sq} ${piece.color === 'w' ? 'white' : 'black'} ${NAMES[piece.type]}` : sq);
+  }
+}
 
-    btn.classList.toggle('movable', !busy && movable.has(sq));
+/** Full redraw: pieces + highlights + side panel. */
+function render() {
+  const chess = new Chess(state.fen, { skipValidation: true });
+  drawPieces(fenToBoard(state.fen));
+  const movable = busy ? new Set() : movablePieces(state);
+  const targetSet = new Map(targets.map((m) => [m.to, m]));
+  const last = state.lastMove;
+  const checkSq = chess.isCheck() ? findKing(chess, chess.turn()) : null;
+  for (const [sq, btn] of Object.entries(squares)) {
+    const hasPiece = !!chess.get(sq);
+    btn.classList.toggle('movable', movable.has(sq));
     btn.classList.toggle('selected', sq === selected);
     btn.classList.toggle('target', targetSet.has(sq));
-    btn.classList.toggle('capture', targetSet.has(sq) && !!piece);
-    btn.classList.toggle('last', !!last && !last.chaos && (sq === last.from || sq === last.to));
-    btn.classList.toggle('chaos', !!last && last.chaos && (sq === last.from || sq === last.to));
+    btn.classList.toggle('capture', targetSet.has(sq) && hasPiece);
+    btn.classList.toggle('last', !!last && !last.hallucinated && (sq === last.from || sq === last.to));
+    btn.classList.toggle('chaos', !!last && last.hallucinated && (sq === last.from || sq === last.to));
     btn.classList.toggle('check', sq === checkSq);
-    btn.classList.remove('pop', 'appear', 'vetoed');
-    btn.setAttribute('aria-label', piece ? `${sq} ${piece.color === 'w' ? 'white' : 'black'} ${pieceName(piece.type)}` : sq);
-  }
-  if (anim && squares[anim.square]) {
-    void squares[anim.square].offsetWidth; // restart the CSS animation
-    squares[anim.square].classList.add(anim.type);
   }
   renderStatus(chess);
   renderTook();
@@ -168,12 +178,11 @@ function findKing(chess, color) {
   return null;
 }
 
-const pieceName = (t) => ({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }[t]);
-
 function renderStatus(chess) {
   const el = $('status');
-  let text = '';
+  let text;
   if (state.status !== 'playing') text = 'GAME OVER';
+  else if (waitingForTap) text = 'TAP THE REFEREE TO CONTINUE';
   else if (busy || !isPlayerTurn(state)) text = 'THINKING…';
   else text = chess.isCheck() ? 'YOUR MOVE · CHECK!' : 'YOUR MOVE';
   el.textContent = text;
@@ -182,59 +191,162 @@ function renderStatus(chess) {
 }
 
 function renderTook() {
-  const draw = (el, list, color) => {
-    const sorted = [...list].sort((a, b) => VALUE[b] - VALUE[a]);
-    el.innerHTML = sorted.map((t) => `<img src="${pieceSrc(color, t)}" alt="${pieceName(t)}">`).join('');
-  };
-  draw($('you-took'), state.playerTook, state.botColor);
-  draw($('bot-took'), state.botTook, state.playerColor);
-  // Material lead from the actual board (summons and ghosts make "captured" lists lie).
-  const diff = materialOnBoard(state.playerColor) - materialOnBoard(state.botColor);
+  const imgs = (list, color) => [...list].sort((a, b) => VALUE[b] - VALUE[a])
+    .map((t) => `<img src="${pieceSrc(color, t)}" alt="${NAMES[t]}">`).join('');
+  $('you-took').innerHTML = imgs(state.playerTook, state.botColor);
+  // Pieces it only THINKS it took show faded and crossed out.
+  const phantoms = state.phantomTook.map((t) =>
+    `<span class="uc-phantom" title="It thinks it took your ${NAMES[t]}. It didn't."><img src="${pieceSrc(state.playerColor, t)}" alt="${NAMES[t]} (not really)"></span>`).join('');
+  $('bot-took').innerHTML = imgs(state.botTook, state.playerColor) + phantoms;
+  const diff = material(state.playerColor) - material(state.botColor);
   $('you-adv').textContent = diff > 0 ? `+${diff}` : '';
   $('bot-adv').textContent = diff < 0 ? `+${-diff}` : '';
 }
 
-function materialOnBoard(color) {
+function material(color) {
   let total = 0;
-  for (const ch of state.fen.split(' ')[0]) {
-    const t = ch.toLowerCase();
-    if (!VALUE[t]) continue;
-    const c = ch === t ? 'b' : 'w';
-    if (c === color) total += VALUE[t];
-  }
+  for (const p of Object.values(fenToBoard(state.fen))) if (p.color === color) total += VALUE[p.type];
   return total;
 }
 
-/** Move list. Vetoed tries are shown struck out, right before the move the bot actually played. */
+/** Move list from state.plies. Vetoed tries are struck through, right before the real move. */
 function renderLog() {
-  // Group log entries into plies (one per side per turn).
-  const plies = [];
-  let pendingVetoes = [];
-  for (const e of state.log) {
-    if (e.vetoed) { pendingVetoes.push(e); continue; }
-    plies.push({ color: e.by === 'player' ? state.playerColor : state.botColor, vetoes: pendingVetoes, entry: e });
-    pendingVetoes = [];
-  }
+  const plies = state.plies;
   const cell = (p) => {
     if (!p) return '<span class="mv"></span>';
-    const vetoes = p.vetoes.map((v) => `<span class="veto">${v.text}<span class="tag">VETO</span></span> `).join('');
-    const e = p.entry;
-    const chaos = e.kind !== 'real';
-    return `<span class="mv${chaos ? ' chaos' : ''}" title="${chaos ? CHAOS_NAME[e.kind] : ''}">${vetoes}${e.text}${chaos ? `<span class="tag">${CHAOS_NAME[e.kind]}</span>` : ''}</span>`;
+    const veto = p.veto ? `<span class="veto" title="${esc(p.veto.note)}">${esc(p.veto.san)}<span class="tag">VETO</span></span> ` : '';
+    const hall = p.kind !== 'real';
+    const tag = hall ? `<span class="tag">${KIND_TAG[p.kind]}</span>` : '';
+    const accused = p.accusation && p.accusation !== 'mateDenial' ? '<span class="tag accused">"ILLEGAL"</span>' : '';
+    return `<span class="mv${hall ? ' chaos' : ''}" title="${esc(p.note || '')}">${veto}${esc(p.san)}${tag}${accused}</span>`;
   };
+  const startColor = state.startFen.split(' ')[1];
   let html = '';
   let i = 0;
-  let n = 1;
-  if (plies[0] && plies[0].color === 'b') { // game started with Black to move
-    html += `<li class="n">1.</li>${cell(null)}${cell(plies[0])}`;
-    i = 1; n = 2;
+  let n = Number(state.startFen.split(' ')[5]) || 1;
+  if (startColor === 'b' && plies.length) {
+    html += `<li class="n">${n}.</li>${cell(null)}${cell(plies[0])}`;
+    i = 1; n++;
   }
-  for (; i < plies.length; i += 2, n++) {
-    html += `<li class="n">${n}.</li>${cell(plies[i])}${cell(plies[i + 1])}`;
-  }
+  for (; i < plies.length; i += 2, n++) html += `<li class="n">${n}.</li>${cell(plies[i])}${cell(plies[i + 1])}`;
   const log = $('move-log');
   log.innerHTML = html;
   log.scrollTop = log.scrollHeight;
+}
+
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- Animations ----------
+// Every move is a list of steps (see src/hallucinate.js):
+//   appear  a piece fades / drops in      remove  a piece fades out
+//   move    a piece slides (or arcs) from one square to another; `ghost` = it starts
+//           from a square it isn't really on, so that square keeps its real piece.
+// Consecutive move steps play together (castling). Everything else plays in order.
+
+/** Pixel box of a square inside the board. */
+function boxOf(sq) {
+  const el = squares[sq];
+  return { x: el.offsetLeft, y: el.offsetTop, size: el.offsetWidth };
+}
+
+/** A floating piece image over the board, for animating. */
+function floater(sq, piece, extraClass = '') {
+  const { x, y, size } = boxOf(sq);
+  const el = document.createElement('div');
+  el.className = 'uc-float ' + extraClass;
+  Object.assign(el.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' });
+  el.innerHTML = `<img src="${pieceSrc(piece.color, piece.type)}" alt="">`;
+  $('board').appendChild(el);
+  return el;
+}
+
+const hideImg = (sq) => { const img = squares[sq] && squares[sq].querySelector('img'); if (img) img.style.visibility = 'hidden'; };
+const ms = (n) => (REDUCED_MOTION ? 1 : n);
+
+/** Slide (or arc) a floating piece from one square to another. Resolves when it lands. */
+function fly(el, from, to, { arc = false, duration } = {}) {
+  const a = boxOf(from);
+  const b = boxOf(to);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dist = Math.hypot(dx, dy) / a.size;
+  const time = ms(duration || Math.min(420, 170 + dist * 45));
+  const frames = arc
+    ? [
+        { transform: 'translate(0,0) scale(1)' },
+        { transform: `translate(${dx / 2}px, ${dy / 2 - a.size * 0.9}px) scale(1.3)`, offset: 0.5 },
+        { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+      ]
+    : [{ transform: 'translate(0,0)' }, { transform: `translate(${dx}px, ${dy}px)` }];
+  return el.animate(frames, { duration: time, easing: 'cubic-bezier(.35,.05,.25,1)', fill: 'forwards' }).finished;
+}
+
+function fadeIn(el, drop = false) {
+  const frames = drop
+    ? [{ opacity: 0, transform: 'translateY(-60%) scale(1.5)' }, { opacity: 1, transform: 'none' }]
+    : [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }];
+  return el.animate(frames, { duration: ms(drop ? 420 : 300), easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'forwards' }).finished;
+}
+
+function fadeOut(el) {
+  return el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.5)' }],
+    { duration: ms(220), easing: 'ease-in', fill: 'forwards' }).finished;
+}
+
+/**
+ * Animate `steps` starting from the board in `fenBefore`. Draws each finished step,
+ * so the board is always correct even if you look away mid-animation.
+ */
+async function animateSteps(fenBefore, steps, { fast = false } = {}) {
+  const myGame = gameId;
+  let board = fenToBoard(fenBefore);
+  drawPieces(board);
+  for (let i = 0; i < steps.length; i++) {
+    if (myGame !== gameId) return;
+    const step = steps[i];
+    if (step.type === 'move') {
+      // Group consecutive moves (castling: king + rook together).
+      const group = [step];
+      while (steps[i + 1] && steps[i + 1].type === 'move') group.push(steps[++i]);
+      const floats = await Promise.all(group.map((s) => animateMove(board, s, fast)));
+      for (const s of group) board = applyPlan(board, [s]);
+      drawPieces(board);
+      floats.forEach((el) => el.remove());
+    } else if (step.type === 'appear') {
+      const el = floater(step.sq, step.piece, step.phantom ? 'ghost' : '');
+      hideImg(step.sq);
+      await fadeIn(el, !!step.drop);
+      board = applyPlan(board, [step]);
+      drawPieces(board);
+      el.remove();
+      if (step.phantom) await wait(ms(220)); // let you see the "copy" before it gets taken
+    } else if (step.type === 'remove') {
+      const piece = board[step.sq];
+      if (piece) {
+        const el = floater(step.sq, piece);
+        hideImg(step.sq);
+        await fadeOut(el);
+        el.remove();
+      }
+      board = applyPlan(board, [step]);
+      drawPieces(board);
+    }
+  }
+}
+
+/** One piece moving. Ghost moves fade in on their start square first. Returns the floater. */
+async function animateMove(board, step, fast) {
+  const piece = step.piece || board[step.from];
+  const el = floater(step.from, piece, step.ghost ? 'ghost' : '');
+  if (step.ghost) await el.animate([{ opacity: 0 }, { opacity: 0.9 }], { duration: ms(300), fill: 'forwards' }).finished;
+  else hideImg(step.from);
+  const victim = board[step.to];
+  let victimEl = null;
+  if (victim) { victimEl = floater(step.to, victim); hideImg(step.to); }
+  await fly(el, step.from, step.to, { arc: !!step.arc, duration: fast ? 160 : undefined });
+  if (victimEl) fadeOut(victimEl).then(() => victimEl.remove());
+  if (step.promoteTo) el.querySelector('img').src = pieceSrc(piece.color, step.promoteTo);
+  return el;
 }
 
 // ---------- Your moves ----------
@@ -247,7 +359,6 @@ function onSquareClick(sq) {
     if (move.promotion) return askPromotion(move);
     return makePlayerMove({ from: move.from, to: move.to });
   }
-  // Pick up a piece (or switch to another one / put it down).
   if (sq !== selected && movablePieces(state).has(sq)) {
     selected = sq;
     targets = movesFrom(state, sq);
@@ -264,7 +375,7 @@ function askPromotion(move) {
   for (const t of ['q', 'r', 'b', 'n']) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.setAttribute('aria-label', `Promote to ${pieceName(t)}`);
+    b.setAttribute('aria-label', `Promote to ${NAMES[t]}`);
     b.innerHTML = `<img src="${pieceSrc(state.playerColor, t)}" alt="">`;
     b.addEventListener('click', () => {
       $('promo-overlay').classList.remove('show');
@@ -275,88 +386,151 @@ function askPromotion(move) {
   $('promo-overlay').classList.add('show');
 }
 
-function makePlayerMove(move) {
-  const played = playerMove(state, move);
+async function makePlayerMove(move) {
+  const myGame = gameId;
+  const ply = playerMove(state, move);
   selected = null;
   targets = [];
-  if (!played) return render();
-  render({ square: played.to, type: 'pop' });
-  if (played.captured && Math.random() < 0.6) say(pickLine(LINES.playerCaptures));
-  else if (played.san.includes('+')) say(pickLine(LINES.inCheck));
-  if (state.status !== 'playing') return later(showEnd, 500);
+  if (!ply) return render();
+  busy = true;
+  clearHighlights();
+  renderStatus(new Chess(state.fen, { skipValidation: true })); // "THINKING…" while your piece moves
+  await animateSteps(ply.fenBefore, ply.steps, { fast: true });
+  if (myGame !== gameId) return;
+  busy = false;
+  render();
+  if (ply.speech || ply.note) say(ply.speech, ply.note);
+  if (state.status !== 'playing') return later(showEnd, 900);
   scheduleBot();
+}
+
+function clearHighlights() {
+  for (const btn of Object.values(squares)) btn.classList.remove('movable', 'selected', 'target', 'capture');
 }
 
 // ---------- The bot's turn ----------
 
 function scheduleBot() {
+  const myGame = gameId;
   busy = true;
   render();
-  // Give the browser a moment to paint "THINKING…", then search. The search time
-  // counts toward BOT_DELAY, so harder (slower) levels don't feel any slower.
+  // Paint "THINKING…" first, then search. Search time counts toward BOT_DELAY.
   later(() => {
-    if (!state) return;
+    if (myGame !== gameId || !state) return;
     const started = performance.now();
-    const result = botMove(state);
+    const ply = botMove(state);
     const waitLeft = Math.max(0, BOT_DELAY - (performance.now() - started));
-    later(() => showBotTurn(result), waitLeft);
+    later(() => playBotPly(ply), waitLeft);
   }, 60);
 }
 
-function showBotTurn(result) {
-  if (!state) return;
-  if (!result) { busy = false; return render(); }
+async function playBotPly(ply) {
+  const myGame = gameId;
+  if (!ply) { busy = false; return render(); }
 
-  if (result.vetoes.length) {
-    // Show the blocked try first: red X on its squares, VETOED stamp, salty line.
-    const v = result.vetoes[result.vetoes.length - 1];
-    [v.move.from, v.move.to].forEach((sq) => sq && squares[sq] && squares[sq].classList.add('vetoed'));
-    stamp(VETO_REASON[v.reason] || 'Illegal move.');
-    say(pickLine(LINES.veto[v.reason]));
+  if (ply.veto) {
+    // 1. Show what it tried: the piece goes there (red X), the referee card slams down.
+    say(ply.veto.speech, null);
     angry(true);
-    later(() => landBotMove(result, true), VETO_PAUSE);
-  } else {
-    landBotMove(result, false);
+    const tried = await showTriedMove(ply.fenBefore, ply.veto.steps);
+    if (myGame !== gameId) return;
+    await new Promise((resolve) => {
+      waitingForTap = resolve;
+      showStamp(ply.veto.san, ply.veto.note);
+      renderStatus(new Chess(state.fen, { skipValidation: true }));
+    });
+    waitingForTap = null;
+    if (myGame !== gameId) return;
+    // 2. You tapped: the tried piece snaps back, then the real move plays.
+    hideStamp();
+    await undoTriedMove(tried, ply.fenBefore);
+    if (myGame !== gameId) return;
+    angry(false);
   }
-}
 
-function landBotMove(result, afterVeto) {
+  await animateSteps(ply.fenBefore, ply.steps);
+  if (myGame !== gameId) return;
   busy = false;
-  angry(false);
-  const m = result.move;
-  const fromNowhere = result.chaos && !m.from; // summon or ghost
-  render({ square: m.to, type: fromNowhere ? 'appear' : 'pop' });
+  if (ply.kind !== 'real') shake();
+  render();
+  // After a veto, keep the referee's ruling readable under the bubble.
+  say(ply.speech, ply.note || (ply.veto ? ply.veto.note : null));
+  if (state.status !== 'playing') later(showEnd, 1100);
+}
 
-  if (result.chaos) {
-    shake();
-    say(pickLine(LINES.chaos[m.kind], { move: state.log.at(-1).text }));
-  } else if (state.status === 'playing') {
-    // Real move: don't talk every single turn, or it gets old fast.
-    const chess = new Chess(state.fen, { skipValidation: true });
-    if (chess.isCheck()) say(pickLine(LINES.check));
-    else if (m.captured) say(pickLine(LINES.botCaptures));
-    else if (!afterVeto && Math.random() < 0.35) say(pickLine(LINES.real, { move: m.san }));
+/** Animate a vetoed attempt and leave it on the board (faded, with a red X). */
+async function showTriedMove(fenBefore, steps) {
+  const board = fenToBoard(fenBefore);
+  drawPieces(board);
+  clearHighlights();
+  const left = [];
+  for (const step of steps) {
+    if (step.type === 'move') {
+      const piece = step.piece || board[step.from];
+      const el = floater(step.from, piece, step.ghost ? 'ghost' : '');
+      if (step.ghost) await el.animate([{ opacity: 0 }, { opacity: 0.9 }], { duration: ms(300), fill: 'forwards' }).finished;
+      else hideImg(step.from);
+      await fly(el, step.from, step.to, { arc: !!step.arc });
+      el.classList.add('tried');
+      left.push({ el, step });
+    } else if (step.type === 'appear') {
+      const el = floater(step.sq, step.piece, 'tried');
+      await fadeIn(el, !!step.drop);
+      left.push({ el, step });
+    }
   }
-  if (state.status !== 'playing') later(showEnd, 700);
+  return left;
 }
 
-// ---------- Effects ----------
+/** After the veto: tried pieces snap back (or fade if they came from nowhere). */
+async function undoTriedMove(left, fenBefore) {
+  await Promise.all(left.map(async ({ el, step }) => {
+    el.classList.remove('tried');
+    if (step.type === 'move' && !step.ghost) {
+      const a = boxOf(step.from);
+      const b = boxOf(step.to);
+      await el.animate([{ transform: `translate(${b.x - a.x}px, ${b.y - a.y}px)` }, { transform: 'translate(0,0)' }],
+        { duration: ms(240), easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }).finished;
+    } else {
+      await fadeOut(el);
+    }
+  }));
+  drawPieces(fenToBoard(fenBefore));
+  left.forEach(({ el }) => el.remove());
+}
 
-function say(text) {
-  if (!text) return;
+// ---------- Bot panel + effects ----------
+
+/** Show the bot's line and (optionally) the referee's note. Either can be null. */
+function say(text, note) {
   const el = $('bot-speech');
-  el.textContent = text;
-  el.classList.remove('new');
-  void el.offsetWidth;
-  el.classList.add('new');
+  if (text) {
+    el.textContent = text;
+    el.classList.remove('new');
+    void el.offsetWidth;
+    el.classList.add('new');
+  }
+  const ref = $('ref-note');
+  if (note) {
+    $('ref-text').textContent = note;
+    ref.classList.add('show');
+    ref.classList.remove('new');
+    void ref.offsetWidth;
+    ref.classList.add('new');
+  } else {
+    ref.classList.remove('show');
+  }
 }
 
-function stamp(reason) {
-  const el = $('stamp');
-  $('stamp-reason').textContent = 'REFEREE: ' + reason;
-  el.classList.remove('show');
-  void el.offsetWidth;
-  el.classList.add('show');
+function showStamp(san, note) {
+  $('stamp-try').textContent = 'TRIED: ' + san;
+  $('stamp-note').textContent = note;
+  $('stamp').classList.add('show');
+  $('stamp').focus({ preventScroll: true });
+}
+
+function hideStamp() {
+  $('stamp').classList.remove('show');
 }
 
 function shake() {
@@ -371,7 +545,7 @@ const angry = (on) => $('bot-face').classList.toggle('angry', on);
 // ---------- Game over ----------
 
 const END_TEXT = {
-  won: ['YOU WIN', 'Checkmate. The bot is already blaming the referee.'],
+  won: ['YOU WIN', 'Checkmate. The bot says your move was illegal. The referee says you won.'],
   lost: ['CHECKMATE', 'The bot got you. Legally, somehow.'],
   resigned: ['RESIGNED', 'The bot will be talking about this for weeks.'],
   draw: {
@@ -384,17 +558,11 @@ const END_TEXT = {
 };
 
 function showEnd() {
-  let entry;
-  if (state.status === 'draw') entry = END_TEXT.draw[state.reason];
-  else entry = END_TEXT[state.status];
+  const entry = state.status === 'draw' ? END_TEXT.draw[state.reason] : END_TEXT[state.status];
   $('end-title').textContent = entry[0];
   $('end-text').textContent = entry[1];
   $('end-card').classList.toggle('boss', state.status === 'boss');
   $('end-overlay').classList.add('show');
-
-  const line = { won: LINES.playerWins, lost: LINES.botWins, boss: LINES.boss, resigned: LINES.botWins }[state.status]
-    || (state.reason === 'stalemate' ? LINES.stalemateYou : LINES.draw);
-  say(pickLine(line));
   angry(state.status === 'won' || state.status === 'boss');
   render();
 }
@@ -420,22 +588,32 @@ $('exit-btn').addEventListener('click', () => {
 
 $('resign-btn').addEventListener('click', () => {
   if (!state || state.status !== 'playing') return;
-  clearTimers();
-  busy = false;
-  state.status = 'resigned';
+  stopEverything();
+  resign(state);
+  say(state.speech, null);
   showEnd();
 });
 
+$('stamp').addEventListener('click', () => { if (waitingForTap) waitingForTap(); });
 $('rematch-btn').addEventListener('click', startGame);
 $('lobby-btn').addEventListener('click', goToLobby);
 
-// Escape closes the promotion picker / drops a selected piece.
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !state) return;
-  $('promo-overlay').classList.remove('show');
-  selected = null;
-  targets = [];
-  render();
+  if (!state) return;
+  if (waitingForTap && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
+    e.preventDefault();
+    waitingForTap();
+    return;
+  }
+  if (e.key === 'Escape') {
+    $('promo-overlay').classList.remove('show');
+    selected = null;
+    targets = [];
+    render();
+  }
 });
+
+// Board size changes (rotating a phone, focus mode): redraw so nothing is misplaced.
+window.addEventListener('resize', () => { if (state && !busy) render(); });
 
 loadSettings();
