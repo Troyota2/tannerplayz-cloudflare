@@ -26,6 +26,7 @@ const BOT = {
     },
     capture: ["{san}. Oh! I took something.", "{san}. Sorry about your {target}."],
     check: ["{san}, check! I think. Yes. Check.", "{san}. That's check, right?"],
+    fakeCheck: ["{san}! That's check! I'm almost sure.", "{san}, check? Check. Yes."],
     hallucinate: {
       stillAlive: ["{san}. Moving my {piece} somewhere safer.", "{san}. My {piece} looked nervous over there."],
       phantomCapture: ["{san}. I took your {target}! Was it okay to do that?", "{san}. Oh nice, your {target} was just sitting there."],
@@ -33,7 +34,6 @@ const BOT = {
       wrongType: ["{san}. Knights go in L-shapes. That was an L.", "{san}. I'm pretty sure that's a {fake}."],
       colorMixup: ["{san}. I took your {target}. Sorry!", "{san}. Got your {target}."],
       blindSpot: ["{san}. The path looked clear to me.", "{san}. Nice open line."],
-      phantomPawn: ["{san}. My pawn made it! I'm so proud of it.", "{san}. Promotion! I love when that happens."],
       castlesAgain: ["{san}. Castling. Safety first.", "{san}. Tucking my king away like the books say."],
       kingCapture: ["{san}. I took your king? Does that mean I won?"],
     },
@@ -42,6 +42,7 @@ const BOT = {
       ignoredCheck: ["Check? Where? Oh. Oh no."],
       illegalMate: ["But I thought that was checkmate?"],
       tooEarly: ["Too early? I didn't know there was a schedule."],
+      givesCheck: ["Oh, I can't check you like that? Sorry."],
     },
     afterVeto: ["Okay, {san} then.", "Fine. {san}. Is that allowed?"],
     accuse: {
@@ -75,6 +76,7 @@ const BOT = {
     },
     capture: ["{san}. Thank you for the donation.", "{san}. Your {target} is mine now."],
     check: ["{san}. Run, little king.", "{san}. Check. Feel the pressure yet?"],
+    fakeCheck: ["{san}. Check. Your king is in serious trouble.", "{san}! Check! Where will you run?"],
     hallucinate: {
       stillAlive: ["{san}. Repositioning my {piece}. Elegant.", "{san}. My {piece} was never in danger."],
       phantomCapture: ["{san}, winning your {target}. Up material, as usual.", "{san}. Free {target}. You really should be more careful."],
@@ -82,7 +84,6 @@ const BOT = {
       wrongType: ["{san}. The {fake} belongs on the outpost.", "{san}. Basic {fake} maneuver."],
       colorMixup: ["{san}. Taking your {target}. You left it hanging.", "{san}. I'll have that {target}, thanks."],
       blindSpot: ["{san}. The file is wide open.", "{san}. Open lines favor the superior player."],
-      phantomPawn: ["{san}. My {file}-pawn has been marching all game. You didn't notice?", "{san}. Promotion. Obviously."],
       castlesAgain: ["{san}. King safety. Grandmaster stuff.", "{san}. Castling. Look it up."],
       kingCapture: ["{san}. I take your king. GG."],
     },
@@ -91,6 +92,7 @@ const BOT = {
       ignoredCheck: ["My king is not in check. Look again. Slowly."],
       illegalMate: ["That was checkmate and everyone in this room knows it."],
       tooEarly: ["That's a perfectly normal opening move. The referee clearly hasn't read theory."],
+      givesCheck: ["That was a completely legal check. I'll be appealing."],
     },
     afterVeto: ["Fine. {san}. Under protest.", "{san}. I'm filing a complaint."],
     accuse: {
@@ -124,6 +126,7 @@ const BOT = {
     },
     capture: ["{san}. YOUR {target} BELONGS TO ME NOW.", "{san}. Consumed."],
     check: ["{san}! CHECK! TREMBLE!", "{san}. Your king fears me. As it should."],
+    fakeCheck: ["{san}! CHECK! YOUR KING CANNOT ESCAPE!", "{san}. Check. I can feel your king shaking."],
     hallucinate: {
       stillAlive: ["{san}. My {piece} is immortal.", "{san}. You cannot kill what was never in danger."],
       phantomCapture: ["{san}! YOUR {target} IS MINE!", "{san}. I devour your {target}. Delicious."],
@@ -131,7 +134,6 @@ const BOT = {
       wrongType: ["{san}. Behold my {fake}.", "{san}. The {fake} leaps where it pleases."],
       colorMixup: ["{san}. Your {target} has been eliminated.", "{san}. I take your {target}. Mercilessly."],
       blindSpot: ["{san}. Nothing stands in my way. Literally nothing.", "{san}. The path is clear. The path is always clear."],
-      phantomPawn: ["{san}. My pawn has ASCENDED.", "{san}. From humble pawn to mighty {piece}. A beautiful journey."],
       castlesAgain: ["{san}. The king retreats to his fortress.", "{san}. Castling. A sacred ritual."],
       kingCapture: ["{san}. YOUR KING HAS FALLEN. I AM VICTORIOUS."],
     },
@@ -140,6 +142,7 @@ const BOT = {
       ignoredCheck: ["My king fears nothing! Check is a state of mind!"],
       illegalMate: ["THAT WAS CHECKMATE. I SAW IT IN A VISION."],
       tooEarly: ["You cannot rush prophecy. Apparently."],
+      givesCheck: ["MY CHECK WAS PURE! THE REFEREE FEARS MY POWER!"],
     },
     afterVeto: ["Fine. {san}. For now.", "{san}. The referee will be dealt with."],
     accuse: {
@@ -171,8 +174,8 @@ const REF = {
     "{sq}?! Your {target} left {sq} last move. It's on {real}. It just took... nothing. You lost nothing.",
   ],
   forgotMoved: [
-    "Its {piece} is on {real}. It moved a {piece} from {sq} anyway. There are TWO now. Where did the second one come from?!",
-    "It forgot its {piece} already left {sq}. So now there's a new one on {to}. That's not how this works.",
+    "Its {piece} is on {real}. It moved a {piece} from {sq}. There's nothing on {sq}! It just... teleported to {to}.",
+    "Where did its {piece} go?! It was on {real}! It thinks it was on {sq}! Now it's on {to}!",
   ],
   wrongType: [
     "That is a {piece}. It just moved like a {fake}. And it called it a {fake}. It is so confident.",
@@ -186,10 +189,6 @@ const REF = {
     "Its {piece} just went straight THROUGH the {blocker} on {sq}. Like it wasn't even there.",
     "There's a {blocker} on {sq}! Its {piece} went right through it!",
   ],
-  phantomPawn: [
-    "What pawn?! There is no pawn on {sq}! There was never a pawn on {sq}! And now there's a {piece} on {to}.",
-    "It promoted. A pawn. From {sq}. There is no pawn on {sq}. New {piece} on {to}. Incredible.",
-  ],
   castlesAgain: [
     "It castled. {why} It castled anyway.",
     "Castling? Now? {why} It doesn't care.",
@@ -198,11 +197,10 @@ const REF = {
   tried: {
     stillAlive: "move the {piece} you captured on {sq} to {to}",
     phantomCapture: "take your {target} on {sq}, but your {target} already left for {real}",
-    forgotMoved: "move a second {piece} from {sq}, where it used to be",
+    forgotMoved: "move its {piece} from {sq}, but that {piece} is really on {real}",
     wrongType: "move its {piece} from {sq} to {to} like a {fake}",
     colorMixup: "take its own {target} on {sq}",
     blindSpot: "move its {piece} through the {blocker} on {sq}",
-    phantomPawn: "promote a pawn that doesn't exist, on {to}",
     castlesAgain: "castle. {why}",
     kingCapture: "capture your king on {sq}",
   },
@@ -211,11 +209,14 @@ const REF = {
     ignoredCheck: ["Its king is in CHECK and it just... ignored it. Not allowed.", "It left its own king in check. Denied."],
     illegalMate: ["It tried to checkmate you with THAT? Absolutely not.", "No. You do not get to win with an illegal move. Denied."],
     tooEarly: ["Way too early in the game for this. Denied.", "We're barely out of the opening. Denied."],
+    givesCheck: ["It tried to put you in check with an ILLEGAL move. Absolutely not.", "No illegal checks. Denied."],
   },
   accuse: {
     resurrected: ["It says your {piece} is dead. It isn't. It 'captured' it on {sq}, but your {piece} was on {from} the whole time. Your move is legal."],
     stale: ["Your {piece} left {old} a move ago. It hasn't noticed. Your move is legal."],
   },
+  // Added when the bot claims check but it isn't (real checks from hallucinations get vetoed).
+  fakeCheck: ["Also, that's not check.", "And no, your king is not in check.", "It says check. It is not check."],
   mateDenial: ["It's checkmate. It is not taking it well. You win.", "That is checkmate. It's in denial. You win."],
 };
 

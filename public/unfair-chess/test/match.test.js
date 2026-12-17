@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, realSteps, resign } from '../src/match.js';
+import { createMatch, playerMove, botMove, movesFrom, movablePieces, isPlayerTurn, realSteps, resign, LEVELS } from '../src/match.js';
 import { botLine, refLine, vetoNote, BOT_LINES, REF_LINES } from '../src/lines.js';
 import { applyPlan } from '../src/hallucinate.js';
 import { fenToBoard } from '../src/board.js';
@@ -117,13 +117,20 @@ test('still alive: after you capture, the dead piece moves away and you keep you
 
 test('veto: the blocked try is saved with what it tried, then a real move', () => {
   let found = null;
-  for (let seed = 1; seed < 300 && !found; seed++) {
+  const rng = mulberry32(3);
+  for (let g = 0; g < 20 && !found; g++) {
     const s = createMatch({ playerColor: 'w', level: 'hallucination' });
-    playerMove(s, { from: 'e2', to: 'e4' }, never);
-    const p = botMove(s, mulberry32(seed));
-    if (p.veto) found = p;
+    for (let n = 0; n < 80 && s.status === 'playing' && !found; n++) {
+      if (isPlayerTurn(s)) {
+        const moves = new Chess(s.fen, { skipValidation: true }).moves({ verbose: true });
+        playerMove(s, moves[Math.floor(rng() * moves.length)], never);
+      } else {
+        const p = botMove(s, rng);
+        if (p.veto) found = p;
+      }
+    }
   }
-  assert.ok(found, 'some opening veto');
+  assert.ok(found, 'a veto happens within a few games');
   assert.ok(found.veto.note.startsWith('It tried to'), found.veto.note);
   assert.ok(found.veto.speech && found.veto.san);
   assert.equal(found.kind, 'real');
@@ -141,8 +148,8 @@ test('lines: every level has every key, and placeholders fill', () => {
   for (const lvl of Object.keys(BOT_LINES)) assert.deepEqual(Object.keys(BOT_LINES[lvl]).sort(), keys, lvl);
   assert.match(botLine('overconfident', 'hallucinate.stillAlive', { san: 'Nf5', piece: 'knight' }), /Nf5/);
   assert.doesNotMatch(refLine('blindSpot', { piece: 'queen', blocker: 'pawn', sq: 'd7', to: 'd5' }), /\{/);
-  assert.match(vetoNote('phantomPawn', 'tooEarly', { to: 'c1' }), /^It tried to promote a pawn that doesn't exist, on c1\./);
-  for (const k of ['stillAlive', 'phantomCapture', 'forgotMoved', 'wrongType', 'colorMixup', 'blindSpot', 'phantomPawn', 'castlesAgain']) {
+  assert.match(vetoNote('forgotMoved', 'givesCheck', { piece: 'bishop', sq: 'c8', real: 'g4' }), /^It tried to move its bishop from c8, but that bishop is really on g4\./);
+  for (const k of ['stillAlive', 'phantomCapture', 'forgotMoved', 'wrongType', 'colorMixup', 'blindSpot', 'castlesAgain']) {
     assert.ok(REF_LINES[k] && REF_LINES.tried[k], k);
   }
 });
@@ -154,6 +161,7 @@ test('fuzz: 60 random games end cleanly, every ply replays exactly from its step
   const kinds = {};
   for (let g = 0; g < 60; g++) {
     const s = createMatch({ level: levels[g % 3], playerColor: g % 2 ? 'w' : 'b' });
+    let cheat = 0;
     for (let n = 0; n < 160 && s.status === 'playing'; n++) {
       let ply;
       if (isPlayerTurn(s)) {
@@ -164,6 +172,12 @@ test('fuzz: 60 random games end cleanly, every ply replays exactly from its step
       }
       assert.ok(ply, 'a move happened: ' + s.fen);
       kinds[ply.kind] = (kinds[ply.kind] || 0) + 1;
+      if (ply.by === 'bot' && ply.kind !== 'real') {
+        const mat = (f) => { let v = 0; for (const p of Object.values(fenToBoard(f))) v += (p.color === s.botColor ? 1 : -1) * ({ p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }[p.type]); return v; };
+        cheat += mat(ply.fenAfter) - mat(ply.fenBefore);
+        assert.ok(cheat <= LEVELS[s.level].budget, `cheats netted ${cheat} > budget ${LEVELS[s.level].budget}`);
+        assert.ok(!new Chess(ply.fenAfter, { skipValidation: true }).isCheck(), 'cheats never give real check');
+      }
       const rebuilt = applyPlan(fenToBoard(ply.fenBefore), ply.steps);
       assert.deepEqual(rebuilt, fenToBoard(ply.fenAfter), `${ply.kind} ${ply.san}`);
       for (const t of [ply.speech, ply.note, ply.veto && ply.veto.speech, ply.veto && ply.veto.note]) {
@@ -177,4 +191,5 @@ test('fuzz: 60 random games end cleanly, every ply replays exactly from its step
   console.log('  endings', JSON.stringify(tally));
   console.log('  move kinds', JSON.stringify(kinds));
   assert.ok(Object.keys(kinds).length >= 7, 'most hallucination kinds show up');
+  assert.ok(!kinds.phantomPawn, 'phantom pawns are gone');
 });

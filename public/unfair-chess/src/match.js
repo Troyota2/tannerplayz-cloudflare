@@ -46,6 +46,7 @@ export function createMatch({ level = 'confused', playerColor = 'w', fen } = {})
       deadYours: [],   // your pieces it thinks it captured: { sq (where it really is now), type, claimSq }
       botTrail: [],    // its recent moves { from, to, type }, newest last
       lastPlayer: null,
+      budget: LEVELS[level].budget, // SECRET cheat budget (see bot.js)
     },
     speech: null,      // latest bot line
     note: null,        // latest referee note
@@ -156,7 +157,7 @@ export function botMove(state, rng = Math.random) {
   if (state.status !== 'playing' || state.fen.split(' ')[1] !== state.botColor) return null;
   const fenBefore = state.fen;
   const mem = state.memory;
-  const { fen, events } = botTurn({ fen: fenBefore, lastPlayer: mem.lastPlayer, botTrail: mem.botTrail }, state.level, rng);
+  const { fen, events } = botTurn({ fen: fenBefore, lastPlayer: mem.lastPlayer, botTrail: mem.botTrail, budget: mem.budget }, state.level, rng);
 
   const ply = { by: 'bot', fenBefore, fenAfter: fen, speech: null, note: null, veto: null, phantomTook: null };
   const vetoEv = events.find((e) => e.type === 'veto');
@@ -184,11 +185,14 @@ export function botMove(state, rng = Math.random) {
 
   if (hall) {
     const c = hall.cand;
-    const check = new Chess(fen, { skipValidation: true }).isCheck() ? '+' : '';
-    Object.assign(ply, { san: c.san + check, kind: c.kind, steps: c.steps, from: c.from, to: c.to, aimed: !!c.aimed });
-    const vars = { ...c.vars, san: c.san + check, piece: NAMES[c.claimed], target: c.target ? NAMES[c.target] : '', fake: c.vars.fake, file: c.to[0] };
-    ply.speech = botLine(state.level, 'hallucinate.' + c.kind, vars, rng);
-    ply.note = refLine(c.kind, c.vars, rng);
+    // Real checks are vetoed, so a "+" here means it only THINKS it's check.
+    const plus = c.fakeCheck ? '+' : '';
+    Object.assign(ply, { san: c.san + plus, kind: c.kind, steps: c.steps, from: c.from, to: c.to, aimed: !!c.aimed, fakeCheck: !!c.fakeCheck });
+    const vars = { ...c.vars, san: c.san + plus, piece: NAMES[c.claimed], target: c.target ? NAMES[c.target] : '', fake: c.vars.fake, file: c.to[0] };
+    ply.speech = botLine(state.level, c.fakeCheck ? 'fakeCheck' : 'hallucinate.' + c.kind, vars, rng);
+    ply.note = refLine(c.kind, c.vars, rng) + (c.fakeCheck ? ' ' + refLine('fakeCheck', c.vars, rng) : '');
+    // Secret budget: gains use it up, losses earn it back (never above the level's cap).
+    mem.budget = Math.min(LEVELS[state.level].budget, mem.budget - (hall.gain || 0));
     if (c.kind === 'phantomCapture') {
       ply.phantomTook = c.phantomTook;
       state.phantomTook.push(c.phantomTook);
