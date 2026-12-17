@@ -8,11 +8,11 @@
 //   kind            what it wrongly believes                 what really happens
 //   stillAlive      the piece you just took is still there   it moves that piece from where it died (piece saved)
 //   phantomCapture  your piece is still on its old square    a copy of your piece appears there and gets "captured"
-//   forgotMoved     its piece is still on its old square     it moves it from there (now it has two)
+//   forgotMoved     its piece is still where it USED to be   it moves it from there: the real piece vanishes
+//                                                            and slides out from the remembered square (can hang it)
 //   wrongType       its bishop is a knight (etc.)            the piece moves like the wrong type
 //   colorMixup      its own piece is yours                   it captures its own piece
 //   blindSpot       nothing is in the way                    a piece slides through other pieces
-//   phantomPawn     it has a pawn about to promote           a new queen (or knight) appears on the last rank
 //   castlesAgain    it hasn't castled yet                    king (and rook, if there) jump to castled squares
 //   kingCapture     your king is just another piece          (always vetoed by the referee)
 //
@@ -24,6 +24,7 @@
 //        ghost = the piece starts from a square it isn't really on (that square keeps its real occupant)
 //        arc   = hops over the board (knight-like / castling) instead of sliding
 import { Chess } from 'chess.js';
+import { findBestMove } from './engine.js';
 import { fenToBoard, boardToFen, sqToXY, xyToSq, recomputeCastling, VALUES, FILES } from './board.js';
 
 export const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -39,6 +40,13 @@ const RAYS = {
   b: [[1, 1], [1, -1], [-1, 1], [-1, -1]],
 };
 RAYS.q = [...RAYS.r, ...RAYS.b];
+
+// Where each piece starts (what it "remembers" if it forgets a piece moved).
+const HOME = {
+  w: { r: ['a1', 'h1'], n: ['b1', 'g1'], b: ['c1', 'f1'], q: ['d1'] },
+  b: { r: ['a8', 'h8'], n: ['b8', 'g8'], b: ['c8', 'f8'], q: ['d8'] },
+};
+const squareColor = (sq) => (FILES.indexOf(sq[0]) + Number(sq[1])) % 2;
 
 // What it mixes each piece up with.
 const CONFUSED_WITH = { b: ['n'], n: ['b'], r: ['b'], q: ['n'] };
@@ -155,7 +163,7 @@ export function generateHallucinations(ctx) {
   const legal = new Set(chess.moves({ verbose: true }).map((m) => m.from + m.to));
   const out = {
     stillAlive: [], phantomCapture: [], forgotMoved: [], wrongType: [],
-    colorMixup: [], blindSpot: [], phantomPawn: [], castlesAgain: [], kingCapture: [],
+    colorMixup: [], blindSpot: [], castlesAgain: [], kingCapture: [],
   };
   const mine = Object.keys(board).filter((sq) => board[sq].color === bot);
   const yourKing = (sq) => board[sq] && board[sq].color === you && board[sq].type === 'k';
@@ -205,20 +213,33 @@ export function generateHallucinations(ctx) {
     }
   }
 
-  // 3. forgotMoved: it thinks a piece it already moved is still on its old square.
-  for (const trail of botTrail) {
-    const { from: O, to: N, type } = trail;
-    if (type === 'k' || board[O]) continue;
+  // 3. forgotMoved: it thinks one of its pieces is still where it used to be (a square it
+  //    recently left, or the piece's starting square). It moves it from THERE: the real
+  //    piece vanishes from where it actually is and slides out from the remembered square.
+  const beliefs = [];
+  for (const { from: O, to: N, type } of botTrail) beliefs.push({ O, N, type });
+  for (const N of mine) {
+    const type = board[N].type;
+    for (const O of HOME[bot][type] || []) {
+      if (O === N || (type === 'b' && squareColor(O) !== squareColor(N))) continue;
+      beliefs.push({ O, N, type });
+    }
+  }
+  const seenBelief = new Set();
+  for (const { O, N, type } of beliefs) {
+    if (type === 'k' || board[O] || seenBelief.has(O + N)) continue;
     if (!board[N] || board[N].color !== bot || board[N].type !== type) continue;
+    seenBelief.add(O + N);
     const belief = { ...board, [O]: { type, color: bot } };
+    delete belief[N];
     for (const t of cleanTargets(belief, O, type, bot)) {
       const target = board[t.to];
       if (t.to === N || (target && target.color === bot) || yourKing(t.to)) continue;
       out.forgotMoved.push({
         kind: 'forgotMoved', from: O, to: t.to, piece: type, claimed: type, target: target ? target.type : null,
         san: sanFor(type, O, t.to, !!target, type === 'p' && isLastRank(t.to, bot) ? 'q' : null),
-        steps: [moveStep(O, t.to, type, { ghost: true })],
-        note: `Its ${NAMES[type]} left ${O} already. Now it has two.`,
+        steps: [{ type: 'remove', sq: N }, moveStep(O, t.to, type, { ghost: true })],
+        note: `Its ${NAMES[type]} was on ${N}, not ${O}. It teleported to ${t.to}.`,
         vars: { piece: NAMES[type], sq: O, real: N, to: t.to },
       });
     }
@@ -273,26 +294,6 @@ export function generateHallucinations(ctx) {
     }
   }
 
-  // 7. phantomPawn: a pawn it never had "promotes".
-  const lastRank = bot === 'w' ? '8' : '1';
-  const pawnRank = bot === 'w' ? '7' : '2';
-  for (const f of FILES) {
-    const sq = f + lastRank;
-    const target = board[sq];
-    if (target && (target.color === bot || target.type === 'k')) continue;
-    for (const promo of ['q', 'n']) {
-      const capture = !!target;
-      const fromFile = capture ? (f === 'a' ? 'b' : FILES[FILES.indexOf(f) - 1]) : f;
-      out.phantomPawn.push({
-        kind: 'phantomPawn', from: null, to: sq, piece: promo, claimed: 'p', target: target ? target.type : null,
-        san: (capture ? fromFile + 'x' : '') + sq + '=' + promo.toUpperCase(),
-        steps: [...(capture ? [{ type: 'remove', sq }] : []), { type: 'appear', sq, piece: { type: promo, color: bot }, drop: true }],
-        note: `There was no pawn on ${fromFile}${pawnRank}. A ${NAMES[promo]} appeared on ${sq}.`,
-        vars: { piece: NAMES[promo], sq: fromFile + pawnRank, to: sq },
-      });
-    }
-  }
-
   // 8. castlesAgain: castles when it can't (already castled / moved / pieces in the way).
   const home = bot === 'w' ? '1' : '8';
   const kingSq = mine.find((sq) => board[sq].type === 'k');
@@ -330,7 +331,7 @@ export const GRACE_MAX_GAIN = 3; // ...can't gain more than 3 points of material
  *   - captures your king (kingCapture)
  *   - gains more than 3 points in the bot's first 8 moves (tooEarly)
  *   - leaves the bot's own king in check (ignoredCheck)
- *   - checkmates you (illegalMate)
+ *   - checkmates you (illegalMate), or just puts you in check (givesCheck)
  * @returns {{ ok, reason, fen }}
  */
 export function referee(fen, cand) {
@@ -346,6 +347,7 @@ export function referee(fen, cand) {
   const kingSq = Object.keys(afterBoard).find((sq) => afterBoard[sq].type === 'k' && afterBoard[sq].color === bot);
   if (!kingSq || chess.isAttacked(kingSq, opp(bot))) return { ok: false, reason: 'ignoredCheck', fen: null };
   if (chess.isCheckmate()) return { ok: false, reason: 'illegalMate', fen: null };
+  if (chess.isCheck()) return { ok: false, reason: 'givesCheck', fen: null };
   return { ok: true, reason: null, fen: after, gain };
 }
 
@@ -359,40 +361,139 @@ function weightedPick(items, weightOf, rng) {
   return items[items.length - 1];
 }
 
+const CENTER_BONUS = (sq) => {
+  const [x, y] = sqToXY(sq);
+  return 3.5 - Math.max(Math.abs(x - 3.5), Math.abs(y - 3.5)); // 0.5 on the edge .. 3 in the middle
+};
+
+/**
+ * What the bot BELIEVES about a hallucination it's about to play (not what's true).
+ * Looks from the landing square with the piece type it THINKS it has, ignoring blockers:
+ *   fakeCheck  it thinks it's giving check (real checks are vetoed, so this is never real)
+ *   threats    how many of your pieces it thinks it's attacking
+ * Also the real facts the secret budget needs:
+ *   gain         material it really gains (+) or loses (-)
+ *   takesReal    it really captures one of your pieces
+ */
+export function annotate(fen, cand) {
+  const bot = fen.split(' ')[1];
+  const before = fenToBoard(fen);
+  const after = applyPlan(before, cand.steps);
+  const gain = materialFor(after, bot) - materialFor(before, bot);
+  const moves = cand.steps.filter((s) => s.type === 'move');
+  const takesReal = moves.some((s) => before[s.to] && before[s.to].color !== bot);
+  let fakeCheck = false;
+  let threats = 0;
+  const main = moves[0];
+  if (main && cand.claimed !== 'k') {
+    for (const t of reach(after, main.to, cand.claimed, bot)) {
+      if (cand.claimed === 'p' && !t.pawnCapture) continue;
+      const p = after[t.to];
+      if (!p || p.color === bot) continue;
+      if (p.type === 'k') fakeCheck = true;
+      else threats++;
+    }
+  }
+  return { ...cand, gain, takesReal, fakeCheck, threats };
+}
+
+/** Does the piece that moved end up attacked by you and not defended (or attacked by something cheaper)? */
+function landsHanging(fen, c) {
+  const bot = fen.split(' ')[1];
+  const you = opp(bot);
+  const move = c.steps.find((s) => s.type === 'move');
+  if (!move) return false;
+  const after = new Chess(fenAfterPlan(fen, c.steps), { skipValidation: true });
+  const attackers = after.attackers(move.to, you);
+  if (!attackers.length) return false;
+  const defended = after.attackers(move.to, bot).length > 0;
+  const value = VALUES[move.promoteTo || move.piece.type];
+  const cheapest = Math.min(...attackers.map((sq) => VALUES[after.get(sq).type] || 0));
+  return !defended || cheapest < value;
+}
+
+/** After this cheat, could you checkmate it in one move? (Those are skipped: winning because
+ *  the bot opened up its own king isn't a fun win.) */
+export function allowsMateIn1(fen, c) {
+  const chess = new Chess(fenAfterPlan(fen, c.steps), { skipValidation: true });
+  for (const m of chess.moves({ verbose: true })) {
+    if (!m.san.includes('+')) continue; // only checks can mate
+    chess.move(m);
+    const mate = chess.isCheckmate();
+    chess.undo();
+    if (mate) return true;
+  }
+  return false;
+}
+
+/** Could you force checkmate within a few moves after this cheat? (Castling into an open
+ *  file, for example.) Checked only for the cheat it's about to play, to stay fast. */
+export function walksIntoMate(fen, c) {
+  const { score } = findBestMove(fenAfterPlan(fen, c.steps), { depth: 3, margin: 0 });
+  return score > 50000; // engine mate scores are ~100000
+}
+
+/** How good the bot THINKS a move is: check! threats! the center! (It never checks if it hangs.) */
+function beliefScore(c, rng) {
+  return (c.fakeCheck ? 6 : 0) + Math.min(c.threats, 3) * 2 + (c.to ? CENTER_BONUS(c.to) : 0) + rng() * 2;
+}
+
 /**
  * Choose the hallucination to try.
- * @param {object} level  { kinds: {kind: weight}, aim: 0..1 }
- * @param {function} scoreFor  (fenAfter) -> score for the bot (higher = better for it); used when aiming
- * First a kind is picked by weight (so the bot stays varied). Then:
- *   - "aimed" (chance = level.aim): the candidate the bot's engine likes best, among ones the referee allows
- *   - otherwise a pure delusion: any candidate at random, good or bad (the referee may veto it)
+ * @param {object} level   { kinds: {kind: weight}, aim, careful, sharp, greedy (all 0..1) }
+ * @param {object} opts    { budget }  secret cheat budget: the most material this cheat may gain
+ * A kind is picked by weight (so the bot stays varied), then:
+ *   - "aimed" (chance = level.aim): the move the bot BELIEVES is best (fake checks, fake
+ *     threats, central squares). Aimed cheats never capture your real pieces, and are
+ *     always ones the referee allows.
+ *   - otherwise a pure delusion: anything of that kind at random (the referee may veto it).
+ * Cheats that would gain more than the budget, or hand you a mate in 1, are quietly
+ * skipped. Returns null if nothing fits.
  */
-export function pickHallucination(ctx, level, rng = Math.random, scoreFor = null) {
+export function pickHallucination(ctx, level, rng = Math.random, { budget = Infinity } = {}) {
   const all = generateHallucinations(ctx);
-  const kinds = Object.keys(level.kinds).filter((k) => all[k] && all[k].length > 0 && level.kinds[k] > 0);
-  if (kinds.length === 0) return null;
+  let kinds = Object.keys(level.kinds).filter((k) => all[k] && all[k].length > 0 && level.kinds[k] > 0);
   // Right after you capture, "still alive" is the most natural thing for it to believe.
   const weight = (k) => level.kinds[k] * (k === 'stillAlive' ? 3 : 1);
-  const kind = weightedPick(kinds, weight, rng);
-  const list = all[kind];
-
-  if (scoreFor && rng() < level.aim) {
-    // Look at up to 10 random candidates of this kind and keep the best allowed one.
-    const sample = [...list].sort(() => rng() - 0.5).slice(0, 10);
-    let best = null;
-    for (const c of sample) {
-      const v = referee(ctx.fen, c);
-      if (!v.ok) continue;
-      const score = scoreFor(v.fen);
-      if (!best || score > best.score) best = { cand: c, score };
+  for (let tries = 0; tries < 3 && kinds.length; tries++) {
+    const kind = weightedPick(kinds, weight, rng);
+    kinds = kinds.filter((k) => k !== kind);
+    // Look at a random sample (keeps it fast) and drop anything over budget.
+    const sample = [...all[kind]].sort(() => rng() - 0.5).slice(0, 24)
+      .map((c) => ({ ...annotate(ctx.fen, c), legal: referee(ctx.fen, c).ok }))
+      // Mate checks only make sense on positions the referee would allow (a vetoed try can
+      // leave its own king capturable, which the engine can't analyze). Vetoed tries stay in:
+      // you'll see the VETOED card.
+      .filter((c) => c.gain <= budget && (!c.legal || !allowsMateIn1(ctx.fen, c)));
+    if (!sample.length) continue;
+    const aim = rng() < level.aim;
+    const careful = rng() < (level.careful || 0);
+    let pool = sample;
+    if (aim) {
+      // Aimed cheats go for position: no captures of your real pieces, except now and then
+      // (chance = level.greedy) on the harder levels. The secret budget still applies.
+      const greedy = rng() < (level.greedy || 0);
+      let aimed = sample.filter((c) => (greedy || !c.takesReal) && c.legal);
+      // Sometimes it's careful not to leave the piece it moved hanging (chance = level.careful).
+      if (careful) {
+        const safe = aimed.filter((c) => !landsHanging(ctx.fen, c));
+        if (safe.length) aimed = safe;
+      }
+      if (aimed.length) {
+        // sharp = how much the REAL position counts, next to what it believes (0 = pure delusion).
+        // Real quality comes from a quick engine look; aimed cheats never capture, so it's positional.
+        const sharp = level.sharp || 0;
+        const realScore = (c) => (sharp ? -findBestMove(fenAfterPlan(ctx.fen, c.steps), { depth: 1, margin: 0, quiesce: true }).score / 100 : 0);
+        pool = aimed
+          .map((c) => ({ c, s: beliefScore(c, rng) * (1 - sharp) + realScore(c) * 4 * sharp }))
+          .sort((a, b) => b.s - a.s)
+          .map((x) => ({ ...x.c, aimed: true }));
+      }
+    } else {
+      pool = [...sample].sort(() => rng() - 0.5);
     }
-    if (best) return { ...best.cand, aimed: true };
+    // Take the first one that doesn't walk into a forced mate (look at most at 3).
+    for (const c of pool.slice(0, 3)) if (!c.legal || !walksIntoMate(ctx.fen, c)) return c;
   }
-  if (kind === 'phantomPawn') {
-    // Mostly queens; a knight now and then.
-    const type = rng() < 0.8 ? 'q' : 'n';
-    const pool = list.filter((c) => c.piece === type);
-    if (pool.length) return pool[Math.floor(rng() * pool.length)];
-  }
-  return list[Math.floor(rng() * list.length)];
+  return null;
 }

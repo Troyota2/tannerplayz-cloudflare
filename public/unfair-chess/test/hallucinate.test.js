@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { generateHallucinations, applyPlan, fenAfterPlan, referee, pickHallucination, reach } from '../src/hallucinate.js';
+import { generateHallucinations, applyPlan, fenAfterPlan, referee, pickHallucination, reach, annotate } from '../src/hallucinate.js';
 import { fenToBoard } from '../src/board.js';
 
 const after = (fen, cand) => fenToBoard(fenAfterPlan(fen, cand.steps));
@@ -33,13 +33,23 @@ test('phantomCapture: bishop "takes" your knight where it used to be, you lose n
   assert.equal(c.steps[0].phantom, true);
 });
 
-test('forgotMoved: bishop that went c8-g4 moves from c8 again, now there are two', () => {
+test('forgotMoved: bishop that went c8-g4 "moves from c8": it vanishes from g4 and lands on e6', () => {
   const fen = '4k3/8/8/8/6b1/8/8/4K3 b - - 0 20';
   const all = generateHallucinations({ fen, botTrail: [{ from: 'c8', to: 'g4', type: 'b' }] });
-  const c = find(all.forgotMoved, (x) => x.to === 'e6');
+  const c = find(all.forgotMoved, (x) => x.from === 'c8' && x.to === 'e6');
   assert.equal(c.san, 'Be6');
+  assert.deepEqual(c.steps[0], { type: 'remove', sq: 'g4' });
   const b = after(fen, c);
-  assert.ok(b.g4 && b.e6 && b.g4.type === 'b' && b.e6.type === 'b');
+  assert.equal(b.g4, undefined, 'gone from where it really was');
+  assert.deepEqual(b.e6, { type: 'b', color: 'b' });
+  assert.equal(Object.values(b).filter((p) => p.type === 'b').length, 1, 'still only one bishop');
+  assert.equal(all.forgotMoved.filter((x) => x.from === 'c8' && x.to === 'e6').length, 1, 'trail + home square not doubled');
+});
+
+test('forgotMoved: also "remembers" pieces on their starting squares', () => {
+  const fen = 'rnbqk2r/pppp1ppp/5n2/4p3/1b2P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 4'; // bishop went f8 -> b4
+  const c = find(generateHallucinations({ fen }).forgotMoved, (x) => x.from === 'f8');
+  assert.equal(c.vars.real, 'b4');
 });
 
 test('wrongType: the bishop on c8 moves like a knight and is called a knight', () => {
@@ -66,17 +76,6 @@ test('blindSpot: queen slides through its own pawn, note names the pawn', () => 
   assert.match(c.note, /pawn on d7/);
 });
 
-test('phantomPawn: a queen appears on the last rank with promotion notation', () => {
-  const fen = '4k3/8/8/8/8/8/8/R3K3 b - - 0 20';
-  const all = generateHallucinations({ fen });
-  const empty = find(all.phantomPawn, (x) => x.to === 'c1' && x.piece === 'q');
-  assert.equal(empty.san, 'c1=Q');
-  const cap = find(all.phantomPawn, (x) => x.to === 'a1' && x.piece === 'q');
-  assert.equal(cap.san, 'bxa1=Q');
-  assert.deepEqual(after(fen, cap).a1, { type: 'q', color: 'b' });
-  assert.ok(!all.phantomPawn.some((x) => x.to === 'e1'), 'never on the king');
-});
-
 test('castlesAgain: king that already moved "castles" anyway', () => {
   const fen = '5k1r/8/8/8/8/8/8/4K3 b - - 0 20';
   const c = find(generateHallucinations({ fen }).castlesAgain, (x) => x.san === 'O-O');
@@ -93,34 +92,61 @@ test('referee: vetoes capturing the king', () => {
 });
 
 test('referee: too much material in the first 8 moves is vetoed, fine later', () => {
-  const early = '4k3/8/8/8/8/8/8/R3K3 b - - 0 3';
-  const late = '4k3/8/8/8/8/8/8/R3K3 b - - 0 20';
-  const q = (fen) => generateHallucinations({ fen }).phantomPawn.find((x) => x.to === 'c1' && x.piece === 'q');
-  assert.equal(referee(early, q(early)).reason, 'tooEarly');
-  assert.equal(referee(late, q(late)).ok, true);
+  // You took its queen on d4; "still alive" would give it all 9 points back.
+  const mk = (n) => {
+    const fen = `4k3/8/8/8/3P4/8/8/4K3 b - - 0 ${n}`;
+    const lp = { from: 'e3', to: 'd4', piece: 'p', captured: 'q', fenBefore: `4k3/8/8/8/3q4/4P3/8/4K3 w - - 0 ${n}` };
+    return [fen, generateHallucinations({ fen, lastPlayer: lp }).stillAlive.find((x) => x.to === 'a7')];
+  };
+  const [early, c1] = mk(3);
+  const [late, c2] = mk(20);
+  assert.equal(referee(early, c1).reason, 'tooEarly');
+  assert.equal(referee(late, c2).ok, true);
 });
 
 test('referee: ignoring check is vetoed', () => {
-  // Black king in check from the rook on e1; a phantom queen on a1 does nothing about it.
-  const fen = '4k3/8/8/8/8/8/8/2K1R3 b - - 0 20';
-  const c = generateHallucinations({ fen }).phantomPawn.find((x) => x.to === 'a1');
+  // Black king in check from the rook on e1; the bishop moves like a knight instead.
+  const fen = 'b3k3/8/8/8/8/8/8/2K1R3 b - - 0 20';
+  const c = find(generateHallucinations({ fen }).wrongType, (x) => x.from === 'a8');
   assert.equal(referee(fen, c).reason, 'ignoredCheck');
 });
 
-test('referee: a hallucination that checkmates you is vetoed', () => {
-  // White king h1 boxed in by its own pawns; a phantom queen on a1... is mate. Vetoed.
-  const fen = '4k3/8/8/8/8/8/6PP/7K b - - 0 20';
-  const c = generateHallucinations({ fen }).phantomPawn.find((x) => x.to === 'a1' && x.piece === 'q');
+test('referee: an illegal move that checkmates you is vetoed', () => {
+  // Rook slides through its own pawn on a7 to a1: back-rank mate. Vetoed.
+  const fen = 'r3k3/p7/8/8/8/8/6PP/7K b - - 0 20';
+  const c = find(generateHallucinations({ fen }).blindSpot, (x) => x.from === 'a8' && x.to === 'a1');
   assert.equal(referee(fen, c).reason, 'illegalMate');
 });
 
-test('aimed picks only return moves the referee allows', () => {
-  const level = { kinds: { blindSpot: 1 }, aim: 1 };
-  const fen = new Chess().fen().replace(' w ', ' b ');
-  for (let i = 0; i < 20; i++) {
-    const c = pickHallucination({ fen }, level, Math.random, () => Math.random());
-    assert.ok(c.aimed);
-    assert.equal(referee(fen, c).ok, true);
+test('referee: an illegal move that just gives check is vetoed', () => {
+  // Queen slides through its own pawn on d7 to d2, next to your king.
+  const fen = '3qk3/3p4/8/8/8/8/8/3K4 b - - 0 20';
+  const c = find(generateHallucinations({ fen }).blindSpot, (x) => x.from === 'd8' && x.to === 'd2');
+  assert.equal(referee(fen, c).reason, 'givesCheck');
+});
+
+test('annotate: it THINKS it gives check through a blocker (fake check)', () => {
+  // Bishop "is a knight": c8 -> d6... the bishop on d6 looks at h2 through nothing; use rook instead:
+  // Rook on a5 slides through its own pawn on a4 to a3; from a3 it "sees" your king on h3 past your pawn on e3.
+  const fen = '4k3/8/8/r7/p7/4P2K/8/8 b - - 0 20';
+  const c = annotate(fen, find(generateHallucinations({ fen }).blindSpot, (x) => x.from === 'a5' && x.to === 'a3'));
+  assert.equal(referee(fen, c).ok, true, 'not a real check');
+  assert.equal(c.fakeCheck, true);
+  assert.equal(c.gain, 0);
+  assert.equal(c.takesReal, false);
+});
+
+test('aimed picks never capture your real pieces, and respect the budget', () => {
+  const level = { kinds: { blindSpot: 1, wrongType: 1, colorMixup: 1 }, aim: 1 };
+  const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 20';
+  for (let i = 0; i < 40; i++) {
+    const c = pickHallucination({ fen }, level, Math.random, { budget: 0 });
+    if (!c) continue;
+    assert.ok(c.gain <= 0, 'within budget');
+    if (c.aimed) {
+      assert.equal(c.takesReal, false);
+      assert.equal(referee(fen, c).ok, true);
+    }
   }
 });
 
@@ -134,7 +160,7 @@ test('reach: knight pattern and slider jumps', () => {
 
 test('fuzz: every hallucination of every kind keeps both kings and loads in chess.js', () => {
   const rng = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-  const kinds = { stillAlive: 1, phantomCapture: 1, forgotMoved: 1, wrongType: 1, colorMixup: 1, blindSpot: 1, phantomPawn: 1, castlesAgain: 1, kingCapture: 1 };
+  const kinds = { stillAlive: 1, phantomCapture: 1, forgotMoved: 1, wrongType: 1, colorMixup: 1, blindSpot: 1, castlesAgain: 1, kingCapture: 1 };
   let fen = new Chess().fen();
   let lastPlayer = null;
   let applied = 0;

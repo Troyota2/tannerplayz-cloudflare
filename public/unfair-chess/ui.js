@@ -11,11 +11,12 @@ const FILES = 'abcdefgh';
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const BOT_DELAY = 550;  // ms from your move to the bot's move (its search time counts toward this)
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REF_DELAY = 1000; // ms after the bot speaks before the referee's note fades in
 
 // Short tags for the move log.
 const KIND_TAG = {
-  stillAlive: 'STILL ALIVE?', phantomCapture: 'PHANTOM', forgotMoved: 'FORGOT', wrongType: 'WRONG PIECE',
-  colorMixup: 'OWN PIECE', blindSpot: 'BLIND SPOT', phantomPawn: 'NO PAWN', castlesAgain: 'CASTLED AGAIN', kingCapture: 'KING GRAB',
+  stillAlive: 'STILL ALIVE?', phantomCapture: 'PHANTOM', forgotMoved: 'TELEPORT', wrongType: 'WRONG PIECE',
+  colorMixup: 'OWN PIECE', blindSpot: 'BLIND SPOT', castlesAgain: 'CASTLED AGAIN', kingCapture: 'KING GRAB',
 };
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
@@ -28,6 +29,8 @@ let squares = {};        // square name -> its <button>
 let timers = [];         // pending setTimeouts, cleared when leaving a game
 let gameId = 0;          // bumps every new game so old animations/timers know to stop
 let waitingForTap = null; // resolve() of the VETOED card, while it's up
+let refTimer = null;     // pending referee note (shown a beat after the bot's line)
+let voiceOn = true;      // bot text-to-speech (remembered in localStorage 'ucVoice')
 
 const pieceSrc = (color, type) => `./pieces/${color}${type.toUpperCase()}.svg`;
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -40,8 +43,11 @@ function loadSettings() {
     const saved = JSON.parse(localStorage.getItem('ucSettings') || '{}');
     if (LEVELS[saved.level]) settings.level = saved.level;
     if (['w', 'b', 'random'].includes(saved.color)) settings.color = saved.color;
+    voiceOn = localStorage.getItem('ucVoice') !== '0';
   } catch (e) { /* private mode etc. */ }
   showColorChoice();
+  $('voice-btn').setAttribute('aria-pressed', String(voiceOn));
+  if (!('speechSynthesis' in window)) $('voice-btn').hidden = true;
 }
 
 function saveSettings() {
@@ -96,6 +102,8 @@ function stopEverything() {
   hideStamp();
   if (waitingForTap) { waitingForTap(); waitingForTap = null; }
   document.querySelectorAll('.uc-float').forEach((f) => f.remove());
+  clearTimeout(refTimer);
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
 let exitArmed = false;
@@ -501,7 +509,7 @@ async function undoTriedMove(left, fenBefore) {
 
 // ---------- Bot panel + effects ----------
 
-/** Show the bot's line and (optionally) the referee's note. Either can be null. */
+/** Show the bot's line (and speak it), then the referee's note a beat later. Either can be null. */
 function say(text, note) {
   const el = $('bot-speech');
   if (text) {
@@ -509,17 +517,74 @@ function say(text, note) {
     el.classList.remove('new');
     void el.offsetWidth;
     el.classList.add('new');
+    speak(text);
   }
   const ref = $('ref-note');
-  if (note) {
+  clearTimeout(refTimer);
+  ref.classList.remove('show');
+  if (!note) return;
+  // The bot gets the spotlight first; the referee chimes in after.
+  refTimer = setTimeout(() => {
     $('ref-text').textContent = note;
     ref.classList.add('show');
     ref.classList.remove('new');
     void ref.offsetWidth;
     ref.classList.add('new');
-  } else {
-    ref.classList.remove('show');
-  }
+  }, text ? ms(REF_DELAY) : 0);
+}
+
+// ---------- Bot voice (the browser's built-in text-to-speech) ----------
+
+const VOICE_STYLE = { // each level sounds a little different
+  confused: { pitch: 1.35, rate: 1.0 },
+  overconfident: { pitch: 0.85, rate: 0.95 },
+  hallucination: { pitch: 0.55, rate: 0.9 },
+};
+const SPOKEN = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
+
+/** "Nxe5+" -> "Knight takes e5, check". Leaves normal words alone. */
+function notationToWords(text) {
+  return text.replace(/\b(O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?\+?)(?=[\s.,!?:]|$)/g, (san, _m, offset) => {
+    // A bare square ("e5") is a pawn move only as the first word; elsewhere it's just a square.
+    if (/^[a-h][1-8]$/.test(san) && offset > 0) return san;
+    if (san.startsWith('O-O-O')) return 'castles queen side' + (san.endsWith('+') ? ', check' : '');
+    if (san.startsWith('O-O')) return 'castles' + (san.endsWith('+') ? ', check' : '');
+    const m = san.match(/^([KQRBN]?)([a-h]?[1-8]?)(x?)([a-h][1-8])(?:=([QRBN]))?(\+?)$/);
+    if (!m) return san;
+    const [, piece, from, x, to, promo, check] = m;
+    let words = piece ? SPOKEN[piece] : (x ? from : 'pawn');
+    words += x ? ' takes ' : ' to ';
+    words += to;
+    if (promo) words += ', promotes to ' + SPOKEN[promo].toLowerCase();
+    if (check) words += ', check';
+    return words;
+  });
+}
+
+function pickVoice() {
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find((v) => /en[-_]US/i.test(v.lang) && /Google|Samantha|Alex|Daniel/i.test(v.name))
+    || voices.find((v) => /^en/i.test(v.lang)) || null;
+}
+
+function speak(text) {
+  if (!voiceOn || !('speechSynthesis' in window) || !state) return;
+  const synth = window.speechSynthesis;
+  synth.cancel(); // never queue up: the newest line wins
+  const u = new SpeechSynthesisUtterance(notationToWords(text));
+  const style = VOICE_STYLE[state.level] || VOICE_STYLE.overconfident;
+  u.pitch = style.pitch;
+  u.rate = style.rate;
+  const v = pickVoice();
+  if (v) u.voice = v;
+  synth.speak(u);
+}
+
+function setVoice(on) {
+  voiceOn = on;
+  $('voice-btn').setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('ucVoice', on ? '1' : '0'); } catch (e) {}
+  if (!on && 'speechSynthesis' in window) window.speechSynthesis.cancel();
 }
 
 function showStamp(san, note) {
@@ -595,6 +660,7 @@ $('resign-btn').addEventListener('click', () => {
 });
 
 $('stamp').addEventListener('click', () => { if (waitingForTap) waitingForTap(); });
+$('voice-btn').addEventListener('click', () => setVoice(!voiceOn));
 $('rematch-btn').addEventListener('click', startGame);
 $('lobby-btn').addEventListener('click', goToLobby);
 
