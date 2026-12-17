@@ -17,6 +17,7 @@ Static page at tannerplayz.com/unfair-chess/. No server: the bot runs in your br
 | `src/presets.js` | Stalemate-mode positions (the "???" lobby card): each has a mate and a stalemate. |
 | `src/board.js` | FEN <-> plain board object helpers. |
 | `vendor/chess.js` | chess.js 1.4.0, copied from npm. The import map in `index.html` points `'chess.js'` here. |
+| `vendor/espeak.js` | The bot's voice: eSpeak speech engine compiled to JS (meSpeak, GPL; see `vendor/ESPEAK-LICENSE.txt`). Loaded only when the bot first speaks with sound on. |
 | `pieces/` | cburnett piece SVGs (see `pieces/CREDITS.txt`). |
 
 ## Tests

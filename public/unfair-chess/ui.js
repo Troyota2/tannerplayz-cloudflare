@@ -59,7 +59,7 @@ function loadSettings() {
   showColorChoice();
   $('voice-btn').setAttribute('aria-pressed', String(voiceOn));
   fx.setSoundOn(voiceOn);
-  if (!('speechSynthesis' in window)) $('voice-btn').hidden = true;
+  if (voiceOn) setTimeout(() => loadEngine().catch(() => {}), 1500); // warm up the voice in the background
 }
 
 function saveSettings() {
@@ -124,7 +124,7 @@ function stopEverything() {
   if (waitingForTap) { waitingForTap(); waitingForTap = null; }
   document.querySelectorAll('.uc-float').forEach((f) => f.remove());
   clearTimeout(refTimer);
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (playing) { playing.stop(); playing = null; }
   boss = null;
   skipCutscene = null;
   viewPly = null;
@@ -725,13 +725,17 @@ function say(text, note, voice = null, { silent = false } = {}) {
   }, text ? ms(REF_DELAY) : 0);
 }
 
-// ---------- Bot voice (the browser's built-in text-to-speech) ----------
+// ---------- Bot voice (eSpeak, built into the page: vendor/espeak.js) ----------
+// The browser's own text-to-speech kept going silent (Opera ships no voices; Chrome drops
+// lines), so the bot uses eSpeak, a small speech engine compiled to JavaScript. It renders
+// each line to audio inside the page: works in every browser, offline, no API key.
+// The 1.9 MB engine is only downloaded the first time the bot speaks with sound on.
 
-const VOICE_STYLE = { // each level sounds a little different
-  confused: { pitch: 1.35, rate: 1.0 },
-  overconfident: { pitch: 0.85, rate: 0.95 },
-  hallucination: { pitch: 0.55, rate: 0.9 },
-  tanner: { pitch: 0.2, rate: 0.85 },
+const VOICE_STYLE = { // eSpeak settings: pitch 0-99, speed in words per minute
+  confused: { pitch: 72, speed: 170 },
+  overconfident: { pitch: 42, speed: 165 },
+  hallucination: { pitch: 22, speed: 150 },
+  tanner: { pitch: 4, speed: 132, wordgap: 1 },
 };
 const SPOKEN = { K: 'King', Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
 
@@ -754,12 +758,6 @@ function notationToWords(text) {
   });
 }
 
-function pickVoice() {
-  const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => /en[-_]US/i.test(v.lang) && /Google|Samantha|Alex|Daniel/i.test(v.name))
-    || voices.find((v) => /^en/i.test(v.lang)) || null;
-}
-
 /** Roughly how long it takes to read a line (used when the voice is off). */
 const readTime = (text) => Math.min(9000, Math.max(1600, text.length * 55));
 
@@ -768,36 +766,33 @@ function waitForSpeech(max = 9000) {
   return Promise.race([speechDone, wait(max)]);
 }
 
-/** Speak a line. Returns a promise that resolves when it's finished. */
-// Chrome workarounds: (1) keep the current utterance in a variable, or Chrome may throw it
-// away mid-sentence and never fire onend; (2) wait a moment after cancel() before speaking,
-// or the new line can get silently dropped; (3) if the speech engine gets stuck paused, resume it.
-let currentUtterance = null;
-setInterval(() => {
-  if ('speechSynthesis' in window && window.speechSynthesis.paused) window.speechSynthesis.resume();
-}, 1000);
+let engine = null;       // promise of the eSpeak module, loaded on first use
+let playing = null;      // { stop } for the line currently playing
+const loadEngine = () => (engine = engine || import('./vendor/espeak.js').catch((e) => { engine = null; throw e; }));
 
-function speak(text, voice = null) {
-  if (!voiceOn || !('speechSynthesis' in window) || !state) return wait(readTime(text));
-  text = text.replace(/\u0336/g, ''); // strike-through marks from Tanner's glitched text
-  const synth = window.speechSynthesis;
-  synth.cancel(); // never queue up: the newest line wins
-  // Censored swears ("#$%&", "@$$") are read as "bleep".
-  const spoken = notationToWords(text)
-    .replace(/[#$%&@*]+ING/g, ' bleeping ')
-    .replace(/[#$%&@*]+/g, ' bleep ');
-  const u = new SpeechSynthesisUtterance(spoken);
+/** Speak a line. Returns a promise that resolves when it's finished (or failed). */
+async function speak(text, voice = null) {
+  if (!voiceOn || !state) return wait(readTime(text));
+  if (playing) { playing.stop(); playing = null; } // never queue up: the newest line wins
+  const spoken = notationToWords(text.replace(/\u0336/g, '')) // strike-through marks from Tanner's glitches
+    .replace(/[#$%&@*]+ING/g, ' bleeping ')                    // censored swears are read as "bleep"
+    .replace(/[#$%&@*]+/g, ' bleep ')
+    .toLowerCase();                                            // ALL CAPS makes eSpeak spell words out
   const style = VOICE_STYLE[voice || state.level] || VOICE_STYLE.overconfident;
-  u.pitch = style.pitch;
-  u.rate = style.rate;
-  const v = pickVoice();
-  if (v) u.voice = v;
-  currentUtterance = u;
-  return new Promise((resolve) => {
-    const cap = setTimeout(resolve, readTime(text) + 4000); // some browsers never fire onend
-    u.onend = u.onerror = () => { clearTimeout(cap); if (currentUtterance === u) currentUtterance = null; resolve(); };
-    setTimeout(() => { if (currentUtterance === u) synth.speak(u); }, 60);
-  });
+  try {
+    const { renderSpeech } = await loadEngine();
+    const wav = renderSpeech(spoken, { ...style, amplitude: 130 });
+    if (!wav || !voiceOn) return wait(readTime(text));
+    const p = fx.playBuffer(wav);
+    if (!p) return wait(readTime(text));
+    playing = p;
+    await p.done;
+    if (playing === p) playing = null;
+  } catch (e) {
+    // Engine failed to load (offline?): fall back to giving people time to read.
+    console.warn('Bot voice unavailable:', e);
+    return wait(readTime(text));
+  }
 }
 
 function setVoice(on) {
@@ -805,7 +800,8 @@ function setVoice(on) {
   $('voice-btn').setAttribute('aria-pressed', String(on));
   fx.setSoundOn(on); // the speaker button mutes sound effects too
   try { localStorage.setItem('ucVoice', on ? '1' : '0'); } catch (e) {}
-  if (!on && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (!on && playing) { playing.stop(); playing = null; }
+  if (on) loadEngine().catch(() => {});
 }
 
 function showStamp(san, note) {
