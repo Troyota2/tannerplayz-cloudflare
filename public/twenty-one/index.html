@@ -3460,7 +3460,7 @@
     body:has(#screen-game.active) .content-wrapper { padding-top: 14px; }
 
     /* Short windows (half screen, laptops): squeeze the table vertically */
-    @media (min-width: 641px) and (max-height: 1000px) {
+    @media (min-width: 641px) and (max-height: 1000px), (min-width: 1184px) { /* compact layout: short screens, and screens wide enough to scale it up */
         #screen-game.active { gap: 12px; padding-top: 0; }
         .tw-ghost-btn { padding: 8px 14px; }
         .tw-chip { padding: 4px 16px; }
@@ -3536,6 +3536,21 @@
     .tw-scroll-left { left: -6px; }
     .tw-scroll-right { right: -6px; }
     .tw-trump-scroll.can-left .tw-scroll-left, .tw-trump-scroll.can-right .tw-scroll-right { display: flex; }
+
+    /* Bigger screens: your trumps get their own full-width row and wrap onto more rows
+       instead of scrolling sideways; HIT / STAND sit underneath on the right. */
+    @media (min-width: 900px) {
+        .tw-bottom { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; }
+        .tw-trumps { flex: none; }
+        .tw-actions { align-self: flex-end; }
+        .tw-trumps .trump-row { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; min-height: 0; height: auto; }
+        .tw-trump-scroll .tw-scroll-btn { display: none !important; }
+        .tw-trump-scroll .trump-row, .tw-scroller > .trump-row { -webkit-mask-image: none !important; mask-image: none !important; }
+    }
+
+    /* Full-screen mode: the match sits in the middle of the screen. */
+    body.tp-focus:has(#screen-game.active) #game-root { display: flex; flex-direction: column; }
+    body.tp-focus:has(#screen-game.active) #screen-game.active { margin: auto; width: 100%; }
     /* Seats keep "on the table" beside the hand instead of wrapping under it */
     @media (min-width: 641px) {
         .tw-seat { flex-wrap: nowrap; }
@@ -3568,7 +3583,7 @@
     #my-trumps .trump-card-desc { padding-right: 14px; }
 
     /* A little smaller in short windows so it all fits at once */
-    @media (min-width: 641px) and (max-height: 1000px) {
+    @media (min-width: 641px) and (max-height: 1000px), (min-width: 1184px) { /* compact layout: short screens, and screens wide enough to scale it up */
         #screen-game.active { gap: 10px; }
         .tw-topbar { margin-bottom: -2px; }
         .tw-killer { padding: 8px 14px; }
@@ -3633,7 +3648,7 @@
     .card.hidden-card { width: 68px; height: 96px; }
     .flip-card-front, .flip-card-back { font-size: 34px; }
     .hand-row { height: 108px; }
-    @media (min-width: 641px) and (max-height: 1000px) {
+    @media (min-width: 641px) and (max-height: 1000px), (min-width: 1184px) { /* compact layout: short screens, and screens wide enough to scale it up */
         .card { width: 56px; height: 78px; font-size: 27px; }
         .card.hidden-card { width: 54px; height: 76px; font-size: 14px; }
         .flip-card-front, .flip-card-back { font-size: 27px; }
@@ -3655,7 +3670,7 @@
     @media (max-width: 640px) { .hand-row { height: 92px; } }
 
     /* A few more pixels off in short windows so HIT/STAND and trumps sit fully on screen */
-    @media (min-width: 641px) and (max-height: 1000px) {
+    @media (min-width: 641px) and (max-height: 1000px), (min-width: 1184px) { /* compact layout: short screens, and screens wide enough to scale it up */
         #screen-game.active { gap: 8px; }
         .card { width: 52px; height: 72px; font-size: 25px; }
         .card.hidden-card { width: 50px; height: 70px; }

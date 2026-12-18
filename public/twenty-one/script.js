@@ -104,6 +104,40 @@ window.addEventListener('resize', syncGameWidth);
 window.addEventListener('load', syncGameWidth);
 syncGameWidth();
 
+// --- SCREEN-SIZE SCALING ---
+// The match is laid out 1120px wide. On bigger screens it scales up evenly (cards, text,
+// buttons, killer bar) with CSS zoom, up to 2x, as far as it fits both the width and the
+// height of the window. In full-screen mode it also gets centered (see CSS). The scale is
+// re-checked on resize, full-screen toggles and at the start of each round (never mid-hand).
+const GAME_DESIGN_WIDTH = 1120;
+const GAME_MAX_SCALE = 2;
+let gameScale = 1;
+function updateGameScale(shrinkOnly = false) {
+    const screen = document.getElementById('screen-game');
+    if (!screen || !screen.classList.contains('active')) return;
+    const naturalHeight = Math.max(600, screen.offsetHeight); // the match's own height, before zoom
+    const focus = document.body.classList.contains('tp-focus');
+    const pad = focus ? 24 : 64;
+    let scale = Math.min((window.innerWidth - pad) / GAME_DESIGN_WIDTH, (window.innerHeight - pad) / naturalHeight);
+    scale = Math.round(Math.max(1, Math.min(GAME_MAX_SCALE, scale)) * 100) / 100;
+    if (scale === gameScale || (shrinkOnly && scale > gameScale)) return;
+    gameScale = scale;
+    screen.style.zoom = scale === 1 ? '' : String(scale);
+    syncGameWidth();
+}
+window.addEventListener('resize', () => updateGameScale());
+new MutationObserver(() => updateGameScale()).observe(document.body, { attributes: true, attributeFilter: ['class'] }); // full-screen toggles
+// If the match gets taller mid-hand (lots of trumps), shrink right away so it stays on screen.
+// It only grows back at the start of the next round, so it never jumps around mid-hand.
+let gameScaleShrinkTimer = null;
+if (window.ResizeObserver && document.getElementById('screen-game')) {
+    new ResizeObserver(() => {
+        clearTimeout(gameScaleShrinkTimer);
+        gameScaleShrinkTimer = setTimeout(() => updateGameScale(true), 120);
+    }).observe(document.getElementById('screen-game'));
+}
+updateGameScale();
+
 const isTouchDevice = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 const USERNAME_STORAGE_KEY = 'twentyone_last_username';
@@ -335,6 +369,7 @@ function showScreen(name) {
     const current = document.querySelector('.screen.active');
     if (current && current.id !== `screen-${name}`) playSound('screenTransition', { volume: 0.45 });
     setAmbience(name === 'game');
+    if (name === 'game') setTimeout(() => updateGameScale(), 0);
     if (name !== 'game') scheduleTimerSounds(0);
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`).classList.add('active');
@@ -1122,8 +1157,9 @@ function positionTrumpDesc(div) {
     let top = cardRect.top - popRect.height - 6;
     if (top < margin) top = cardRect.bottom + 6;
 
-    trumpDescPopover.style.left = `${left}px`;
-    trumpDescPopover.style.top = `${top}px`;
+    // The popover sits inside the zoomed match screen, so convert screen pixels to its own.
+    trumpDescPopover.style.left = `${left / gameScale}px`;
+    trumpDescPopover.style.top = `${top / gameScale}px`;
 }
 
 function hideTrumpDesc() {
@@ -1433,6 +1469,7 @@ function showTrumpImpactBanner(text) {
 }
 
 function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
+    setTimeout(() => updateGameScale(), 0); // new round: re-fit to the screen
     pendingDealAnimation = false;
     const myToken = dealAnimationToken;
     isDealingCards = true;
@@ -1638,9 +1675,8 @@ function scheduleTransientClassCleanup(el, classNames, durationMs = 1850) {
 }
 
 function spawnParticles(container, xPct, yPct, color, count, cls, riseOnly = false) {
-    const rect = container.getBoundingClientRect();
-    const x = rect.width * xPct;
-    const y = rect.height * yPct;
+    const x = container.clientWidth * xPct;   // the container's own pixels (correct under zoom)
+    const y = container.clientHeight * yPct;
     for (let i = 0; i < count; i++) {
         const p = document.createElement('div');
         p.className = cls;
@@ -1669,7 +1705,7 @@ function playSawIntroSweep(durationMs) {
     if (!marker || !track) return;
     if (sawIntroRAF) cancelAnimationFrame(sawIntroRAF);
 
-    const trackWidth = track.getBoundingClientRect().width;
+    const trackWidth = track.offsetWidth;   // own pixels, correct under zoom
     const maxOffsetPx = trackWidth * 0.28;
     const cycleMs = 1900;
     const rampMs = 350;
