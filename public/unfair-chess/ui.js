@@ -138,7 +138,7 @@ function stopEverything() {
   document.querySelector('.uc-bot-name').textContent = 'THE BOT';
   for (const btn of Object.values(squares)) {
     btn.classList.remove('marked', 'threat', 'threat-piece', 'gone', 'crumbling', 'iced', 'has-ghost');
-    btn.querySelectorAll('.uc-count, .uc-ghost').forEach((e) => e.remove());
+    btn.querySelectorAll('.uc-count, .uc-ghost, .uc-frost').forEach((e) => e.remove());
   }
 }
 
@@ -1003,6 +1003,10 @@ function renderBoss(board = boss.board) {
     } else if (gEl) gEl.remove();
     btn.classList.toggle('has-ghost', !!(ghost && board[sq]));
     btn.classList.toggle('iced', !!(board[sq] && board[sq].frozen));
+    let frost = btn.querySelector('.uc-frost');
+    if (board[sq] && board[sq].frozen) {
+      if (!frost) { frost = document.createElement('span'); frost.className = 'uc-frost'; frost.textContent = '❄'; frost.setAttribute('aria-hidden', 'true'); btn.appendChild(frost); }
+    } else if (frost) frost.remove();
   }
   // Side panel
   const livesLeft = boss.status === 'won' ? 0 : LIVES.length - boss.life + 1;
@@ -1218,7 +1222,7 @@ async function playTannerTurn() {
         $('board').appendChild(tile);
         hideImg(sq);
         btn.classList.remove('crumbling');
-        btn.querySelectorAll('.uc-count, .uc-ghost').forEach((e) => e.remove());
+        btn.querySelectorAll('.uc-count, .uc-ghost, .uc-frost').forEach((e) => e.remove());
         btn.classList.add('gone');
         const spin = (Math.random() - 0.5) * 70;
         tile.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${size * 0.3}px) rotate(${spin * 0.3}deg) scale(.95)`, opacity: 1, offset: 0.25 },

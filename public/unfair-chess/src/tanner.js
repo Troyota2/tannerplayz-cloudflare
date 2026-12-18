@@ -18,7 +18,7 @@
 //    everyone, and anything standing on a rank when it falls goes with it (your king too).
 //  - His frozen pieces are immortal: capture one and it respawns (frozen) as soon as its square
 //    is empty again. An awake piece makes ONE move, then freezes again.
-//  - Your king can't capture Tanner. Lose every piece but your king and you lose the life.
+//  - Lose every piece but your king and you lose the life (no king-vs-king chases).
 //  - The longer a life lasts, the more squares each charge marks (stalling loses).
 //  - Each Tanner turn: 1) fire marked squares  2) he moves  3) awake pieces move,
 //    then maybe a new piece wakes  4) maybe charge.
@@ -188,7 +188,7 @@ export function safeTannerMoves(state) {
     const board = { ...state.board };
     delete board[state.tanner];
     board[to] = { type: 't', color: state.botColor };
-    return !pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to && m.piece !== 'k');
+    return !pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
   });
 }
 
@@ -305,7 +305,7 @@ export function pieceDangerSquares(state) {
  *  Tanner is always allowed (that's a hit, and the board resets). */
 export function playerMoves(state) {
   return pseudoMoves(state, state.playerColor).filter((m) => {
-    if (m.to === state.tanner) return m.piece !== 'k' && !(state.shield > 0); // shield; and your king can't take him
+    if (m.to === state.tanner) return !(state.shield > 0); // spawn shield: can't hit him yet
     const board = { ...state.board };
     delete board[m.from];
     board[m.to] = promote(state.board[m.from], m.to, state.playerColor);
@@ -437,7 +437,7 @@ function chooseTannerMove(state, moves, rng) {
     const board = { ...state.board };
     delete board[state.tanner];
     board[to] = { type: 't', color: state.botColor };
-    const unsafe = pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to && m.piece !== 'k');
+    const unsafe = pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
     const reach = tannerAttacks(board, to, FORMS[nextFormIndex], state.botColor);
     const givesCheck = king && reach.includes(king);
     const boxes = escapes.filter((sq) => reach.includes(sq)).length;

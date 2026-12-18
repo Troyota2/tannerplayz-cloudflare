@@ -51,6 +51,8 @@
     #screen-lobby h1 { font-weight: 900; font-size: clamp(44px, 6vw, 80px); line-height: 1; }
     #screen-lobby h1 span { color: var(--tp-indigo-light); }
     .uc-pitch { max-width: 560px; font-size: 14px; line-height: 1.7; }
+    .uc-credit { max-width: 560px; font-size: 12px; line-height: 1.6; opacity: .75; }
+    .uc-credit a { color: var(--tp-indigo-light); }
     .uc-color-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .uc-label { font-size: 11px; letter-spacing: 2px; color: #a5a8c8; }
     .uc-levels { display: flex; flex-wrap: wrap; gap: 28px; align-items: stretch; padding-top: 36px; }
@@ -242,7 +244,9 @@
     .uc-eyes i { width: 11%; aspect-ratio: 1; border-radius: 50%; background: #fecaca; box-shadow: 0 0 6px 2px #ef4444, 0 0 14px 4px rgba(239, 68, 68, .7); }
     .uc-float.tanner img { filter: drop-shadow(0 0 10px rgba(239, 68, 68, .95)); }
     /* Frozen pieces: grayed out, slightly icy */
-    .uc-sq img.frozen { filter: grayscale(1) brightness(1.5) sepia(.5) hue-rotate(165deg) saturate(2.6) drop-shadow(0 0 3px rgba(224, 242, 254, .95)); opacity: .95; }
+    .uc-sq img.frozen { filter: grayscale(1) brightness(1.9) contrast(.6) drop-shadow(0 0 3px rgba(186, 230, 253, .8)); opacity: .7; }
+    .uc-frost { position: absolute; right: 3%; top: 1%; font: 700 clamp(10px, 1.8vw, 16px)/1 system-ui, sans-serif; color: #e0f2fe;
+        text-shadow: 0 0 3px #0369a1, 0 0 1px #000; pointer-events: none; z-index: 2; }
     /* Awake pieces: color back, orange glow. Waking = their warning turn (pulsing) */
     .uc-sq img.awake { filter: drop-shadow(0 0 6px rgba(249, 115, 22, .95)); }
     .uc-sq img.waking { animation: uc-waking .8s ease-in-out infinite; }
@@ -277,7 +281,7 @@
     .uc-sq img { z-index: 1; }
     .uc-sq.has-ghost img:not(.frozen) { transform: translate(14%, -14%) scale(.8); }
     /* Frozen pieces = ice statues in ice blocks */
-    .uc-sq.iced { background-image: linear-gradient(135deg, rgba(224, 242, 254, .55), rgba(125, 211, 252, .25) 55%, rgba(224, 242, 254, .45)); box-shadow: inset 0 0 0 2px rgba(224, 242, 254, .8), inset 0 0 10px rgba(56, 189, 248, .5); }
+    .uc-sq.iced { background-image: linear-gradient(135deg, rgba(224, 242, 254, .35), rgba(125, 211, 252, .12) 55%, rgba(224, 242, 254, .3)); }
     /* Where Tanner could move next (in his next form) */
     .uc-sq.threat::before, .uc-sq.threat-piece::before { content: ""; position: absolute; inset: 0; background: rgba(239, 68, 68, .22); pointer-events: none; z-index: 1; }
     .uc-sq.threat-piece::before { background: rgba(250, 204, 21, .32); }
@@ -389,6 +393,7 @@
                         <p class="tp-eyebrow">CHESS · VS A BOT THAT CHEATS</p>
                         <h1 class="tp-glow">UNFAIR <span>CHESS</span></h1>
                         <p class="uc-pitch">The bot is extremely confident and extremely wrong. It jumps over pieces, summons new ones and takes its own. A referee blocks the worst of it. Everything else counts.</p>
+                        <p class="uc-credit">Inspired by <a href="https://www.youtube.com/@GothamChess" target="_blank" rel="noopener">GothamChess</a> and his videos and memes about chatbots playing chess (very confidently, very illegally). A fan-made tribute, not affiliated with him.</p>
                     </div>
                     <div class="uc-color-row" role="group" aria-label="Your color">
                         <span class="uc-label">PLAY AS</span>
@@ -505,12 +510,12 @@
                             <div class="uc-boss-row"><span class="uc-label">NEXT MOVE</span><img id="boss-form-img" alt=""><strong id="boss-form"></strong></div>
                             <p class="uc-laser-status" id="laser-status"></p>
                             <ul class="uc-boss-help">
-                                <li>Capture Tanner 3 times to win. Each hit reshuffles the board. He's shielded (blue ring) for your first 2 moves of each round. Your king can't be the one to take him, and if your king is all you have left, you lose the round.</li>
+                                <li>Capture Tanner 3 times to win. Each hit reshuffles the board. He's shielded (blue ring) for your first 2 moves of each round. If your king is all you have left, you lose the round.</li>
                                 <li>Push your pawns: promoting them gets you reinforcements.</li>
                                 <li>He moves like a rook, then a knight, then a bishop, over and over. Red squares = where Tanner can strike next turn. Yellow = where his awake pieces can strike. Half red, half yellow = both.</li>
                                 <li>Your king can be checked: by Tanner, by a crosshair, or by an awake piece. No way out = you lose the life.</li>
                                 <li>Crosshairs fire right after your move. Step off them, or <b>check Tanner</b> with any piece (your king counts) to make them fizzle.</li>
-                                <li>Ice-blue pieces are frozen and immortal: capture one and it comes back when its square is empty. A glowing orange one is awake: it makes ONE move next turn, then freezes again.</li>
+                                <li>Gray pieces with a ❄ are frozen: they never move, but they're immortal. Capture one and it comes back when its square is empty. A glowing orange one is awake: it makes ONE move next turn, then freezes again.</li>
                                 <li>Late in a round the board collapses from YOUR side, one rank at a time. The doomed rank cracks and shows a countdown (3, 2, 1) first. Everything still on it falls, your king included. Go to him.</li>
                             </ul>
                         </div>
