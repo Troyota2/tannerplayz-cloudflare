@@ -9,12 +9,12 @@
 
 <url>
   <loc>https://tannerplayz.com/</loc>
-  <lastmod>2026-04-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>1.00</priority>
 </url>
 <url>
   <loc>https://tannerplayz.com/games</loc>
-  <lastmod>2026-04-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.80</priority>
 </url>
 <url>
@@ -30,6 +30,11 @@
 <url>
   <loc>https://tannerplayz.com/twenty-one/</loc>
   <lastmod>2026-04-18T00:00:00+00:00</lastmod>
+  <priority>0.90</priority>
+</url>
+<url>
+  <loc>https://tannerplayz.com/unfair-chess/</loc>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.90</priority>
 </url>
 
