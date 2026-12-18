@@ -233,10 +233,10 @@ test('arena burns from the player\'s side when you play Black too', () => {
   assert.ok(burnRank(s, 0).every((sq) => sq[1] === '8'));
 });
 
-test("your king next to Tanner fizzles his lasers, but can't capture him", () => {
+test("your king next to Tanner fizzles his lasers and can capture him", () => {
   const s = bossFromFen('8/8/8/8/3k4/3K4/P7/8 w - - 0 1', 'b');
   assert.equal(checksTanner(s), true, 'king next to him');
-  assert.ok(!playerMoves(s).some((m) => m.to === 'd4'), 'king can never take Tanner');
+  assert.ok(playerMoves(s).some((m) => m.to === 'd4' && m.piece === 'k'), 'king can take Tanner');
   s.board.a4 = { type: 'r', color: 'w' };
   assert.equal(checksTanner(s), true, 'rook on the 4th rank');
 });

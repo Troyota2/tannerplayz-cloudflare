@@ -31,3 +31,5 @@ copy the new `node_modules/chess.js/dist/esm/chess.js` into `vendor/` and re-run
 
 ## Run locally
 Serve `public/` (not this folder) so `/tp.css` resolves, e.g. `npx serve public` and open `/unfair-chess/`.
+
+Inspired by GothamChess (Levy Rozman) and his videos and memes about chatbots playing chess. Fan-made, not affiliated. The referee's and Tanner's lines are original.
