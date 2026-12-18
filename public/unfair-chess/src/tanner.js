@@ -397,6 +397,10 @@ const playerPieceSquares = (state) =>
 /** Pick laser squares: some on/around your king, the rest weighted onto your pieces. */
 function pickLaserSquares(state, rng) {
   const count = chargeSize(state);
+  // Never aim at fallen squares, or at the cracked rank that's about to fall (it's doomed
+  // anyway; firing into it right before it falls looked like he lasered the row twice).
+  const doomedRank = nextBurn(state) === -1 ? -1 : (state.burned || 0);
+  const aimable = (sq) => !isBurnt(state, sq) && rankFromPlayer(state, sq) !== doomedRank;
   const king = kingSquare(state);
   const share = kingShare(state.turns || 0);
   const chosen = [];
@@ -414,13 +418,13 @@ function pickLaserSquares(state, rng) {
   if (king && share > 0) {
     // The king's square (check!) and its escape squares.
     const [x, y] = sqToXY(king);
-    const zone = [king, ...DIRS.q.map(([dx, dy]) => xyToSq(x + dx, y + dy)).filter((sq) => sq && !isBurnt(state, sq))]
+    const zone = [king, ...DIRS.q.map(([dx, dy]) => xyToSq(x + dx, y + dy))].filter((sq) => sq && aimable(sq))
       .filter((sq) => !state.board[sq] || state.board[sq].color === state.playerColor);
     take(zone, (sq) => (sq === king ? 3 : 1), Math.ceil(count * share));
   }
   const mine = new Set(playerPieceSquares(state).filter((sq) => sq !== king));
   // Early in the round (share 0) the rest of the charge stays off your king's square too.
-  const pool = allSquares().filter((sq) => !isBurnt(state, sq) && (share > 0 || sq !== king));
+  const pool = allSquares().filter((sq) => aimable(sq) && (share > 0 || sq !== king));
   take(pool, (sq) => (mine.has(sq) ? PIECE_WEIGHT : 1), count - chosen.length);
   return chosen;
 }

@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Games - TannerPlayz.com</title>
-    <meta name="description" content="Browse games on TannerPlayz: play Twenty One and Tiến Lên online with friends or bots, or try Tetris. Free, no account, no ads.">
+    <meta name="description" content="Browse games on TannerPlayz: play Twenty One and Tiến Lên online with friends or bots, take on Unfair Chess, or try Tetris. Free, no account, no ads.">
     <meta property="og:title" content="Games — TannerPlayz.com">
-    <meta property="og:description" content="Multiplayer Twenty One and Tiến Lên, plus Tetris. Play free, no account needed.">
+    <meta property="og:description" content="Multiplayer Twenty One and Tiến Lên, the new Unfair Chess, plus Tetris. Play free, no account needed.">
     <meta property="og:url" content="https://tannerplayz.com/games">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://tannerplayz.com/tannerplayz-logo.png?v=2">
@@ -29,12 +29,17 @@
         .game { flex: 1 1 460px; }
         .game:nth-child(1) { transform: rotate(-1.2deg); }
         .game:nth-child(2) { transform: rotate(1.4deg); margin-top: 44px; }
+        .game:nth-child(3) { transform: rotate(-0.8deg); max-width: 640px; }
         .game .tp-card { padding: 38px 40px 32px; display: flex; flex-direction: column; gap: 16px; }
         .game-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
         .game h2 { font-weight: 900; font-size: 34px; }
         .badge { font-size: 11px; font-weight: 700; letter-spacing: 2px; padding: 4px 10px; border-radius: 4px; }
         .badge-original { background: var(--tp-indigo); color: #fff; padding: 5px 10px; }
         .badge-classic { border: 1.5px solid var(--tp-ink); }
+        .badges { display: flex; gap: 8px; align-items: center; }
+        .badge-new { background: #facc15; color: #1b1b2f; padding: 5px 10px; box-shadow: 0 0 0 0 rgba(250, 204, 21, .6); animation: new-pulse 2s ease-out infinite; }
+        @keyframes new-pulse { 70% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); } 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); } }
+        @media (prefers-reduced-motion: reduce) { .badge-new { animation: none; } }
         .game p { font-size: 14px; line-height: 1.75; }
         .tags { display: flex; flex-wrap: wrap; gap: 8px; }
         .game .tp-btn { align-self: flex-start; }
@@ -118,6 +123,19 @@
                 </article>
                 <span class="tp-peel" aria-hidden="true"></span>
             </div>
+
+            <div class="tp-sticker tp-sticker-hero game">
+                <article class="tp-card">
+                    <div class="game-head">
+                        <h2>UNFAIR CHESS</h2>
+                        <span class="badges"><span class="badge badge-new">NEW</span><span class="badge badge-original">ORIGINAL</span></span>
+                    </div>
+                    <p>Chess against a bot that is extremely confident and extremely wrong. It summons pieces, teleports, takes its own men and accuses YOU of cheating, while a baffled referee blocks the worst of it. Three difficulties, and something is hiding behind a stalemate.</p>
+                    <div class="tags"><span class="tp-tag">1 PLAYER</span><span class="tp-tag">VS A CHEATING BOT</span><span class="tp-tag">SECRET BOSS</span><span class="tp-tag">AD-FREE</span></div>
+                    <a class="tp-btn tp-btn-primary" href="/unfair-chess/">PLAY NOW →</a>
+                </article>
+                <span class="tp-peel" aria-hidden="true"></span>
+            </div>
         </div>
 
         <div class="also">
@@ -133,7 +151,7 @@
 
         <section class="about-games" aria-labelledby="about-games-title">
             <h2 id="about-games-title">ABOUT THESE GAMES</h2>
-            <p>Every original game here is built entirely from scratch: no game engines, no pre-made templates, just hand-written code and a lot of testing. Twenty One and Tiến Lên run on custom real-time WebSocket servers. Create a private room and invite friends with a 4-letter code, or jump into a public match instantly.</p>
+            <p>Every original game here is built entirely from scratch: no game engines, no pre-made templates, just hand-written code and a lot of testing. Twenty One and Tiến Lên run on custom real-time WebSocket servers, and Unfair Chess runs entirely in your browser. Create a private room and invite friends with a 4-letter code, or jump into a public match instantly.</p>
             <p>No pop-ups, no tracking, no account walls. Just games. More are on the way.</p>
         </section>
     </main>

@@ -395,3 +395,13 @@ test('an awake piece moves once, then freezes again', () => {
   assert.ok(m, 'it moved');
   assert.ok(s.board[m.to].frozen && !s.board[m.to].awake, 'frozen again');
 });
+
+test("crosshairs never target the cracked rank that's about to fall (no double laser)", () => {
+  for (let i = 0; i < 40; i++) {
+    const s = bossFromFen('3k4/8/8/8/8/8/PPP5/K1R1B1N1 w - - 0 1', 'b');
+    s.turns = BURN_AT[0] - 2; // countdown running; he charges at the end of this turn
+    s.cooldown = 0;
+    tannerTurn(s, rngFrom(i + 1));
+    assert.ok(s.marked.every((sq) => rankFromPlayer(s, sq) !== 0), 'marked: ' + s.marked);
+  }
+});
