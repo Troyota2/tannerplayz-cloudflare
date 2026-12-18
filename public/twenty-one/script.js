@@ -25,6 +25,7 @@ const REMATCH_WINDOW_MS = 90000;
 
 let currentPlayers = [];
 let lastBet = null;
+let lastSoundState = { myBust: false, standing: false, oppStanding: false, myTurn: false };
 let lastTargetNumber = null;
 let trumpToastQueue = [];
 let trumpToastActive = false;
@@ -177,50 +178,171 @@ const SOUND_FILES = {
     tutorialHighlight: 'sounds/tutorial-highlight.mp3',
 };
 
-let audioUnlocked = false;
-const soundElements = {};
+// Sounds play through Web Audio: a file is fetched and decoded the first time it's
+// needed (nothing downloads before you interact with the page), plays can overlap,
+// and one mute switch (saved between visits) silences everything.
+let audioCtx = null;
+let masterGain = null;
+const soundBuffers = {};    // key -> Promise<AudioBuffer|null>
+let soundMuted = false;
+try { soundMuted = localStorage.getItem('twentyOneMuted') === '1'; } catch (e) {}
 
-function initSounds() {
-    Object.entries(SOUND_FILES).forEach(([key, src]) => {
-        const audio = new Audio(src);
-        audio.preload = 'auto';
-        soundElements[key] = audio;
-    });
+function getAudioCtx() {
+    if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = soundMuted ? 0 : 1;
+        masterGain.connect(audioCtx.destination);
+    }
+    return audioCtx;
 }
-initSounds();
 
+function loadSound(key) {
+    if (!soundBuffers[key]) {
+        const ctx = getAudioCtx();
+        const src = SOUND_FILES[key];
+        soundBuffers[key] = (!ctx || !src) ? Promise.resolve(null)
+            : fetch(src)
+                .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+                .then(buf => new Promise((res, rej) => ctx.decodeAudioData(buf, res, rej)))
+                .catch(() => null);
+    }
+    return soundBuffers[key];
+}
+
+// Browsers only allow audio after the player touches the page.
 function unlockAudio() {
-    if (audioUnlocked) return;
-    audioUnlocked = true;
-    Object.values(soundElements).forEach(audio => {
-        audio.play().then(() => {
-            audio.pause();
-            audio.currentTime = 0;
-        }).catch(() => {});
+    const ctx = getAudioCtx();
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    ['click', 'cardDeal', 'cardHit', 'stand', 'yourTurn', 'toggle'].forEach(loadSound); // warm up the common ones
+}
+document.addEventListener('pointerdown', unlockAudio, true);
+document.addEventListener('keydown', unlockAudio, true);
+
+/** Plays a sound. Returns a handle with stop(fadeMs) (handy for loops). */
+function playSound(key, { volume = 1, loop = false, rate = 1 } = {}) {
+    const ctx = getAudioCtx();
+    const noop = { stop() {} };
+    if (!ctx || (soundMuted && !loop)) return noop; // loops keep running silently so unmuting brings them back
+    let source = null;
+    let stopped = false;
+    const gain = ctx.createGain();
+    gain.gain.value = volume;
+    gain.connect(masterGain);
+    loadSound(key).then(buffer => {
+        if (!buffer || stopped) return;
+        source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = loop;
+        source.playbackRate.value = rate;
+        source.connect(gain);
+        source.start();
+    });
+    return {
+        stop(fadeMs = 0) {
+            stopped = true;
+            if (!source) return;
+            const s = source;
+            if (fadeMs > 0) {
+                gain.gain.setTargetAtTime(0, ctx.currentTime, fadeMs / 3000);
+                setTimeout(() => { try { s.stop(); } catch (e) {} }, fadeMs);
+            } else {
+                try { s.stop(); } catch (e) {}
+            }
+        },
+    };
+}
+
+function setMuted(muted) {
+    soundMuted = muted;
+    try { localStorage.setItem('twentyOneMuted', muted ? '1' : '0'); } catch (e) {}
+    if (audioCtx) masterGain.gain.value = muted ? 0 : 1;
+    document.querySelectorAll('.sound-toggle').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(!muted));
+        btn.setAttribute('aria-label', muted ? 'Sound off (click to turn on)' : 'Sound on (click to mute)');
+        btn.title = muted ? 'Sound off' : 'Sound on';
+        btn.classList.toggle('muted', muted);
     });
 }
-document.addEventListener('click', unlockAudio, { once: true });
-document.addEventListener('touchstart', unlockAudio, { once: true });
+document.querySelectorAll('.sound-toggle').forEach(btn => btn.addEventListener('click', () => {
+    setMuted(!soundMuted);
+    if (!soundMuted) playSound('toggle', { volume: 0.6 });
+}));
+setMuted(soundMuted);
 
-function playSound(key, { volume = 1, loop = false } = {}) {
-    const template = soundElements[key];
-    if (!template) return null;
-    const instance = template.cloneNode();
-    instance.volume = volume;
-    instance.loop = loop;
-    instance.play().catch(() => {});
-    return instance;
+// Background ambience: a quiet loop while a match is on screen.
+let ambienceHandle = null;
+function setAmbience(on) {
+    if (on && !ambienceHandle) ambienceHandle = playSound('ambience', { volume: 0.3, loop: true });
+    else if (!on && ambienceHandle) { ambienceHandle.stop(800); ambienceHandle = null; }
+}
+
+// Every button click ticks, except buttons with their own sound (and ones that open a
+// panel, which get the panel sound instead).
+const OWN_SOUND_BUTTONS = new Set(['hit-btn', 'stand-btn']);
+let panelSoundAt = 0;
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, .tp-btn, [role="button"]');
+    if (!btn || btn.disabled || OWN_SOUND_BUTTONS.has(btn.id) || btn.classList.contains('sound-toggle')) return;
+    setTimeout(() => { if (performance.now() - panelSoundAt > 60) playSound('click', { volume: 0.45 }); }, 0);
+}, true);
+document.addEventListener('change', (e) => {
+    if (e.target.matches('input[type="checkbox"], input[type="radio"]')) playSound('toggle', { volume: 0.55 });
+}, true);
+
+// Pop-up panels (how to play, quick rules, tutorial picker, forfeit, killer pick) slide open/closed.
+['htp-overlay', 'qr-strip-overlay', 'tutorial-pick-modal', 'forfeit-confirm-modal', 'killer-pick-modal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    let wasOpen = el.classList.contains('open');
+    new MutationObserver(() => {
+        const open = el.classList.contains('open');
+        if (open === wasOpen) return;
+        wasOpen = open;
+        panelSoundAt = performance.now();
+        playSound(open ? 'drawerOpen' : 'drawerClose', { volume: 0.55 });
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+});
+
+// Turn timer: ticking for the last 5 seconds of YOUR turn, then a buzzer.
+let timerLowTimeout = null;
+let timerEndTimeout = null;
+let timerLowHandle = null;
+let scheduledTimerDeadline = 0;
+function scheduleTimerSounds(deadline) {
+    if (Math.abs(deadline - scheduledTimerDeadline) < 400) return; // same turn, just re-rendered
+    scheduledTimerDeadline = deadline;
+    clearTimeout(timerLowTimeout);
+    clearTimeout(timerEndTimeout);
+    if (timerLowHandle) { timerLowHandle.stop(); timerLowHandle = null; }
+    if (!deadline) return;
+    const left = deadline - Date.now();
+    if (left <= 300) return;
+    const startTicks = () => { timerLowHandle = playSound('timerLow', { volume: 0.5 }); };
+    if (left > 5000) timerLowTimeout = setTimeout(startTicks, left - 5000);
+    else startTicks();
+    timerEndTimeout = setTimeout(() => {
+        if (timerLowHandle) { timerLowHandle.stop(); timerLowHandle = null; }
+        playSound('timerExpired', { volume: 0.55 });
+    }, left);
 }
 
 // --- SCREEN MANAGEMENT ---
 
 function showScreen(name) {
+    const current = document.querySelector('.screen.active');
+    if (current && current.id !== `screen-${name}`) playSound('screenTransition', { volume: 0.45 });
+    setAmbience(name === 'game');
+    if (name !== 'game') scheduleTimerSounds(0);
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     document.getElementById(`screen-${name}`).classList.add('active');
     if (name === 'lobby') resetFindMatchButton();
 }
 
 function showError(elId, message) {
+    playSound('invalid', { volume: 0.6 });
     const el = document.getElementById(elId);
     el.textContent = message;
     el.classList.add('visible');
@@ -642,6 +764,7 @@ function startTypingTutorialText(text, isOutcome, onComplete) {
     function typeNext() {
         i++;
         el.textContent = text.slice(0, i);
+        if (i % 3 === 0 && text[i - 1] !== ' ') playSound('tutorialTextBlip', { volume: 0.22, rate: 0.9 + Math.random() * 0.25 });
         if (i >= text.length) {
             tutorialTypewriterTimer = null;
             if (onComplete) onComplete();
@@ -675,7 +798,11 @@ function setTutorialCardAttachment(attached) {
     if (matchInfoBar) matchInfoBar.classList.toggle('tutorial-attached', attached);
 }
 
+let lastTutorialHighlightKey = '';
 function applyTutorialHighlights(elementIds = [], buttonId = null) {
+    const highlightKey = elementIds.join(',') + '|' + (buttonId || '');
+    if (highlightKey !== lastTutorialHighlightKey && highlightKey !== '|') playSound('tutorialHighlight', { volume: 0.45 });
+    lastTutorialHighlightKey = highlightKey;
     tutorialHighlightedEls.forEach(el => el.classList.remove('tutorial-spotlight'));
     tutorialHighlightedEls = [];
     elementIds.forEach(id => {
@@ -1008,6 +1135,7 @@ function attachExpandToggle(div) {
     div.addEventListener('mouseleave', () => hideTrumpDesc());
     div.addEventListener('click', () => {
         triggerBump(div);
+        playSound('click', { volume: 0.45 });
         const wasExpanded = div.classList.contains('expanded');
         document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
         if (!wasExpanded) {
@@ -1041,6 +1169,7 @@ function attachTrumpInteraction(div, index, canPlay) {
             return;
         }
         triggerBump(div);
+        playSound('click', { volume: 0.45 });
         const wasExpanded = div.classList.contains('expanded');
         document.querySelectorAll('.trump-card.expanded').forEach(c => c.classList.remove('expanded'));
         if (wasExpanded) { hideTrumpDesc(); return; }
@@ -1109,6 +1238,9 @@ function renderTableTrumpsDiff(containerId, oldTrumps, newTrumps) {
     const oldLen = oldTrumps.length;
     const newLen = newTrumps.length;
     const existingEls = [...container.children];
+    const replaced = oldTrumps.slice(0, Math.min(oldLen, newLen)).some((t, i) => !tableTrumpsEqual(t, newTrumps[i]));
+    if (newLen > oldLen || replaced) playSound('tableTrumpLand', { volume: 0.7 });
+    else if (newLen < oldLen) playSound('trumpRemoved', { volume: 0.6 });
 
     for (let i = oldLen - 1; i >= newLen; i--) {
         const el = existingEls[i];
@@ -1190,6 +1322,7 @@ function processTrumpFlashQueue() {
     trumpFlashActive = true;
     const trump = trumpFlashQueue.shift();
     showTrumpFlashReveal(trump);
+    playSound('trumpGrant', { volume: 0.55 });
     pulseTrumpVignette();
     setTrumpFabCount(trumpFabDisplayedCount + 1);
     setTimeout(() => {
@@ -1331,6 +1464,7 @@ function animateDealSequence(data, isMyTurn, preDealTrumpCount = 0) {
             refreshActionButtons();
             const latestTurn = latest.turnOrder[latest.currentPlayerIndex] === myPlayerId && !latest.gameOver;
             renderTrumpHand('my-trumps', latest.trumps, latestTurn, 0);
+            if (latestTurn) playSound('yourTurn', { volume: 0.5 });
             if (pendingAutoScroll) {
                 pendingAutoScroll = false;
                 scrollToGameStart();
@@ -1461,6 +1595,12 @@ function renderWirePanel(containerId, wires, fx = null) {
         panel.appendChild(w);
     });
     if (!fx || fx.cutIndex === null || fx.cutIndex === undefined) return;
+    playSound('wireSnip', { volume: 0.8 });
+    setTimeout(() => {
+        if (fx.boom) playSound('bombFinalStrike', { volume: 1 });
+        else if (fx.wasBad) playSound('wireBad', { volume: 0.7 });
+        else playSound('wireGood', { volume: 0.6 });
+    }, 260);
     const backing = panel.closest('.wire-backing');
     const layer = backing.querySelector('.fx-layer');
     const x = backing.clientWidth * ((fx.cutIndex + 0.5) / wires.length);
@@ -1561,20 +1701,24 @@ function triggerSawSpin() {
     const rail = document.getElementById('saw-rail');
     if (!marker || !rail) return;
     restartClass(marker, 'spinning', 650);
+    playSound('sawTick', { volume: 0.5 });
     const x = marker.offsetLeft;
     fxBurst(document.getElementById('saw-fx'), x, 30, { count: 10, palette: ['#f2eee4', '#c7d2fe', '#818cf8', '#fde68a'], spread: 50, upward: true });
 }
 
 function triggerChairJolt() {
+    playSound('chairSpark', { volume: 0.7 });
     document.querySelectorAll('#killer-chair .voltage-segment').forEach(seg => restartClass(seg, 'jolting', 600));
 }
 
 function triggerBombWobble() {
+    playSound('tableTrumpLand', { volume: 0.5 });
     document.querySelectorAll('#killer-bomb .wire-backing').forEach(b => restartClass(b, 'fx-wobble', 600));
 }
 
 function playKillerIntroAnimation(killerType, durationMs) {
     if (killerType === 'saw') {
+        playSound('sawIdle', { volume: 0.45 });
         playSawIntroSweep(durationMs);
     } else if (killerType === 'chair') {
         document.querySelectorAll('#killer-chair .voltage-panel').forEach(el => restartClass(el, 'intro-surge', durationMs));
@@ -1612,6 +1756,7 @@ function friendlyErrorMessage(raw) {
 }
 
 function showGameError(message) {
+    playSound('invalid', { volume: 0.6 });
     const el = document.getElementById('game-error-toast');
     if (!el) return;
     el.textContent = message;
@@ -1697,6 +1842,7 @@ function refreshActionButtons() {
 }
 
 function showRoundSuspense(onReveal) {
+    playSound('roundSuspense', { volume: 0.65 });
     const overlay = document.getElementById('round-suspense-overlay');
     const oppHand = document.getElementById('opponent-hand');
     const token = dealAnimationToken;
@@ -1945,6 +2091,8 @@ function renderChairRow(side, charges, fx) {
     for (let x = 0; x <= 400; x += 25) pts.push(x + ',' + (20 + (Math.random() * 28 - 14)).toFixed(1));
     bolt.querySelector('polyline').setAttribute('points', pts.join(' '));
     restartClass(bolt, dead ? 'flash-long' : 'flash', dead ? 1300 : 700);
+    if (dead) playSound('chairOverload', { volume: 1 });
+    else playSound('chairShock', { volume: toGo <= 3 ? 0.9 : 0.7 });
     const x = meter.clientWidth * ((Math.max(charges, 1) - 0.5) / CHAIR_MAX_CHARGES);
     fxBurst(meter.querySelector('.fx-layer'), x, meter.clientHeight / 2, dead
         ? { count: 50, palette: ['#ffffff', '#e0e7ff', '#818cf8', '#fde68a'], spread: 110 }
@@ -1998,6 +2146,9 @@ function renderKillerBar(data, myId, oppId, withFlourish = true) {
             const rail = document.getElementById('saw-rail');
             const lethal = Math.min(meLeft, oppLeft) <= 0;
             const near = Math.min(meLeft, oppLeft) <= 3;
+            if (lethal) playSound('sawNearDeath', { volume: 1 });
+            else if (near) playSound('sawNearDeath', { volume: 0.65 });
+            else playSound('sawTick', { volume: 0.7 });
             fxBurst(document.getElementById('saw-fx'), rail.clientWidth * pct / 100, 30, {
                 count: lethal ? 46 : near ? 28 : 18,
                 palette: (lethal || near) ? ['#fca5a5', '#ef4444', '#f2eee4', '#fde68a'] : ['#f2eee4', '#c7d2fe', '#818cf8', '#fde68a'],
@@ -2059,6 +2210,7 @@ function renderKillerBar(data, myId, oppId, withFlourish = true) {
 
 function revealKillerBarIntro(killerType) {
     killerBarBusyUntil = Date.now() + TIMING.killerIntroDealDelayMs;
+    playSound('killerReveal', { volume: 0.6 });
     const killerBar = document.getElementById('killer-status-bar');
     playKillerIntroAnimation(killerType, TIMING.killerIntroDealDelayMs);
     setTimeout(() => {
@@ -2178,6 +2330,8 @@ function transitionToGameOver(data) {
     const cls = won ? 'show-win' : (killerType === 'bomb' ? 'show-bomb' : (killerType === 'chair' ? 'show-chair' : 'show-saw'));
     const iconKey = won ? 'win' : killerType;
     const withShake = !won && killerType === 'bomb';
+    scheduleTimerSounds(0);
+    playSound(won || data.isTutorial ? 'victory' : 'defeat', { volume: 0.75 });
     playDeathFlash(cls, iconKey, withShake, () => showGameOverScreen(data));
 }
 
@@ -2262,6 +2416,7 @@ function renderGameState(data) {
             nextBtnEl.style.display = 'none';
             typeTutorialText(displayText, isOutcomeText, () => {
                 nextBtnEl.style.display = showNextBtn ? 'block' : 'none';
+                if (showNextBtn) playSound('tutorialStepReady', { volume: 0.5 });
             }, {
                 pauseMs: isPlayerTriggeredSwap ? 350 : 2800,
                 skipCurrent: isPlayerTriggeredSwap,
@@ -2304,6 +2459,7 @@ function renderGameState(data) {
     let oppHandValueChanged = false;
 
     if (data.lastTrumpPlays && data.lastTrumpPlays.length > 0) {
+        playSound(data.lastTrumpPlays.some(p => p.success === false) ? 'trumpFail' : 'trumpPlay', { volume: 0.6 });
         const relevantPlays = data.lastTrumpPlays.filter(p => p.playerId !== myPlayerId || p.success === false || p.wasExact === false);
         if (relevantPlays.length > 0) queueTrumpToasts(relevantPlays);
 
@@ -2343,6 +2499,7 @@ function renderGameState(data) {
     const targetChanged = lastTargetNumber !== null && data.targetNumber !== lastTargetNumber;
     const targetEl = document.getElementById('target-number');
     if (targetChanged) {
+        playSound('targetChange', { volume: 0.6 });
         targetEl.classList.remove('flash');
         void targetEl.offsetWidth;
         targetEl.classList.add('flash');
@@ -2352,6 +2509,7 @@ function renderGameState(data) {
 
     const betEl = document.getElementById('current-bet');
     if (lastBet !== null && data.bet !== lastBet) {
+        playSound('betChange', { volume: 0.7 });
         betEl.classList.remove('flash');
         void betEl.offsetWidth;
         betEl.classList.add('flash');
@@ -2526,6 +2684,7 @@ function renderGameState(data) {
             oppHandValueChanged = true;
         } else {
             if (JSON.stringify(oppHandForRender) !== JSON.stringify(lastOpponentHand)) oppHandValueChanged = true;
+            if (oppHandForRender.length > lastOpponentHand.length) playSound('cardHit', { volume: 0.5 });
             syncHand('opponent-hand', oppHandForRender, { highlightIndex: data.opponentHighlightIndex ?? null });
         }
 
@@ -2537,6 +2696,7 @@ function renderGameState(data) {
         } else if (myHandReset) {
             animateHandReset('my-hand', data.hand);
         } else {
+            if (!isRoundEnd && data.hand.length > lastMyHand.length) playSound('cardHit', { volume: 0.7 });
             syncHand('my-hand', data.hand, { highlightIndex: data.myHighlightIndex ?? null });
         }
         if (!isRoundEnd && !pendingDealAnimation && !isDealingCards) setLoserCard('my-hand', !!data.hasLoserCard);
@@ -2551,6 +2711,19 @@ function renderGameState(data) {
     }
 
     const bothStood = data.consecutiveStands >= 2;
+
+    // Sounds for things that just changed: bust, stand, and your turn starting.
+    if (!isRoundEnd && !data.dealSequence) {
+        const myBust = data.handValue > data.targetNumber;
+        if (myBust && !lastSoundState.myBust) setTimeout(() => playSound('bust', { volume: 0.7 }), 180);
+        if (data.standing && !lastSoundState.standing) playSound('stand', { volume: 0.7 });
+        if (data.opponentStanding && !lastSoundState.oppStanding) playSound('stand', { volume: 0.5 });
+        if (isMyTurn && !lastSoundState.myTurn && !pendingDealAnimation && !isDealingCards) playSound('yourTurn', { volume: 0.5 });
+        lastSoundState = { myBust, standing: !!data.standing, oppStanding: !!data.opponentStanding, myTurn: isMyTurn };
+    } else if (data.dealSequence) {
+        lastSoundState = { myBust: false, standing: false, oppStanding: false, myTurn: isMyTurn };
+    }
+    scheduleTimerSounds(showTimer && isMyTurn && !isRoundEnd ? timerDeadline : 0);
 
     const targetFrac = `<span class="target-frac"> / <span class="target-num${targetChanged ? ' target-flash' : ''}">${data.targetNumber}</span></span>`;
 
@@ -2765,6 +2938,7 @@ socket.on('player_joined', ({ players, hostId: newHostId }) => {
 });
 
 socket.on('reconnect_success', (data) => {
+    playSound('reconnect', { volume: 0.6 });
     roomCode = data.code;
     myPlayerId = data.playerId;
     hostId = data.hostId;
@@ -2853,6 +3027,7 @@ socket.on('find_match_result', ({ found, code, player, hostId: serverHostId }) =
 });
 
 socket.on('game_started', (data) => {
+    playSound('gameStart', { volume: 0.6 });
     if (data.code && data.tutorialPlayerId !== undefined) {
         roomCode = data.code;
         myPlayerId = data.tutorialPlayerId;
@@ -2918,6 +3093,7 @@ socket.on('rematch_ready', (data) => {
 });
 
 socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
+    playSound('forfeit', { volume: 0.6 });
     lastForfeitByPlayerId = forfeitedByPlayerId;
     lastForfeitByName = forfeitedByName;
     forfeitAnimationPending = true;
@@ -2935,6 +3111,7 @@ socket.on('match_forfeited', ({ forfeitedByPlayerId, forfeitedByName }) => {
 });
 
 socket.on('opponent_forfeited', ({ disconnectedPlayerName }) => {
+    playSound('forfeit', { volume: 0.6 });
     lastForfeitedName = disconnectedPlayerName;
     forfeitAnimationPending = true;
     dealAnimationToken++;
