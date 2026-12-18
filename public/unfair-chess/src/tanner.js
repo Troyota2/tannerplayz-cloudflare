@@ -14,8 +14,11 @@
 //    the start of his next turn, destroying your pieces on them.
 //  - Checking Tanner (your move attacks his square) makes his armed lasers fizzle.
 //  - Spawn shield: Tanner can't be captured during your first 2 moves of each life.
-//  - The arena burns from YOUR side late in a round (BURN_AT): burned ranks are off the board
-//    for everyone, and anything standing on a rank when it burns falls off (your king too).
+//  - The board collapses from YOUR side late in a round (BURN_AT): fallen ranks are gone for
+//    everyone, and anything standing on a rank when it falls goes with it (your king too).
+//  - His frozen pieces are immortal: capture one and it respawns (frozen) as soon as its square
+//    is empty again. An awake piece makes ONE move, then freezes again.
+//  - Your king can't capture Tanner. Lose every piece but your king and you lose the life.
 //  - The longer a life lasts, the more squares each charge marks (stalling loses).
 //  - Each Tanner turn: 1) fire marked squares  2) he moves  3) awake pieces move,
 //    then maybe a new piece wakes  4) maybe charge.
@@ -49,13 +52,14 @@ export const nextBurn = (state) => {
   return at === undefined ? -1 : at - t;
 };
 
-// Difficulty per life. `anger` is for the UI (eye glow, shake). `wake` = how many frozen
-// pieces wake up during the life; `wakeTurns` = on which of his turns they wake.
+// Difficulty per life. `anger` is for the UI (eye glow, shake). `wakeEvery` = a frozen piece
+// wakes on his 2nd turn and then every N turns (0 = never). Each one gets a single move.
 export const LIVES = [
-  { laserChance: 0.5, laserSquares: 5, frozen: 3, wake: 0, wakeTurns: [], anger: 1 },
-  { laserChance: 0.6, laserSquares: 6, frozen: 5, wake: 1, wakeTurns: [2], anger: 2 },
-  { laserChance: 0.7, laserSquares: 7, frozen: 7, wake: 2, wakeTurns: [2, 4], anger: 3 },
+  { laserChance: 0.5, laserSquares: 5, frozen: 3, wakeEvery: 0, anger: 1 },
+  { laserChance: 0.6, laserSquares: 6, frozen: 5, wakeEvery: 4, anger: 2 },
+  { laserChance: 0.7, laserSquares: 7, frozen: 7, wakeEvery: 2, anger: 3 },
 ];
+export const wakesOn = (cfg, turn) => cfg.wakeEvery > 0 && turn >= 2 && (turn - 2) % cfg.wakeEvery === 0;
 export const PLAYER_ARMY = ['k', 'q', 'r', 'b', 'n', 'p', 'p', 'p', 'p'];
 const FROZEN_POOL = ['p', 'p', 'p', 'n', 'b', 'r'];
 
@@ -94,7 +98,7 @@ export function bossFromFen(fen, botColor, life = 1) {
   }
   return {
     board, tanner, botColor, playerColor: opp(botColor),
-    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0, burned: 0,
+    life, status: 'playing', reason: null, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: 0, burned: 0, ghosts: {},
   };
 }
 
@@ -140,7 +144,7 @@ export function layoutLife(state, rng = Math.random) {
     const tanner = place('t', state.botColor, tannerRanks);
     for (let i = 0; i < cfg.frozen; i++) place(pick(FROZEN_POOL, rng), state.botColor, frozenRanks, { frozen: true });
 
-    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, burned: 0, status: 'playing', reason: null });
+    Object.assign(state, { board, tanner, formIndex: 0, marked: [], cooldown: 0, turns: 0, shield: SHIELD_TURNS, burned: 0, ghosts: {}, status: 'playing', reason: null });
     if (pseudoMoves(state, state.playerColor).some((m) => m.to === tanner)) continue;
     if (safeTannerMoves(state).length < 2) continue;
     return state;
@@ -184,7 +188,7 @@ export function safeTannerMoves(state) {
     const board = { ...state.board };
     delete board[state.tanner];
     board[to] = { type: 't', color: state.botColor };
-    return !pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
+    return !pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to && m.piece !== 'k');
   });
 }
 
@@ -250,11 +254,11 @@ function pseudoMoves(state, color, onlyFrom = null) {
 export const kingSquare = (state) =>
   Object.keys(state.board).find((sq) => state.board[sq].type === 'k' && state.board[sq].color === state.playerColor);
 
-/** Does one of your pieces (not your king) attack Tanner? (= you're checking him: his lasers fizzle) */
+/** Does any of your pieces (your king too) attack Tanner? (= you're checking him: his lasers fizzle) */
 export function checksTanner(state, board = state.board, tanner = state.tanner) {
   for (const sq of Object.keys(board)) {
     const p = board[sq];
-    if (p.color === state.playerColor && p.type !== 'k' && attacksFrom(board, sq).includes(tanner)) return true;
+    if (p.color === state.playerColor && attacksFrom(board, sq).includes(tanner)) return true;
   }
   return false;
 }
@@ -292,7 +296,7 @@ export function pieceDangerSquares(state) {
   const out = new Set();
   for (const sq of Object.keys(state.board)) {
     const p = state.board[sq];
-    if (p.color === state.botColor && p.awake && !p.waking) for (const t of attacksFrom(state.board, sq)) out.add(t);
+    if (p.color === state.botColor && p.awake) for (const t of attacksFrom(state.board, sq)) out.add(t);
   }
   return out;
 }
@@ -301,7 +305,7 @@ export function pieceDangerSquares(state) {
  *  Tanner is always allowed (that's a hit, and the board resets). */
 export function playerMoves(state) {
   return pseudoMoves(state, state.playerColor).filter((m) => {
-    if (m.to === state.tanner) return !(state.shield > 0); // spawn shield: can't hit him yet
+    if (m.to === state.tanner) return m.piece !== 'k' && !(state.shield > 0); // shield; and your king can't take him
     const board = { ...state.board };
     delete board[m.from];
     board[m.to] = promote(state.board[m.from], m.to, state.playerColor);
@@ -325,6 +329,12 @@ export const isPromotion = (state, m) => state.board[m.from] && state.board[m.fr
 export function applyPlayerMove(state, move, rng = Math.random) {
   const { board } = state;
   const piece = board[move.from];
+  const victim = board[move.to];
+  // His pieces are immortal: remember it, it comes back when the square is empty.
+  if (victim && victim.color === state.botColor && victim.type !== 't') {
+    state.ghosts = state.ghosts || {};
+    state.ghosts[move.to] = { type: victim.type, color: victim.color, frozen: true };
+  }
   delete board[move.from];
   board[move.to] = promote(piece, move.to, state.playerColor, move.promotion || 'q');
   if (state.shield > 0) state.shield--;
@@ -335,7 +345,8 @@ export function applyPlayerMove(state, move, rng = Math.random) {
       state.cooldown = 1;
       fizzled = true;
     }
-    return { hit: false, livesLeft: LIVES.length - state.life + 1, fizzled };
+    const respawned = respawnGhosts(state);
+    return { hit: false, livesLeft: LIVES.length - state.life + 1, fizzled, respawned };
   }
   if (state.life === LIVES.length) {
     state.status = 'won';
@@ -344,6 +355,19 @@ export function applyPlayerMove(state, move, rng = Math.random) {
   state.life++;
   layoutLife(state, rng);
   return { hit: true, livesLeft: LIVES.length - state.life + 1, fizzled: false };
+}
+
+/** Captured frozen pieces whose square is empty again come back (frozen). Returns them. */
+export function respawnGhosts(state) {
+  const back = [];
+  for (const [sq, p] of Object.entries(state.ghosts || {})) {
+    if (isBurnt(state, sq)) { delete state.ghosts[sq]; continue; }
+    if (state.board[sq]) continue;
+    state.board[sq] = { ...p };
+    delete state.ghosts[sq];
+    back.push({ square: sq, piece: { ...p } });
+  }
+  return back;
 }
 
 /** After a loss: same life, fresh board. */
@@ -355,6 +379,11 @@ export function retryLife(state, rng = Math.random) {
 /** Call at the start of your turn: no legal moves = you lose (checkmate or stalemate). */
 export function checkPlayerStatus(state) {
   if (state.status !== 'playing') return state.status;
+  if (!Object.values(state.board).some((p) => p.color === state.playerColor && p.type !== 'k')) {
+    state.status = 'lost';
+    state.reason = 'alone'; // only your king left: "You lost the game."
+    return state.status;
+  }
   if (playerMoves(state).length === 0) {
     state.status = 'lost';
     state.reason = inCheck(state) ? 'checkmate' : 'stalemate';
@@ -408,7 +437,7 @@ function chooseTannerMove(state, moves, rng) {
     const board = { ...state.board };
     delete board[state.tanner];
     board[to] = { type: 't', color: state.botColor };
-    const unsafe = pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to);
+    const unsafe = pseudoMoves({ ...state, board }, state.playerColor).some((m) => m.to === to && m.piece !== 'k');
     const reach = tannerAttacks(board, to, FORMS[nextFormIndex], state.botColor);
     const givesCheck = king && reach.includes(king);
     const boxes = escapes.filter((sq) => reach.includes(sq)).length;
@@ -445,6 +474,7 @@ function chooseAwakeMove(state, moves, rng) {
  *   {type:'fire', squares, destroyed}   {type:'move', form, from, to, captured}   {type:'stuck', form}
  *   {type:'awakeMove', from, to, piece, captured}   {type:'wake', square, piece}
  *   {type:'burnWarn', rank, squares}   {type:'burn', rank, squares, fallen:[{square, piece}], kingFell}
+ *   {type:'respawn', pieces:[{square, piece}]}   (fire also lists `shattered`: his own pieces it hit)
  *   {type:'charge', squares, forced}
  * Afterwards it checks whether you have any legal moves (status 'lost' if not).
  */
@@ -458,13 +488,17 @@ export function tannerTurn(state, rng = Math.random) {
   //    you had to step off it, or you checked Tanner and they fizzled.)
   if (state.marked.length) {
     const destroyed = [];
+    const shattered = []; // his own pieces get blasted too (they re-form: immortal)
     for (const sq of state.marked) {
       const p = state.board[sq];
+      if (p && p.color === state.botColor && p.type !== 't') shattered.push(sq);
       if (!p || p.color !== state.playerColor || p.type === 'k') continue;
       destroyed.push({ square: sq, type: p.type });
       delete state.board[sq];
     }
-    events.push({ type: 'fire', squares: state.marked, destroyed });
+    events.push({ type: 'fire', squares: state.marked, destroyed, shattered });
+    const back = respawnGhosts(state);
+    if (back.length) events.push({ type: 'respawn', pieces: back });
     state.marked = [];
     state.cooldown = 1;
     fired = true;
@@ -480,6 +514,8 @@ export function tannerTurn(state, rng = Math.random) {
     delete state.board[state.tanner];
     state.board[to] = { type: 't', color: state.botColor };
     state.tanner = to;
+    const back = respawnGhosts(state);
+    if (back.length) events.push({ type: 'respawn', pieces: back });
   } else {
     events.push({ type: 'stuck', form });
   }
@@ -498,11 +534,19 @@ export function tannerTurn(state, rng = Math.random) {
     const m = chooseAwakeMove(state, ms, rng);
     const piece = state.board[m.from];
     delete state.board[m.from];
-    state.board[m.to] = promote(piece, m.to, state.botColor);
+    // One move, then it freezes again where it lands.
+    const { awake, waking, ...rest } = promote(piece, m.to, state.botColor);
+    state.board[m.to] = { ...rest, frozen: true };
     events.push({ type: 'awakeMove', ...m });
   }
+  // Anything left awake that couldn't move freezes again too.
+  for (const sq of awakeSquares) {
+    const p = state.board[sq];
+    if (p && p.awake && p.color === state.botColor) { delete p.awake; p.frozen = true; }
+  }
+  { const back = respawnGhosts(state); if (back.length) events.push({ type: 'respawn', pieces: back }); }
   // ...then maybe a frozen piece wakes up (it moves starting NEXT turn: that's your warning).
-  if (cfg.wakeTurns.includes(state.turns)) {
+  if (wakesOn(cfg, state.turns)) {
     const frozen = Object.keys(state.board).filter((sq) => state.board[sq].color === state.botColor && state.board[sq].frozen);
     if (frozen.length) {
       // Wake the one closest to your king (most dramatic, and it's coming for you).
@@ -549,6 +593,7 @@ export function tannerTurn(state, rng = Math.random) {
     }
     state.burned = rank + 1;
     state.marked = state.marked.filter((sq) => !isBurnt(state, sq));
+    for (const sq of squares) if (state.ghosts) delete state.ghosts[sq];
     events.push({ type: 'burn', rank, squares, fallen, kingFell });
     if (kingFell) {
       state.status = 'lost';

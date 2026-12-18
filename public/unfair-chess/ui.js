@@ -136,7 +136,10 @@ function stopEverything() {
   $('title-card').classList.remove('show');
   $('skip-btn').classList.remove('show');
   document.querySelector('.uc-bot-name').textContent = 'THE BOT';
-  for (const btn of Object.values(squares)) btn.classList.remove('marked', 'threat', 'threat-piece', 'scorched', 'scorching');
+  for (const btn of Object.values(squares)) {
+    btn.classList.remove('marked', 'threat', 'threat-piece', 'gone', 'crumbling', 'iced', 'has-ghost');
+    btn.querySelectorAll('.uc-count, .uc-ghost').forEach((e) => e.remove());
+  }
 }
 
 let exitArmed = false;
@@ -771,9 +774,11 @@ let playing = null;      // { stop } for the line currently playing
 const loadEngine = () => (engine = engine || import('./vendor/espeak.js').catch((e) => { engine = null; throw e; }));
 
 /** Speak a line. Returns a promise that resolves when it's finished (or failed). */
+let speechId = 0; // every new line bumps this; older lines still loading never start
 async function speak(text, voice = null) {
+  const id = ++speechId;
+  if (playing) { playing.stop(); playing = null; } // never stack: the newest line cuts the old one off
   if (!voiceOn || !state) return wait(readTime(text));
-  if (playing) { playing.stop(); playing = null; } // never queue up: the newest line wins
   const spoken = notationToWords(text.replace(/\u0336/g, '')) // strike-through marks from Tanner's glitches
     .replace(/[#$%&@*]+ING/g, ' bleeping ')                    // censored swears are read as "bleep"
     .replace(/[#$%&@*]+/g, ' bleep ')
@@ -781,7 +786,9 @@ async function speak(text, voice = null) {
   const style = VOICE_STYLE[voice || state.level] || VOICE_STYLE.overconfident;
   try {
     const { renderSpeech } = await loadEngine();
+    if (id !== speechId) return; // a newer line came in while the engine loaded
     const wav = renderSpeech(spoken, { ...style, amplitude: 130 });
+    if (id !== speechId) return;
     if (!wav || !voiceOn) return wait(readTime(text));
     const p = fx.playBuffer(wav);
     if (!p) return wait(readTime(text));
@@ -981,8 +988,21 @@ function renderBoss(board = boss.board) {
     btn.classList.remove('last', 'chaos');
     btn.classList.toggle('check', sq === checkSq);
     btn.classList.toggle('shielded', live && boss.shield > 0 && sq === boss.tanner);
-    btn.classList.toggle('scorched', isBurnt(boss, sq));
-    btn.classList.toggle('scorching', warnSet.has(sq));
+    btn.classList.toggle('gone', isBurnt(boss, sq));
+    btn.classList.toggle('crumbling', warnSet.has(sq));
+    let count = btn.querySelector('.uc-count');
+    if (warnSet.has(sq)) {
+      if (!count) { count = document.createElement('span'); count.className = 'uc-count'; btn.appendChild(count); }
+      count.textContent = nextBurn(boss);
+    } else if (count) count.remove();
+    const ghost = live && boss.ghosts ? boss.ghosts[sq] : null;
+    let gEl = btn.querySelector('.uc-ghost');
+    if (ghost && board[sq]) {
+      if (!gEl) { gEl = document.createElement('span'); gEl.className = 'uc-ghost'; btn.prepend(gEl); }
+      gEl.style.backgroundImage = `url(${pieceSrc(ghost.color, ghost.type)})`;
+    } else if (gEl) gEl.remove();
+    btn.classList.toggle('has-ghost', !!(ghost && board[sq]));
+    btn.classList.toggle('iced', !!(board[sq] && board[sq].frozen));
   }
   // Side panel
   const livesLeft = boss.status === 'won' ? 0 : LIVES.length - boss.life + 1;
@@ -995,7 +1015,7 @@ function renderBoss(board = boss.board) {
   const checkText = checks.map((c) => (c === 'tanner' ? `Tanner (${FORM_NAME[form].toLowerCase()} form)` : c === 'laser' ? 'a crosshair'
     : `the awake ${NAMES[board[c].type]} on ${c}`)).join(' and ');
   ls.textContent = (checks.length ? `CHECK from ${checkText}! ` : '')
-    + (warnSet.size ? `YOUR BACK RANK BURNS ${nextBurn(boss) === 1 ? 'AFTER HIS NEXT TURN' : `IN ${nextBurn(boss)} OF HIS TURNS`} (glowing). Anything left on it falls off, including your king! ` : '')
+    + (warnSet.size ? `THE CRACKED RANK FALLS IN ${nextBurn(boss)} ${nextBurn(boss) === 1 ? 'TURN' : 'TURNS'}. Get EVERY piece off it, not just your king! ` : '')
     + (boss.shield > 0 ? `Tanner is shielded for ${boss.shield} more ${boss.shield === 1 ? 'move' : 'moves'}: you can't capture him yet. ` : '')
     + (boss.marked.length
     ? `LASERS ARMED: ${boss.marked.length} squares. Step off them, or check Tanner (not with your king) to make them fizzle!`
@@ -1035,6 +1055,19 @@ function onBossSquareClick(sq) {
   renderBoss();
 }
 
+/** Frozen pieces re-forming on their squares (immortal). */
+function animateRespawn(board, pieces) {
+  for (const { square, piece } of pieces) {
+    board[square] = { ...piece };
+  }
+  drawPieces(board);
+  for (const { square } of pieces) {
+    const img = squares[square] && squares[square].querySelector('img');
+    if (img) img.animate([{ opacity: 0, transform: 'scale(1.5)', filter: 'brightness(4)' }, { opacity: 1, transform: 'none' }], { duration: ms(450), easing: 'ease-out' });
+  }
+  if (pieces.length) fx.iceCrack();
+}
+
 async function bossMove(move) {
   const myGame = gameId;
   busy = true;
@@ -1055,7 +1088,7 @@ async function bossMove(move) {
     if (myGame !== gameId) return;
     // Next life: new board, and he moves first.
     $('title-pre').textContent = `HIT! ${result.livesLeft} ${result.livesLeft === 1 ? 'LIFE' : 'LIVES'} LEFT`;
-    $('title-sub').textContent = boss.life === LIVES.length ? 'Last life: his frozen pieces start waking up.' : 'He is angrier. More lasers, more frozen pieces.';
+    $('title-sub').textContent = boss.life === LIVES.length ? 'Last life: his pieces wake up every other turn.' : 'He is angrier. More lasers, more frozen pieces, and they start waking up.';
     $('title-card').classList.add('show');
     await wait(ms(4000));
     if (myGame !== gameId) return;
@@ -1065,6 +1098,7 @@ async function bossMove(move) {
     if (myGame !== gameId) return;
     return later(playTannerTurn, 600);
   }
+  if (result.respawned && result.respawned.length) animateRespawn(snapshot(boss.board), result.respawned);
   if (result.fizzled) {
     // You checked him: the crosshairs die out.
     fx.fizzle();
@@ -1116,6 +1150,11 @@ async function playTannerTurn() {
           { duration: ms(500), fill: 'forwards' }).finished.then(() => el.remove());
         delete board[d.square];
       }
+      for (const sq of ev.shattered || []) {
+        // His own pieces get blasted too. They're immortal: they re-form right away.
+        const img = squares[sq] && squares[sq].querySelector('img');
+        if (img) img.animate([{ filter: 'brightness(4)', transform: 'scale(1.25) rotate(-8deg)', opacity: .2 }, { opacity: 1, transform: 'none' }], { duration: ms(700), easing: 'ease-out' });
+      }
       if (ev.destroyed.length) { fx.shakeHard($('board-wrap'), 2); talk('fireHit'); } else talk('fireMiss', 0.3);
       await wait(ms(550));
       drawPieces(board);
@@ -1134,7 +1173,13 @@ async function playTannerTurn() {
       const piece = board[ev.from];
       await animateSteps(board, [{ type: 'move', from: ev.from, to: ev.to, piece }]);
       board = applyPlan(board, [{ type: 'move', from: ev.from, to: ev.to, piece }]);
+      if (board[ev.to]) board[ev.to] = { ...board[ev.to], awake: false, waking: false, frozen: true }; // one move, then ice
+      drawPieces(board);
+      fx.iceCrack();
       if (ev.captured) talk('capture', 0.5);
+    } else if (ev.type === 'respawn') {
+      animateRespawn(board, ev.pieces);
+      talk('respawn', 0.35);
     } else if (ev.type === 'wake') {
       // A frozen piece cracks free. It moves starting next turn (that's your warning).
       fx.iceCrack();
@@ -1147,36 +1192,46 @@ async function playTannerTurn() {
       talk('wake');
       await wait(ms(800));
     } else if (ev.type === 'burnWarn') {
-      for (const sq of ev.squares) squares[sq].classList.add('scorching');
-      fx.charge();
+      for (const sq of ev.squares) squares[sq].classList.add('crumbling');
+      fx.iceCrack(); fx.shakeHard($('board-wrap'), 1);
       said = false;
       talk('burnWarn');
     } else if (ev.type === 'burn') {
-      // His eyes sweep a beam across the rank; it catches fire and everything on it falls off.
+      // His eyes sweep a laser along the cracks; the squares break loose and fall with
+      // whatever was standing on them, leaving a void.
       const tannerSq = Object.keys(board).find((sq) => board[sq].type === 't');
       const from = centerOf(tannerSq);
       from.y -= boxOf(tannerSq).size * 0.05;
-      fx.zap(); fx.burn();
+      fx.zap();
       const row = [...ev.squares].sort((a, b) => a.charCodeAt(0) - b.charCodeAt(0));
-      await Promise.all(row.map((sq, i) => wait(ms(i * 60)).then(() => {
-        squares[sq].classList.remove('scorching');
-        squares[sq].classList.add('scorched');
-        return fx.beam($('board'), from, centerOf(sq), ms(260));
-      })));
-      fx.flash(0.4); fx.shakeHard($('board-wrap'), 2);
+      await Promise.all(row.map((sq, i) => wait(ms(i * 55)).then(() => fx.beam($('board'), from, centerOf(sq), ms(240)))));
+      fx.burn(); fx.shakeHard($('board-wrap'), 3);
+      row.forEach((sq, i) => {
+        const btn = squares[sq];
+        const { x, y, size } = boxOf(sq);
+        const tile = document.createElement('div');
+        tile.className = 'uc-fall-tile';
+        tile.style.setProperty('--sq', getComputedStyle(btn).getPropertyValue('--sq'));
+        Object.assign(tile.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px' });
+        const p = board[sq];
+        if (p) tile.innerHTML = `<img src="${pieceSrc(p.color, p.type)}" alt="" style="width:92%;height:92%;margin:4%">`;
+        $('board').appendChild(tile);
+        hideImg(sq);
+        btn.classList.remove('crumbling');
+        btn.querySelectorAll('.uc-count, .uc-ghost').forEach((e) => e.remove());
+        btn.classList.add('gone');
+        const spin = (Math.random() - 0.5) * 70;
+        tile.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${size * 0.3}px) rotate(${spin * 0.3}deg) scale(.95)`, opacity: 1, offset: 0.25 },
+          { transform: `translateY(${size * 2.4}px) rotate(${spin}deg) scale(.55)`, opacity: 0 }],
+          { duration: ms(900), delay: ms(i * 45), easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'forwards' }).finished.then(() => tile.remove());
+      });
       for (const f of ev.fallen) {
-        const p = board[f.square];
-        if (!p) continue;
-        const el = floater(f.square, p);
-        hideImg(f.square);
         delete board[f.square];
-        if (f.to) board[f.to] = p; // Tanner gets shoved forward instead
-        el.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${boxOf(f.square).size * 1.6}px) rotate(${Math.random() < 0.5 ? -200 : 200}deg) scale(.4)`, opacity: 0 }],
-          { duration: ms(800), easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }).finished.then(() => el.remove());
+        if (f.to) board[f.to] = f.piece; // Tanner gets shoved forward instead of falling
       }
       said = false;
       talk(ev.kingFell ? 'burned' : 'burn');
-      await wait(ms(ev.fallen.length ? 850 : 300));
+      await wait(ms(row.length * 45 + 700));
       drawPieces(board);
     } else if (ev.type === 'charge') {
       fx.charge();
@@ -1186,7 +1241,26 @@ async function playTannerTurn() {
   if (myGame !== gameId) return;
   busy = false;
   renderBoss();
-  if (boss.status === 'lost') {
+  if (boss.status === 'lost' && boss.reason === 'alone') {
+    // Only your king is left. No king-vs-king. He just ends it.
+    busy = true;
+    say(tannerLine('alone', { anger }), null, 'tanner');
+    await waitForSpeech(4000);
+    if (myGame !== gameId) return;
+    const king = kingSquare(boss);
+    if (king) {
+      const from = centerOf(boss.tanner);
+      from.y -= boxOf(boss.tanner).size * 0.05;
+      fx.zap(); fx.charge();
+      await fx.beam($('board'), from, centerOf(king), ms(900));
+      fx.boom(); fx.flash(0.8); fx.shakeHard($('board-wrap'), 3);
+      const el = floater(king, boss.board[king]);
+      hideImg(king);
+      el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.2) rotate(40deg)', filter: 'brightness(4) sepia(1) hue-rotate(-30deg)' }], { duration: ms(700), fill: 'forwards' }).finished.then(() => el.remove());
+    }
+    busy = false;
+    later(() => showBossEnd(false), 1200);
+  } else if (boss.status === 'lost') {
     fx.boom();
     if (boss.reason !== 'burned') say(tannerLine(boss.reason === 'stalemate' ? 'stalemated' : 'checkmated', { anger }), null, 'tanner');
     later(() => showBossEnd(false), 1400);
@@ -1197,12 +1271,14 @@ async function playTannerTurn() {
 }
 
 function showBossEnd(won) {
-  const lost = boss.reason === 'stalemate' ? 'STALEMATED' : boss.reason === 'burned' ? 'BURNED' : 'CHECKMATED';
+  const lost = boss.reason === 'stalemate' ? 'STALEMATED' : boss.reason === 'burned' ? 'FELL OFF' : boss.reason === 'alone' ? 'YOU LOST THE GAME' : 'CHECKMATED';
   $('end-title').textContent = won ? 'YOU BEAT TANNER' : lost;
   $('end-text').textContent = won
     ? 'Three hits. The bot is back to being a regular, confused chess bot. For now.'
-    : boss.reason === 'burned'
-      ? `Your king was on the back rank when it burned and fell off the board. Tanner is still on life ${boss.life}. Same life, new board.`
+    : boss.reason === 'alone'
+      ? `Only your king was left, and Tanner doesn't do king vs king. Keep some pieces alive, and push pawns to promote. He's still on life ${boss.life}. Same life, new board.`
+      : boss.reason === 'burned'
+      ? `Your king was on the cracked rank when it fell, and fell with it. Tanner is still on life ${boss.life}. Same life, new board.`
       : boss.reason === 'stalemate'
       ? `Your pieces had no legal moves left. Tanner is still on life ${boss.life}. Same life, new board.`
       : `Tanner checkmated you. He's still on life ${boss.life}. Same life, new board.`;

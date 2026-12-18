@@ -268,9 +268,11 @@ export function playBuffer(wav) {
   const ac = audio();
   if (!ac) return null;
   let src = null;
+  let stopped = false;
   let finish;
   const done = new Promise((r) => { finish = r; });
   ac.decodeAudioData(wav.slice(0)).then((buf) => {
+    if (stopped) return; // stopped while still decoding: never start
     src = ac.createBufferSource();
     src.buffer = buf;
     const g = ac.createGain();
@@ -279,10 +281,10 @@ export function playBuffer(wav) {
     src.onended = finish;
     src.start();
   }).catch(finish);
-  return { done, stop() { try { if (src) src.stop(); } catch (e) {} finish(); } };
+  return { done, stop() { stopped = true; try { if (src) src.stop(); } catch (e) {} finish(); } };
 }
 
-/** The arena shrinks: a roaring fire whoosh over a low rumble. */
+/** The board collapses: a low crumbling rumble plus thunder. */
 export function burn() {
   const ac = audio();
   if (!ac) return;
