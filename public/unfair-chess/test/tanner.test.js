@@ -109,8 +109,8 @@ test('a hit clears any marked laser squares', () => {
 });
 
 test('checkmate: laser on your king and every escape covered = you lose; retry keeps the life', () => {
-  // Lone king a1; crosshairs on a1, a2, b1, b2; Tanner far away (not attacking).
-  const s = bossFromFen('8/8/8/7k/8/8/8/K7 w - - 0 1', 'b', 2);
+  // King a1 (+ a stuck pawn); crosshairs on a1, a2, b1, b2; Tanner far away (not attacking).
+  const s = bossFromFen('8/8/8/3p3k/3P4/8/8/K7 w - - 0 1', 'b', 2);
   s.marked = ['a1', 'a2', 'b1', 'b2'];
   assert.deepEqual(checkers(s), ['laser']);
   assert.equal(playerMoves(s).length, 0);
@@ -123,7 +123,7 @@ test('checkmate: laser on your king and every escape covered = you lose; retry k
 });
 
 test('stalemate: no legal moves while NOT in check also loses the life', () => {
-  const s = bossFromFen('8/8/8/7k/8/8/8/K7 w - - 0 1', 'b');
+  const s = bossFromFen('8/8/8/3p3k/3P4/8/8/K7 w - - 0 1', 'b');
   s.marked = ['a2', 'b1', 'b2'];
   assert.equal(inCheck(s), false);
   assert.equal(checkPlayerStatus(s), 'lost');
@@ -233,9 +233,10 @@ test('arena burns from the player\'s side when you play Black too', () => {
   assert.ok(burnRank(s, 0).every((sq) => sq[1] === '8'));
 });
 
-test("your king next to Tanner doesn't fizzle his lasers; other pieces do", () => {
-  const s = bossFromFen('8/8/8/8/3k4/3K4/8/8 w - - 0 1', 'b');
-  assert.equal(checksTanner(s), false, 'king alone');
+test("your king next to Tanner fizzles his lasers, but can't capture him", () => {
+  const s = bossFromFen('8/8/8/8/3k4/3K4/P7/8 w - - 0 1', 'b');
+  assert.equal(checksTanner(s), true, 'king next to him');
+  assert.ok(!playerMoves(s).some((m) => m.to === 'd4'), 'king can never take Tanner');
   s.board.a4 = { type: 'r', color: 'w' };
   assert.equal(checksTanner(s), true, 'rook on the 4th rank');
 });
@@ -275,7 +276,7 @@ test('marked square count grows per life (5, 6, 7) and is weighted onto your pie
 });
 
 test('fire destroys pieces but not the king (while you have other pieces)', () => {
-  const s = bossFromFen('8/8/8/7k/8/8/8/KR6 w - - 0 1', 'b');
+  const s = bossFromFen('8/8/8/7k/8/2P5/8/KR6 w - - 0 1', 'b');
   s.marked = ['a1', 'b1'];
   const fire = tannerTurn(s, always(0.99)).find((e) => e.type === 'fire');
   assert.deepEqual(fire.destroyed, [{ square: 'b1', type: 'r' }]);
@@ -365,4 +366,32 @@ test("awake pieces' danger is reported separately from Tanner's", () => {
   const pieces = pieceDangerSquares(s);
   assert.ok(pieces.has('h5') && pieces.has('b2'));
   for (const sq of pieces) assert.ok(dangerSquares(s).has(sq));
+});
+
+test("only your king left = you lose the life ('alone')", () => {
+  const s = bossFromFen('8/8/8/7k/8/8/8/KR6 w - - 0 1', 'b');
+  s.marked = ['b1'];
+  tannerTurn(s, always(0.99));
+  assert.equal(s.status, 'lost');
+  assert.equal(s.reason, 'alone');
+});
+
+test('frozen pieces are immortal: they respawn once their square is empty', () => {
+  const s = bossFromFen('7k/8/8/8/8/2p5/8/K1R5 w - - 0 1', 'b');
+  s.board.c3.frozen = true;
+  applyPlayerMove(s, { from: 'c1', to: 'c3' });
+  assert.equal(s.board.c3.color, 'w', 'your rook stands there for now');
+  const r = applyPlayerMove(s, { from: 'c3', to: 'f3' });
+  assert.deepEqual(r.respawned.map((x) => x.square), ['c3']);
+  assert.ok(s.board.c3.frozen && s.board.c3.color === 'b');
+});
+
+test('an awake piece moves once, then freezes again', () => {
+  const s = bossFromFen('7k/8/8/8/8/8/r7/K1R5 w - - 0 1', 'b');
+  s.board.a2.awake = true;
+  s.marked = []; s.cooldown = 1;
+  const ev = tannerTurn(s, always(0.99));
+  const m = ev.find((e) => e.type === 'awakeMove');
+  assert.ok(m, 'it moved');
+  assert.ok(s.board[m.to].frozen && !s.board[m.to].awake, 'frozen again');
 });
