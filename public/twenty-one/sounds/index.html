@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Twenty One Soundboard</title>
+<meta name="claude:search" content="A soundboard for the Twenty One card game: every sound effect as a card you click to hear, grouped by menus, cards, trump cards, the three killers, the match and the tutorial. Each card shows its file name and when it plays in the game. A Play All button runs through them in order.">
+<style>
+  :root { --bg: #0b0b16; --panel: #14142a; --line: #2a2a4a; --ink: #e8e6f5; --dim: #9a98b8; --accent: #818cf8; --hot: #f87171; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 ui-monospace, "Roboto Mono", Menlo, monospace; }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font: 900 clamp(28px, 5vw, 44px)/1.1 system-ui, sans-serif; margin: 0 0 8px; letter-spacing: 1px; }
+  h1 span { color: var(--accent); }
+  p.lead { color: var(--dim); max-width: 720px; margin: 0 0 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 26px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { background: transparent; color: var(--ink); border: 2px solid var(--line); border-radius: 8px; padding: 8px 14px; font-weight: 700; letter-spacing: 1px; }
+  .btn:hover, .btn:focus-visible { border-color: var(--accent); outline: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #0b0b16; }
+  label.vol { color: var(--dim); display: inline-flex; gap: 8px; align-items: center; }
+  h2 { font: 800 13px/1 system-ui, sans-serif; letter-spacing: 3px; color: var(--accent); margin: 28px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .snd { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; text-align: left;
+         background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 12px; color: var(--ink); }
+  .snd:hover, .snd:focus-visible { border-color: var(--accent); outline: none; }
+  .snd.playing { border-color: var(--hot); box-shadow: 0 0 0 3px rgba(248, 113, 113, .2); }
+  .play { width: 52px; height: 52px; border-radius: 50%; background: #1f1f3d; display: grid; place-items: center; font-size: 18px; color: var(--accent); }
+  .snd.playing .play { color: var(--hot); }
+  .name { font-weight: 700; }
+  .file { color: var(--dim); font-size: 12px; }
+  .when { color: var(--ink); opacity: .8; font-size: 12px; margin-top: 4px; }
+  .tag { display: inline-block; font-size: 10px; letter-spacing: 1px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; margin-left: 6px; color: var(--dim); }
+  .missing { color: var(--hot); font-size: 12px; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  footer { color: var(--dim); margin-top: 40px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TWENTY ONE <span>SOUNDBOARD</span></h1>
+  <p class="lead">Every sound effect in the game. Click a card to play it (click again to stop). To replace a sound,
+    drop an mp3 with the same file name into <code>public/twenty-one/sounds/</code>, then reload this page to hear it.</p>
+  <div class="bar">
+    <button class="btn primary" id="play-all" type="button">▶ PLAY ALL IN ORDER</button>
+    <button class="btn" id="stop-all" type="button">■ STOP</button>
+    <label class="vol">VOLUME <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+  </div>
+  <div id="groups"></div>
+  <footer>All sounds are generated from scratch (no samples), so there's nothing to license.</footer>
+</main>
+<script>
+const GROUPS = [
+  ['MENUS & BUTTONS', [
+    ['click', 'click.mp3', 'Any button click.'],
+    ['invalid', 'invalid.mp3', 'An error message (not your turn, missing username, ...).'],
+    ['toggle', 'toggle.mp3', 'Checkboxes and switches (bots, timer, game modes), and turning sound back on.'],
+    ['screenTransition', 'screen-transition.mp3', 'Moving between screens (lobby, waiting room, game, game over).'],
+    ['drawerOpen', 'drawer-open.mp3', 'A pop-up panel opens (How to Play, Quick Rules, tutorial picker, Exit, killer pick).'],
+    ['drawerClose', 'drawer-close.mp3', 'That panel closes.'],
+  ]],
+  ['CARDS & TURNS', [
+    ['cardDeal', 'card-deal.mp3', 'Each card dealt at the start of a round.'],
+    ['cardHit', 'card-hit.mp3', 'A card is drawn with HIT (yours louder, opponent quieter).'],
+    ['bust', 'bust.mp3', 'Your hand goes over the target.'],
+    ['stand', 'stand.mp3', 'You or your opponent stands.'],
+    ['yourTurn', 'your-turn.mp3', 'Your turn starts.'],
+    ['targetChange', 'target-change.mp3', 'The target number changes (Go For trumps).'],
+    ['betChange', 'bet-change.mp3', 'The bet changes.'],
+    ['roundSuspense', 'round-suspense.mp3', 'The "and the winner is..." pause before cards flip.'],
+  ]],
+  ['TRUMP CARDS', [
+    ['trumpGrant', 'trump-grant.mp3', 'You get a new trump card.'],
+    ['trumpPlay', 'trump-play.mp3', 'Someone plays a trump card.'],
+    ['trumpFail', 'trump-fail.mp3', 'A trump card had no effect.'],
+    ['tableTrumpLand', 'table-trump-land.mp3', 'A trump lands on the table (also the bomb icon when tapped).'],
+    ['trumpRemoved', 'trump-removed.mp3', 'A trump leaves the table.'],
+  ]],
+  ['THE SAW', [
+    ['sawIdle', 'saw-idle.mp3', 'Saw revving during its intro at the start of a match.'],
+    ['sawTick', 'saw-tick.mp3', 'The saw moves after a round (and when you tap the saw).'],
+    ['sawNearDeath', 'saw-near-death.mp3', 'The saw moves within 3 spaces of someone, or kills them (louder).'],
+  ]],
+  ['THE CHAIR', [
+    ['chairSpark', 'chair-spark.mp3', 'Chair intro flourish (and when you tap the chair).'],
+    ['chairShock', 'chair-shock.mp3', 'Someone gets a charge after losing a round.'],
+    ['chairOverload', 'chair-overload.mp3', 'The final, deadly charge.'],
+  ]],
+  ['THE BOMB', [
+    ['wireSnip', 'wire-snip.mp3', 'A wire is cut.'],
+    ['wireGood', 'wire-good.mp3', 'It was a safe wire.'],
+    ['wireBad', 'wire-bad.mp3', 'It was live: strike!'],
+    ['bombFinalStrike', 'bomb-final-strike.mp3', 'Last strike: BOOM.'],
+  ]],
+  ['MATCH', [
+    ['gameStart', 'game-start.mp3', 'A match starts.'],
+    ['killerReveal', 'killer-reveal.mp3', 'The killer is revealed at the start of a match.'],
+    ['ambience', 'ambience.mp3', 'Quiet background loop while a match is on screen.', 'LOOP'],
+    ['victory', 'victory.mp3', 'You win (or finish a tutorial).'],
+    ['defeat', 'defeat.mp3', 'You die.'],
+    ['forfeit', 'forfeit.mp3', 'Someone forfeits or disconnects for good.'],
+    ['reconnect', 'reconnect.mp3', 'You reconnect to a match.'],
+    ['timerLow', 'timer-low.mp3', 'Last 5 seconds of your turn (stops as soon as you act).'],
+    ['timerExpired', 'timer-expired.mp3', 'Your turn timer runs out.'],
+  ]],
+  ['TUTORIAL', [
+    ['tutorialTextBlip', 'tutorial-text-blip.mp3', 'Typing blips as the tutorial text writes itself out.'],
+    ['tutorialStepReady', 'tutorial-step-ready.mp3', 'The Next button appears.'],
+    ['tutorialHighlight', 'tutorial-highlight.mp3', 'The tutorial highlights part of the screen.'],
+  ]],
+];
+
+const groupsEl = document.getElementById('groups');
+const volEl = document.getElementById('vol');
+const cards = [];
+let current = null;
+
+function stopCurrent() {
+  if (!current) return;
+  current.audio.pause();
+  current.audio.currentTime = 0;
+  current.card.classList.remove('playing');
+  current.card.querySelector('.play').textContent = '▶';
+  current = null;
+}
+
+function play(entry, onEnd) {
+  stopCurrent();
+  const audio = new Audio(entry.file);
+  audio.volume = Number(volEl.value);
+  current = { audio, card: entry.card };
+  entry.card.classList.add('playing');
+  entry.card.querySelector('.play').textContent = '■';
+  const done = () => { if (current && current.audio === audio) stopCurrent(); if (onEnd) onEnd(); };
+  audio.addEventListener('ended', done);
+  audio.addEventListener('error', () => {
+    entry.card.querySelector('.file').innerHTML += ' <span class="missing">(file missing)</span>';
+    done();
+  }, { once: true });
+  // Long loops get cut to 6 seconds in "play all" so it keeps moving.
+  if (onEnd && entry.loop) setTimeout(() => { if (current && current.audio === audio) done(); }, 6000);
+  audio.play().catch(() => done());
+}
+
+for (const [title, list] of GROUPS) {
+  const h = document.createElement('h2'); h.textContent = title; groupsEl.appendChild(h);
+  const grid = document.createElement('div'); grid.className = 'grid'; groupsEl.appendChild(grid);
+  for (const [key, file, when, tag] of list) {
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'snd';
+    card.innerHTML = `<span class="play" aria-hidden="true">▶</span><span><span class="name">${key}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<br><span class="file">${file}</span><div class="when">${when}</div></span>`;
+    card.setAttribute('aria-label', `Play ${key}: ${when}`);
+    const entry = { key, file, card, loop: tag === 'LOOP' };
+    card.addEventListener('click', () => {
+      if (current && current.card === card) { stopCurrent(); return; }
+      playAllActive = false;
+      play(entry);
+    });
+    cards.push(entry);
+    grid.appendChild(card);
+  }
+}
+
+let playAllActive = false;
+document.getElementById('play-all').addEventListener('click', () => {
+  playAllActive = true;
+  let i = 0;
+  const next = () => {
+    if (!playAllActive || i >= cards.length) { playAllActive = false; return; }
+    const entry = cards[i++];
+    entry.card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    play(entry, () => setTimeout(next, 450));
+  };
+  next();
+});
+document.getElementById('stop-all').addEventListener('click', () => { playAllActive = false; stopCurrent(); });
+volEl.addEventListener('input', () => { if (current) current.audio.volume = Number(volEl.value); });
+</script>
+</body>
+</html>

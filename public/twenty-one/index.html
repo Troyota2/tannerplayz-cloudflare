@@ -2967,6 +2967,12 @@
     }
     .tw-ghost-btn:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px var(--tp-indigo-light), 0 0 24px rgba(129, 140, 248, .55); }
     .tw-ghost-btn:focus-visible { outline: 3px solid var(--tp-indigo-light); outline-offset: 3px; }
+    /* Mute button (lobby + game top bar): speaker icon, crossed out when muted */
+    .sound-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .sound-toggle svg { width: 16px; height: 16px; flex: none; }
+    .sound-toggle .snd-off, .sound-toggle.muted .snd-on { display: none; }
+    .sound-toggle.muted .snd-off { display: block; }
+    .sound-toggle.muted { opacity: .7; }
     .forfeit-btn:hover { border-color: #ef4444; color: #fecaca; box-shadow: 0 0 0 2px #ef4444, 0 0 24px rgba(239, 68, 68, .45); }
     .forfeit-tutorial-disabled { opacity: .35; pointer-events: none; }
     .tw-narrow { display: none; }
@@ -3703,6 +3709,9 @@
         #screen-game.active { gap: 12px; padding-top: 4px; }
         .tw-topbar { flex-wrap: nowrap; gap: 8px; }
         .tw-ghost-btn { width: 64px; height: 44px; padding: 0; font-size: 11px; letter-spacing: 1px; }
+        .tw-ghost-btn.sound-toggle, .tw-ghost-btn.tp-focus-btn { width: 36px; }
+        #quick-rules-game-btn { width: 52px; letter-spacing: .5px; }
+        .tw-topbar-right { gap: 6px; }
         .tw-wide { display: none; }
         .tw-narrow { display: inline; }
         .tw-chips { gap: 8px; }
@@ -3836,6 +3845,7 @@
                     <div class="lobby-info-row">
                         <button class="lobby-info-btn" id="how-to-play-btn" type="button">HOW TO PLAY</button>
                         <button class="lobby-info-btn" id="quick-rules-lobby-btn" type="button">QUICK RULES</button>
+                        <button class="lobby-info-btn sound-toggle" type="button" aria-pressed="true" aria-label="Sound on (click to mute)" title="Sound on"><svg class="snd-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13.5 3.5a6.3 6.3 0 0 1 0 9"/></svg><svg class="snd-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.5 6l3.5 4M15 6l-3.5 4"/></svg><span>SOUND</span></button>
                     </div>
                 </div>
 
@@ -4039,6 +4049,7 @@
                             <div class="tw-chip tw-chip-next" title="Next card in the deck"><span class="stat-label">NEXT</span><div class="next-card-slot" id="next-card-slot"></div></div>
                         </div>
                         <div class="tw-topbar-right">
+                            <button class="tw-ghost-btn sound-toggle" type="button" aria-pressed="true" aria-label="Sound on (click to mute)" title="Sound on"><svg class="snd-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13.5 3.5a6.3 6.3 0 0 1 0 9"/></svg><svg class="snd-off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11.5 6l3.5 4M15 6l-3.5 4"/></svg></button>
                             <button class="tw-ghost-btn" id="quick-rules-game-btn" type="button" aria-label="Quick rules"><span class="tw-wide">QUICK RULES</span><span class="tw-narrow">RULES</span></button>
                             <button class="tw-ghost-btn tp-focus-btn" type="button" aria-label="Full screen" aria-pressed="false" title="Full screen"><svg class="tp-focus-enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4"/></svg><svg class="tp-focus-exit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 1v4H1M15 5h-4V1M11 15v-4h4M1 11h4v4"/></svg></button>
                         </div>
